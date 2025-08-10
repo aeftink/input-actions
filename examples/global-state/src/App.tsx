@@ -1,13 +1,13 @@
 import {
-    Action,
-    createReduxStore,
-    createSimpleStore,
-    createZustandStore,
-    executeActions as executeActionsCore,
-    Store,
-    StoreProvider,
-    useDispatch,
-    useStore
+  createReduxStore,
+  createSimpleStore,
+  createZustandStore,
+  enableDebugLogging,
+  executeActions as executeActionsCore,
+  Store,
+  StoreProvider,
+  useDispatch,
+  useStore
 } from 'input-actions';
 import React, { useState } from 'react';
 import './App.css';
@@ -16,6 +16,13 @@ import StateInspector from './components/StateInspector.tsx';
 import StoreSelector from './components/StoreSelector.tsx';
 import TodoList from './components/TodoList.tsx';
 import UserProfileForm from './components/UserProfileForm.tsx';
+
+enableDebugLogging();
+// Logger.setGlobalConfig({
+//   level: LogLevel.DEBUG,
+//   enableTimestamp: true,
+//   colorize: true
+// });
 
 // Initial application state
 const initialState = {
@@ -99,9 +106,9 @@ function App() {
         <main className="main-content">
           <aside className="sidebar">
             <nav className="nav-tabs">
-              <TabButton tab="profile" currentTab="profile" />
-              <TabButton tab="cart" currentTab="cart" />
-              <TabButton tab="todos" currentTab="todos" />
+              <TabButton tab="profile" />
+              <TabButton tab="cart" />
+              <TabButton tab="todos" />
             </nav>
 
             <StateInspector />
@@ -127,8 +134,9 @@ function App() {
 }
 
 // Helper components
-function TabButton({ tab, currentTab }: { tab: string, currentTab: string }) {
-  const { executeActions } = useGlobalActions();
+function TabButton({ tab }: { tab: string }) {
+  const state = useStore();
+  const dispatch = useDispatch();
 
   const tabLabels = {
     profile: 'User Profile',
@@ -136,12 +144,14 @@ function TabButton({ tab, currentTab }: { tab: string, currentTab: string }) {
     todos: 'Todo List'
   };
 
+  const currentTab = state.ui.activeTab;
+
   return (
     <button
       className={`tab-button ${currentTab === tab ? 'active' : ''}`}
-      onClick={() => executeActions([
+      onClick={() => executeActionsCore([
         ['action/save', ['ui', 'activeTab'], tab]
-      ])}
+      ], dispatch)}
     >
       {tabLabels[tab as keyof typeof tabLabels]}
     </button>
@@ -149,25 +159,13 @@ function TabButton({ tab, currentTab }: { tab: string, currentTab: string }) {
 }
 
 function TabContent({ tab, children }: { tab: string, children: React.ReactNode }) {
-  const { state } = useGlobalActions();
+  const state = useStore();
 
   if (state.ui.activeTab !== tab) {
     return null;
   }
 
   return <div className="tab-content">{children}</div>;
-}
-
-// Custom hook for global actions (wrapper around store hooks)
-function useGlobalActions() {
-  const state = useStore();
-  const dispatch = useDispatch();
-
-  const executeActions = (actions: Action[], event?: React.SyntheticEvent) => {
-    return executeActionsCore(actions, dispatch, event);
-  };
-
-  return { state, dispatch, executeActions };
 }
 
 export default App;
