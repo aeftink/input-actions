@@ -1,4 +1,4 @@
-import { executeActions, useDispatch, useStore } from 'stateless-actions';
+import { executeActions, useDispatch, useStore } from 'input-actions';
 
 function UserProfileForm() {
   const state = useStore();
