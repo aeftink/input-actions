@@ -1,0 +1,43 @@
+# Source files
+src/
+examples/
+
+# Development files
+.github/
+.vscode/
+.idea/
+
+# Configuration files
+tsconfig.json
+jest.config.js
+.eslintrc.*
+.prettierrc.*
+
+# Documentation development files
+docs/
+
+# Test files
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+__tests__/
+coverage/
+
+# Development dependencies
+node_modules/
+
+# Environment files
+.env*
+
+# Cache directories
+.eslintcache
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
