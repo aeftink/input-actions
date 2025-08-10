@@ -1,6 +1,6 @@
 # Basic Form Example
 
-This example demonstrates the core features of `stateless-actions` using **local state only**. Perfect for simple forms and isolated components that don't need global state management.
+This example demonstrates the core features of `input-actions` using **local state only**. Perfect for simple forms and isolated components that don't need global state management.
 
 ## Features Demonstrated
 
@@ -32,10 +32,17 @@ This example demonstrates the core features of `stateless-actions` using **local
 ```bash
 # From the basic-form directory
 npm install
-npm start
+npm run dev
 ```
 
 The app will open at [http://localhost:3000](http://localhost:3000)
+
+## Available Scripts
+
+- `npm run dev` - Start the development server with Vite
+- `npm run build` - Build for production
+- `npm run preview` - Preview the production build
+- `npm run lint` - Run ESLint
 
 ## Key Code Examples
 
@@ -131,6 +138,15 @@ const asyncHandlers = {
   }
 };
 ```
+
+## Migration from Create React App
+
+This example has been migrated from Create React App to Vite for:
+
+- **⚡ Faster development** - Instant server start and lightning-fast HMR
+- **📦 Smaller bundle** - Better tree-shaking and optimized builds
+- **🔧 Simpler config** - Less boilerplate and easier customization
+- **🚀 Modern tooling** - Native ES modules and better TypeScript support
 
 ## When to Use This Pattern
 
