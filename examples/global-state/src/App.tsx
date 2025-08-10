@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import {
     Action,
     createReduxStore,
@@ -9,13 +8,14 @@ import {
     StoreProvider,
     useDispatch,
     useStore
-} from 'stateless-actions';
+} from 'input-actions';
+import React, { useState } from 'react';
 import './App.css';
-import ShoppingCart from './components/ShoppingCart';
-import StateInspector from './components/StateInspector';
-import StoreSelector from './components/StoreSelector';
-import TodoList from './components/TodoList';
-import UserProfileForm from './components/UserProfileForm';
+import ShoppingCart from './components/ShoppingCart.tsx';
+import StateInspector from './components/StateInspector.tsx';
+import StoreSelector from './components/StoreSelector.tsx';
+import TodoList from './components/TodoList.tsx';
+import UserProfileForm from './components/UserProfileForm.tsx';
 
 // Initial application state
 const initialState = {
@@ -87,7 +87,7 @@ function App() {
     <StoreProvider store={store}>
       <div className="App">
         <header className="App-header">
-          <h1>Stateless Actions - Global State Example</h1>
+          <h1>Input Actions - Global State Example</h1>
           <p>Demonstrating global state management with multiple store backends</p>
 
           <StoreSelector
