@@ -18,7 +18,7 @@ export const decrement = (path: string[], amount = 1): Action =>
   ['action/decrement', path, amount];
 
 export const reset = (path?: string[]): Action =>
-  ['action/reset', ...(path ? [path] : [])];
+  ['action/reset', path];
 
 export const merge = (path: string[], obj: Record<string, any>): Action =>
   ['action/merge', path, obj];
@@ -31,6 +31,13 @@ export const remove = (path: string[], item: any): Action =>
 
 export const batch = (actions: Action[]): Action =>
   ['action/batch', actions];
+
+// Event actions
+export const preventDefault = (): Action =>
+  ['action/event', 'event/preventDefault'];
+
+export const stopPropagation = (): Action =>
+  ['action/event', 'event/stopPropagation'];
 
 // Async actions
 export const asyncAction = (
@@ -90,7 +97,7 @@ export const submitForm = (
   handler: string,
   formData: any
 ): Action[] => [
-  ['event/preventDefault'] as Action,
+  preventDefault(), // ✅ Now using the correct action
   asyncPrevent(operationId, handler, formData)
 ];
 

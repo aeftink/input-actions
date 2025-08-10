@@ -22,17 +22,17 @@ export function useLocalActions<T extends Record<string, any>>(
 
   // Local action dispatcher - handles SAME actions as global
   const dispatch = useCallback((action: Action) => {
-    const [actionType, ...args] = action;
+    const [actionType] = action;
 
     switch (actionType) {
       case 'action/save': {
-        const [path, value] = args;
+        const [, path, value] = action;
         setState(prev => setValueAtPath(prev, path, value));
         break;
       }
 
       case 'action/toggle': {
-        const [path] = args;
+        const [, path] = action;
         setState(prev => {
           const currentValue = getValueAtPath(prev, path);
           return setValueAtPath(prev, path, !currentValue);
@@ -41,7 +41,7 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/increment': {
-        const [path, amount = 1] = args;
+        const [, path, amount = 1] = action;
         setState(prev => {
           const currentValue = getValueAtPath(prev, path) || 0;
           return setValueAtPath(prev, path, currentValue + amount);
@@ -50,7 +50,7 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/decrement': {
-        const [path, amount = 1] = args;
+        const [, path, amount = 1] = action;
         setState(prev => {
           const currentValue = getValueAtPath(prev, path) || 0;
           return setValueAtPath(prev, path, currentValue - amount);
@@ -59,7 +59,7 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/push': {
-        const [path, item] = args;
+        const [, path, item] = action;
         setState(prev => {
           const currentArray = getValueAtPath(prev, path) || [];
           return setValueAtPath(prev, path, [...currentArray, item]);
@@ -68,7 +68,7 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/remove': {
-        const [path, item] = args;
+        const [, path, item] = action;
         setState(prev => {
           const currentArray = getValueAtPath(prev, path) || [];
           const filtered = currentArray.filter((x: any) => x !== item);
@@ -78,7 +78,7 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/reset': {
-        const [path] = args;
+        const [, path] = action;
         if (path) {
           setState(prev => setValueAtPath(prev, path, getInitialValueAtPath(initialState, path)));
         } else {
@@ -89,7 +89,7 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/merge': {
-        const [path, obj] = args;
+        const [, path, obj] = action;
         setState(prev => {
           const currentValue = getValueAtPath(prev, path) || {};
           return setValueAtPath(prev, path, { ...currentValue, ...obj });
@@ -98,8 +98,16 @@ export function useLocalActions<T extends Record<string, any>>(
       }
 
       case 'action/batch': {
-        const [actions] = args;
+        const [, actions] = action;
         actions.forEach((nestedAction: Action) => dispatch(nestedAction));
+        break;
+      }
+
+      case 'action/event': {
+        const [, eventAction] = action;
+        // Event actions are handled during executeActions when event is available
+        // This case exists for completeness but the actual work happens in eventExtraction
+        console.log(`Event action queued: ${eventAction}`);
         break;
       }
 
@@ -109,6 +117,7 @@ export function useLocalActions<T extends Record<string, any>>(
       case 'action/async-cancel':
       case 'action/async-queue':
       case 'action/async-debounce': {
+        const [, ...args] = action;
         executeLocalAsync(actionType, args);
         break;
       }
