@@ -39,7 +39,9 @@
   },
   "homepage": "https://github.com/aeftink/input-actions#readme",
   "peerDependencies": {
-    "react": ">=16.8.0"
+    "react": ">=16.8.0",
+    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
+    "zustand": "^4.0.0"
   },
   "peerDependenciesMeta": {
     "@reduxjs/toolkit": {
@@ -61,7 +63,9 @@
     "prettier": "^3.0.0",
     "rimraf": "^5.0.1",
     "ts-jest": "^29.1.1",
-    "typescript": "^5.1.6"
+    "typescript": "^5.1.6",
+    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
+    "zustand": "^4.0.0"
   },
   "engines": {
     "node": ">=14.0.0"
