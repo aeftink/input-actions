@@ -1,5 +1,5 @@
 import { Action } from '../../types';
-import { getValueAtPath, setValueAtPath } from '../../utils/pathUtils';
+import { getValueAtPath, setValueAtPath } from '../../utils/path.utils';
 import { Store } from '../types';
 
 // This will only work if zustand is installed
@@ -28,59 +28,61 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
       );
     }
 
-    this.zustandStore = create<TState & { dispatch: (action: Action) => void }>((set, get) => ({
+    const createStore = create as <T>(initializer: (set: any, get: any) => T) => any;
+
+    this.zustandStore = createStore<TState & { dispatch: (action: Action) => void }>((set, get) => ({
       ...initialState,
       dispatch: (action: Action) => {
-        const [actionType, ...args] = action;
+        const [actionType] = action;
 
-        set((state) => {
+        set((state: any) => {
           const newState = { ...state };
 
           switch (actionType) {
             case 'action/save': {
-              const [path, value] = args;
+              const [, path, value] = action;
               return setValueAtPath(newState, path, value);
             }
 
             case 'action/toggle': {
-              const [path] = args;
+              const [, path] = action;
               const currentValue = getValueAtPath(newState, path);
               return setValueAtPath(newState, path, !currentValue);
             }
 
             case 'action/increment': {
-              const [path, amount = 1] = args;
+              const [, path, amount = 1] = action;
               const currentValue = getValueAtPath(newState, path) || 0;
               return setValueAtPath(newState, path, currentValue + amount);
             }
 
             case 'action/decrement': {
-              const [path, amount = 1] = args;
+              const [, path, amount = 1] = action;
               const currentValue = getValueAtPath(newState, path) || 0;
               return setValueAtPath(newState, path, currentValue - amount);
             }
 
             case 'action/push': {
-              const [path, item] = args;
+              const [, path, item] = action;
               const currentArray = getValueAtPath(newState, path) || [];
               return setValueAtPath(newState, path, [...currentArray, item]);
             }
 
             case 'action/remove': {
-              const [path, item] = args;
+              const [, path, item] = action;
               const currentArray = getValueAtPath(newState, path) || [];
               const filtered = currentArray.filter((x: any) => x !== item);
               return setValueAtPath(newState, path, filtered);
             }
 
             case 'action/merge': {
-              const [path, obj] = args;
+              const [, path, obj] = action;
               const currentValue = getValueAtPath(newState, path) || {};
               return setValueAtPath(newState, path, { ...currentValue, ...obj });
             }
 
             case 'action/reset': {
-              const [path] = args;
+              const [, path] = action;
               if (path) {
                 return setValueAtPath(newState, path, getValueAtPath(initialState, path));
               } else {
@@ -89,15 +91,17 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
             }
 
             case 'action/batch': {
-              const [actions] = args;
+              const [, actions] = action;
               let batchState = newState;
               actions.forEach((nestedAction: Action) => {
-                const [nestedType, ...nestedArgs] = nestedAction;
+                const [nestedType] = nestedAction;
                 // Apply each action in the batch
                 switch (nestedType) {
-                  case 'action/save':
-                    batchState = setValueAtPath(batchState, nestedArgs[0], nestedArgs[1]);
+                  case 'action/save': {
+                    const [, nestedPath, nestedValue] = nestedAction;
+                    batchState = setValueAtPath(batchState, nestedPath, nestedValue);
                     break;
+                  }
                   // Add other cases as needed
                 }
               });

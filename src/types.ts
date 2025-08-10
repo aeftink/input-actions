@@ -13,7 +13,8 @@ export type ActionType =
   | 'action/async-prevent'
   | 'action/async-cancel'
   | 'action/async-queue'
-  | 'action/async-debounce';
+  | 'action/async-debounce'
+  | 'action/event'; // New action type for event handling
 
 // Async concurrency strategies
 export type AsyncConcurrencyStrategy =
@@ -39,6 +40,11 @@ export type EventPlaceholder =
   | 'event/timestamp'
   | 'event/type';
 
+// Event actions for direct event manipulation
+export type EventAction =
+  | 'event/preventDefault'
+  | 'event/stopPropagation';
+
 // Core action structure
 export type Action =
   | ['action/save', string[], any]
@@ -50,6 +56,7 @@ export type Action =
   | ['action/merge', string[], Record<string, any>]
   | ['action/reset', string[]?]
   | ['action/batch', Action[]]
+  | ['action/event', EventAction] // New action for event handling
   | ['action/async', string, string, AsyncConcurrencyStrategy?, ...any[]]
   | ['action/async-prevent', string, string, ...any[]]
   | ['action/async-cancel', string, string, ...any[]]

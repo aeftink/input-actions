@@ -15,6 +15,17 @@ export function executeActions(
   actions.forEach((action) => {
     const [actionType, ...args] = action;
 
+    // Handle event actions directly here since they need access to the event
+    if (actionType === 'action/event') {
+      const [eventAction] = args;
+      if (event) {
+        extractEventData(eventAction as string, event);
+      } else {
+        console.warn(`Event action ${eventAction} called without event context`);
+      }
+      return; // Don't dispatch event actions to the store
+    }
+
     // Process arguments - replace event placeholders with actual values
     const processedArgs = args.map(arg => {
       if (typeof arg === 'string' && arg.startsWith('event/')) {

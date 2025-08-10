@@ -1,5 +1,5 @@
 import { Action } from '../../types';
-import { setValueAtPath } from '../../utils/pathUtils';
+import { setValueAtPath } from '../../utils/path.utils';
 import { Store } from '../types';
 
 /**
@@ -27,45 +27,45 @@ export class SimpleStore<TState = any> implements Store<TState> {
   }
 
   dispatch(action: Action): void {
-    const [actionType, ...args] = action;
+    const [actionType] = action;
 
     switch (actionType) {
       case 'action/save': {
-        const [path, value] = args;
+        const [, path, value] = action;
         this.state = setValueAtPath(this.state, path, value);
         break;
       }
 
       case 'action/toggle': {
-        const [path] = args;
+        const [, path] = action;
         const currentValue = this.getValueAtPath(path);
         this.state = setValueAtPath(this.state, path, !currentValue);
         break;
       }
 
       case 'action/increment': {
-        const [path, amount = 1] = args;
+        const [, path, amount = 1] = action;
         const currentValue = this.getValueAtPath(path) || 0;
         this.state = setValueAtPath(this.state, path, currentValue + amount);
         break;
       }
 
       case 'action/decrement': {
-        const [path, amount = 1] = args;
+        const [, path, amount = 1] = action;
         const currentValue = this.getValueAtPath(path) || 0;
         this.state = setValueAtPath(this.state, path, currentValue - amount);
         break;
       }
 
       case 'action/push': {
-        const [path, item] = args;
+        const [, path, item] = action;
         const currentArray = this.getValueAtPath(path) || [];
         this.state = setValueAtPath(this.state, path, [...currentArray, item]);
         break;
       }
 
       case 'action/remove': {
-        const [path, item] = args;
+        const [, path, item] = action;
         const currentArray = this.getValueAtPath(path) || [];
         const filtered = currentArray.filter((x: any) => x !== item);
         this.state = setValueAtPath(this.state, path, filtered);
@@ -73,14 +73,14 @@ export class SimpleStore<TState = any> implements Store<TState> {
       }
 
       case 'action/merge': {
-        const [path, obj] = args;
+        const [, path, obj] = action;
         const currentValue = this.getValueAtPath(path) || {};
         this.state = setValueAtPath(this.state, path, { ...currentValue, ...obj });
         break;
       }
 
       case 'action/reset': {
-        const [path] = args;
+        const [, path] = action;
         if (path) {
           // Reset specific path to undefined
           this.state = setValueAtPath(this.state, path, undefined);
@@ -92,7 +92,7 @@ export class SimpleStore<TState = any> implements Store<TState> {
       }
 
       case 'action/batch': {
-        const [actions] = args;
+        const [, actions] = action;
         actions.forEach((nestedAction: Action) => this.dispatch(nestedAction));
         return; // Don't notify listeners for each action in batch
       }
@@ -118,6 +118,7 @@ export class SimpleStore<TState = any> implements Store<TState> {
   }
 
   private getValueAtPath(path: string[]): any {
+    // @ts-expect-error - Dynamic property access on potentially unknown object shape
     return path.reduce((current, key) => current?.[key], this.state);
   }
 }
