@@ -85,7 +85,7 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
-        <h1>Stateless Actions - Basic Form Example</h1>
+        <h1>Input Actions - Basic Form Example</h1>
         <p>Demonstrating local state management with declarative actions</p>
       </header>
 
@@ -231,7 +231,7 @@ function App() {
               type="submit"
               disabled={!isFormValid || isLoading('submit')}
               onClick={(e) => executeActions([
-                'event/preventDefault',
+                ['action/event', 'event/preventDefault'],
                 ['action/async-prevent', 'submit', 'submitForm', {
                   username: state.username,
                   email: state.email,
