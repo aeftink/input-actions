@@ -9,7 +9,10 @@ export { StoreProvider, useDispatch, useStore } from './store/StoreProvider';
 export * from './store/types';
 
 // Store Adapters
-export { createReduxStore, ReduxAdapter } from './store/adapters/ReduxAdapter';
+export {
+    createReduxStore,
+    createReduxStoreSync, ensureReduxToolkitLoaded, isReduxToolkitAvailable, ReduxAdapter
+} from './store/adapters/ReduxAdapter';
 export { createSimpleStore, SimpleStore } from './store/adapters/SimpleAdapter';
 export { createZustandStore, ZustandAdapter } from './store/adapters/ZustandAdapter';
 

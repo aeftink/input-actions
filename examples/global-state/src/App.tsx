@@ -1,13 +1,15 @@
 import {
-  createReduxStore,
-  createSimpleStore,
-  createZustandStore,
-  enableDebugLogging,
-  executeActions as executeActionsCore,
-  Store,
-  StoreProvider,
-  useDispatch,
-  useStore
+    createReduxStore,
+    createSimpleStore,
+    createZustandStore,
+    ensureReduxToolkitLoaded,
+    executeActions as executeActionsCore,
+    Logger,
+    LogLevel,
+    Store,
+    StoreProvider,
+    useDispatch,
+    useStore
 } from 'input-actions';
 import React, { useState } from 'react';
 import './App.css';
@@ -17,12 +19,8 @@ import StoreSelector from './components/StoreSelector.tsx';
 import TodoList from './components/TodoList.tsx';
 import UserProfileForm from './components/UserProfileForm.tsx';
 
-enableDebugLogging();
-// Logger.setGlobalConfig({
-//   level: LogLevel.DEBUG,
-//   enableTimestamp: true,
-//   colorize: true
-// });
+// Enable debug logging to see what's happening
+Logger.setGlobalConfig({ level: LogLevel.DEBUG });
 
 // Initial application state
 const initialState = {
@@ -65,29 +63,114 @@ type StoreType = 'simple' | 'redux' | 'zustand';
 function App() {
   const [storeType, setStoreType] = useState<StoreType>('simple');
   const [store, setStore] = useState<Store>(() => createSimpleStore(initialState));
+  const [storeError, setStoreError] = useState<string | null>(null);
+  const [isReduxReady, setIsReduxReady] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false);
 
-  // Create new store when type changes
-  const handleStoreChange = (newStoreType: StoreType) => {
-    setStoreType(newStoreType);
+  // Initialize Redux Toolkit on component mount
+  // useEffect(() => {
+  //   const initializeRedux = async () => {
+  //     console.log('Initializing Redux Toolkit...');
+  //     try {
+  //       const isLoaded = await ensureReduxToolkitLoaded();
+
+  //       // Add a small delay to ensure everything is properly set up
+  //       await new Promise(resolve => setTimeout(resolve, 100));
+
+  //       setIsReduxReady(isLoaded);
+
+  //       if (isLoaded) {
+  //         console.log('✅ Redux Toolkit loaded and ready');
+  //       } else {
+  //         console.log('❌ Redux Toolkit failed to load');
+  //       }
+  //     } catch (error) {
+  //       console.error('Error initializing Redux Toolkit:', error);
+  //       setIsReduxReady(false);
+  //     }
+  //   };
+
+  //   initializeRedux();
+  // }, []);
+
+  // Async store creation with proper error handling
+  const createStoreOfType = async (type: StoreType, state: any): Promise<Store | null> => {
+    setIsInitializing(true);
+    setStoreError(null);
+
+    try {
+      switch (type) {
+        case 'redux':
+          console.log('Attempting to create Redux store...');
+
+          // Multiple checks to ensure Redux is really ready
+          if (!isReduxReady) {
+            console.log('Redux not ready, ensuring it\'s loaded...');
+            const loaded = await ensureReduxToolkitLoaded();
+            if (!loaded) {
+              throw new Error('Redux Toolkit failed to load');
+            }
+
+            // Wait a bit more for good measure
+            await new Promise(resolve => setTimeout(resolve, 50));
+            setIsReduxReady(true);
+          }
+
+          console.log('Redux ready, creating store with state:', state);
+          const reduxStore = await createReduxStore(state);
+          console.log('✅ Redux store created successfully:', reduxStore);
+          console.log('Redux store initial state:', reduxStore.getState());
+          return reduxStore;
+
+        case 'zustand':
+          console.log('Attempting to create Zustand store...');
+          const zustandStore = createZustandStore(state);
+          console.log('✅ Zustand store created successfully');
+          return zustandStore;
+
+        case 'simple':
+        default:
+          console.log('Creating Simple store...');
+          const simpleStore = createSimpleStore(state);
+          console.log('✅ Simple store created successfully');
+          return simpleStore;
+      }
+    } catch (error) {
+      // @ts-expect-error error message
+      const errorMessage = `Failed to create ${type} store: ${error?.message}`;
+      console.error(errorMessage, error);
+      setStoreError(errorMessage);
+
+      // Fallback to simple store
+      console.log('Falling back to Simple store...');
+      try {
+        return createSimpleStore(state);
+      } catch (fallbackError) {
+        console.error('Even Simple store failed:', fallbackError);
+        throw fallbackError;
+      }
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+  // Handle store type changes
+  const handleStoreChange = async (newStoreType: StoreType) => {
+    console.log(`Switching from ${storeType} to ${newStoreType} store`);
 
     // Get current state to preserve it when switching stores
     const currentState = store.getState();
+    console.log('Current state to preserve:', currentState);
 
-    let newStore: Store;
-    switch (newStoreType) {
-      case 'redux':
-        newStore = createReduxStore(currentState);
-        break;
-      case 'zustand':
-        newStore = createZustandStore(currentState);
-        break;
-      case 'simple':
-      default:
-        newStore = createSimpleStore(currentState);
-        break;
+    const newStore = await createStoreOfType(newStoreType, currentState);
+
+    if (newStore) {
+      setStore(newStore);
+      setStoreType(newStoreType);
+      console.log(`Successfully switched to ${newStoreType} store`);
+    } else {
+      console.error(`Failed to switch to ${newStoreType} store, keeping current store`);
     }
-
-    setStore(newStore);
   };
 
   return (
@@ -96,6 +179,44 @@ function App() {
         <header className="App-header">
           <h1>Input Actions - Global State Example</h1>
           <p>Demonstrating global state management with multiple store backends</p>
+
+          {/* Loading indicator */}
+          {isInitializing && (
+            <div style={{
+              background: '#e6f3ff',
+              color: '#0066cc',
+              padding: '10px',
+              margin: '10px 0',
+              borderRadius: '4px',
+              fontSize: '14px'
+            }}>
+              🔄 Switching stores...
+            </div>
+          )}
+
+          {/* Error display */}
+          {storeError && (
+            <div style={{
+              background: '#ffe6e6',
+              color: '#d00',
+              padding: '10px',
+              margin: '10px 0',
+              borderRadius: '4px',
+              fontSize: '14px'
+            }}>
+              <strong>Store Error:</strong> {storeError}
+              <br />
+              <small>Falling back to Simple store. Check console for details.</small>
+            </div>
+          )}
+
+          {/* Status display */}
+          <div style={{ margin: '10px 0', fontSize: '14px' }}>
+            <strong>Current Store:</strong> {storeType}
+            {storeError && <span style={{ color: '#d00' }}> (fallback)</span>}
+            <br />
+            <strong>Redux Ready:</strong> {isReduxReady ? '✅' : '❌'}
+          </div>
 
           <StoreSelector
             currentStore={storeType}
