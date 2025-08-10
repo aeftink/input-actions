@@ -1,5 +1,5 @@
+import { useStore } from 'input-actions';
 import React, { useState } from 'react';
-import { useStore } from 'stateless-actions';
 
 function StateInspector() {
   const state = useStore();
