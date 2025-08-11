@@ -3,6 +3,7 @@ import {
     createSimpleStore,
     createZustandStore,
     ensureReduxToolkitLoaded,
+    ensureZustandLoaded,
     executeActions as executeActionsCore,
     Logger,
     LogLevel,
@@ -65,33 +66,8 @@ function App() {
   const [store, setStore] = useState<Store>(() => createSimpleStore(initialState));
   const [storeError, setStoreError] = useState<string | null>(null);
   const [isReduxReady, setIsReduxReady] = useState(false);
+  const [isZustandReady, setIsZustandReady] = useState(false);
   const [isInitializing, setIsInitializing] = useState(false);
-
-  // Initialize Redux Toolkit on component mount
-  // useEffect(() => {
-  //   const initializeRedux = async () => {
-  //     console.log('Initializing Redux Toolkit...');
-  //     try {
-  //       const isLoaded = await ensureReduxToolkitLoaded();
-
-  //       // Add a small delay to ensure everything is properly set up
-  //       await new Promise(resolve => setTimeout(resolve, 100));
-
-  //       setIsReduxReady(isLoaded);
-
-  //       if (isLoaded) {
-  //         console.log('✅ Redux Toolkit loaded and ready');
-  //       } else {
-  //         console.log('❌ Redux Toolkit failed to load');
-  //       }
-  //     } catch (error) {
-  //       console.error('Error initializing Redux Toolkit:', error);
-  //       setIsReduxReady(false);
-  //     }
-  //   };
-
-  //   initializeRedux();
-  // }, []);
 
   // Async store creation with proper error handling
   const createStoreOfType = async (type: StoreType, state: any): Promise<Store | null> => {
@@ -124,8 +100,23 @@ function App() {
 
         case 'zustand':
           console.log('Attempting to create Zustand store...');
-          const zustandStore = createZustandStore(state);
-          console.log('✅ Zustand store created successfully');
+
+          // Check Zustand is ready
+          if (!isZustandReady) {
+            console.log('Zustand not ready, ensuring it\'s loaded...');
+            const loaded = await ensureZustandLoaded();
+            if (!loaded) {
+              throw new Error('Zustand failed to load');
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 50));
+            setIsZustandReady(true);
+          }
+
+          console.log('Zustand ready, creating store with state:', state);
+          const zustandStore = await createZustandStore(state);
+          console.log('✅ Zustand store created successfully:', zustandStore);
+          console.log('Zustand store initial state:', zustandStore.getState());
           return zustandStore;
 
         case 'simple':
@@ -136,7 +127,7 @@ function App() {
           return simpleStore;
       }
     } catch (error) {
-      // @ts-expect-error error message
+      // @ts-expect-error type
       const errorMessage = `Failed to create ${type} store: ${error?.message}`;
       console.error(errorMessage, error);
       setStoreError(errorMessage);
@@ -216,11 +207,14 @@ function App() {
             {storeError && <span style={{ color: '#d00' }}> (fallback)</span>}
             <br />
             <strong>Redux Ready:</strong> {isReduxReady ? '✅' : '❌'}
+            <br />
+            <strong>Zustand Ready:</strong> {isZustandReady ? '✅' : '❌'}
           </div>
 
           <StoreSelector
             currentStore={storeType}
             onStoreChange={handleStoreChange}
+            // disabled={isInitializing}
           />
         </header>
 

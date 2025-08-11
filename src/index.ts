@@ -1,3 +1,5 @@
+// src/index.ts
+
 // Core Types
 export * from './types';
 
@@ -14,7 +16,10 @@ export {
     createReduxStoreSync, ensureReduxToolkitLoaded, isReduxToolkitAvailable, ReduxAdapter
 } from './store/adapters/ReduxAdapter';
 export { createSimpleStore, SimpleStore } from './store/adapters/SimpleAdapter';
-export { createZustandStore, ZustandAdapter } from './store/adapters/ZustandAdapter';
+export {
+    createZustandStore,
+    createZustandStoreSync, ensureZustandLoaded, isZustandAvailable, ZustandAdapter
+} from './store/adapters/ZustandAdapter';
 
 // Core Utilities
 export { extractEventData } from './core/eventExtraction';
