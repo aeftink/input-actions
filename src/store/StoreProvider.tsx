@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import { executeActions } from '../core/executeActions';
 import { Action } from '../types';
 import { Store, StoreContext } from './types';
@@ -22,6 +22,7 @@ export const StoreProvider: React.FC<{
 
 /**
  * Hook to access the current state from any store implementation
+ * Uses React's useSyncExternalStore for optimal performance
  */
 export const useStore = <TState = any>(): TState => {
   const context = useContext(StoreReactContext);
@@ -29,17 +30,13 @@ export const useStore = <TState = any>(): TState => {
     throw new Error('useStore must be used within a StoreProvider');
   }
 
-  const [state, setState] = useState<TState>(context.store.getState());
-
-  useEffect(() => {
-    const unsubscribe = context.store.subscribe((newState: TState) => {
-      setState(newState);
-    });
-
-    return unsubscribe;
-  }, [context.store]);
-
-  return state;
+  // Use React's built-in useSyncExternalStore for optimal performance
+  // No duplicate state, direct subscription to store
+  return useSyncExternalStore(
+    context.store.subscribe,
+    context.store.getState,
+    context.store.getState // Server snapshot (SSR)
+  );
 };
 
 /**
@@ -63,7 +60,7 @@ export const useGlobalState = <TState = any>() => {
   const dispatch = useDispatch();
 
   const actions = useCallback((actionList: Action[]) =>
-    (event: React.SyntheticEvent) => executeActions(actionList, dispatch, event),
+    (event?: React.SyntheticEvent) => executeActions(actionList, dispatch, event),
     [dispatch]
   );
 
