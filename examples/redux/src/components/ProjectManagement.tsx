@@ -1,3 +1,5 @@
+import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
+import { Badge, Box, Button, Card, Flex, Grid, Heading, Progress, Select, Slider, Text } from '@radix-ui/themes';
 import { useGlobalState } from 'input-actions';
 import type { AppStore, Project } from '../store';
 
@@ -107,109 +109,115 @@ function ProjectManagement() {
     });
 
   const statusOptions = [
-    { value: 'all', label: '📋 All Projects', count: state.projects.items.length },
-    { value: 'planning', label: '📝 Planning', count: state.projects.items.filter(p => p.status === 'planning').length },
-    { value: 'active', label: '🚀 Active', count: state.projects.items.filter(p => p.status === 'active').length },
-    { value: 'completed', label: '✅ Completed', count: state.projects.items.filter(p => p.status === 'completed').length },
-    { value: 'archived', label: '📦 Archived', count: state.projects.items.filter(p => p.status === 'archived').length }
-  ];
+    { value: 'all', label: 'All Projects', count: state.projects.items.length, color: 'gray' },
+    { value: 'planning', label: 'Planning', count: state.projects.items.filter(p => p.status === 'planning').length, color: 'yellow' },
+    { value: 'active', label: 'Active', count: state.projects.items.filter(p => p.status === 'active').length, color: 'green' },
+    { value: 'completed', label: 'Completed', count: state.projects.items.filter(p => p.status === 'completed').length, color: 'blue' },
+    { value: 'archived', label: 'Archived', count: state.projects.items.filter(p => p.status === 'archived').length, color: 'gray' }
+  ] as const;
 
   return (
-    <div className="project-management">
-      <div className="projects-header">
-        <h2>🏗️ Project Management</h2>
-        <p>Manage your projects using Redux state with input-actions</p>
-      </div>
+    <Box>
+      <Box mb="6">
+        <Heading size="8" mb="2">🏗️ Project Management</Heading>
+        <Text size="4" color="gray">Manage your projects using Redux state with input-actions</Text>
+      </Box>
 
       {/* Controls */}
-      <div className="projects-controls">
-        <div className="control-group">
-          <label htmlFor="filter">📋 Filter by Status:</label>
-          <select
-            id="filter"
-            value={state.projects.filter}
-            onChange={actions([
-              ['action/save', ['projects', 'filter'], 'event/target.value']
-            ])}
-          >
-            {statusOptions.map(option => (
-              <option key={option.value} value={option.value}>
-                {option.label} ({option.count})
-              </option>
-            ))}
-          </select>
-        </div>
+      <Card size="3" mb="6">
+        <Flex align="center" gap="4" wrap="wrap">
+          <Box>
+            <Text as="label" size="2" weight="medium" mb="2" >📋 Filter by Status</Text>
+            <Select.Root
+              value={state.projects.filter}
+              onValueChange={(value) => actions([
+                ['action/save', ['projects', 'filter'], value]
+              ])()}
+            >
+              <Select.Trigger style={{ minWidth: '200px' }} />
+              <Select.Content>
+                {statusOptions.map(option => (
+                  <Select.Item key={option.value} value={option.value}>
+                    {option.label} ({option.count})
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select.Root>
+          </Box>
 
-        <div className="control-group">
-          <label htmlFor="sortBy">🔄 Sort by:</label>
-          <select
-            id="sortBy"
-            value={state.projects.sortBy}
-            onChange={actions([
-              ['action/save', ['projects', 'sortBy'], 'event/target.value']
-            ])}
-          >
-            <option value="updatedAt">📅 Last Updated</option>
-            <option value="createdAt">🆕 Created Date</option>
-            <option value="name">🔤 Name</option>
-            <option value="priority">⚡ Priority</option>
-          </select>
-        </div>
+          <Box>
+            <Text as="label" size="2" weight="medium" mb="2">🔄 Sort by</Text>
+            <Select.Root
+              value={state.projects.sortBy}
+              onValueChange={(value) => actions([
+                ['action/save', ['projects', 'sortBy'], value]
+              ])()}
+            >
+              <Select.Trigger style={{ minWidth: '200px' }} />
+              <Select.Content>
+                <Select.Item value="updatedAt">📅 Last Updated</Select.Item>
+                <Select.Item value="createdAt">🆕 Created Date</Select.Item>
+                <Select.Item value="name">🔤 Name</Select.Item>
+                <Select.Item value="priority">⚡ Priority</Select.Item>
+              </Select.Content>
+            </Select.Root>
+          </Box>
 
-        <button
-          onClick={createSampleProject}
-          className="create-project-btn"
-        >
-          ➕ Create Sample Project
-        </button>
-      </div>
+          <Box style={{ marginLeft: 'auto' }}>
+            <Button onClick={createSampleProject} size="3">
+              <PlusIcon />
+              Create Sample Project
+            </Button>
+          </Box>
+        </Flex>
+      </Card>
 
       {/* Project Stats */}
-      <div className="project-stats">
+      <Grid columns="4" gap="4" mb="6">
         {statusOptions.slice(1).map(stat => (
-          <div key={stat.value} className={`stat-card ${stat.value}`}>
-            <div className="stat-number">{stat.count}</div>
-            <div className="stat-label">{stat.label}</div>
-          </div>
+          <Card key={stat.value} variant="surface">
+            <Flex direction="column" align="center" gap="2">
+              <Text size="6" weight="bold" color={stat.color}>{stat.count}</Text>
+              <Text size="2" color="gray">{stat.label}</Text>
+            </Flex>
+          </Card>
         ))}
-      </div>
+      </Grid>
 
       {/* Projects List */}
-      <div className="projects-list">
-        {filteredProjects.length === 0 ? (
-          <div className="empty-state">
-            <h3>📭 No Projects Found</h3>
-            <p>
-              {state.projects.items.length === 0
-                ? 'Create your first project to get started!'
-                : 'Try adjusting your filters or search query.'
-              }
-            </p>
-            <button onClick={createSampleProject} className="create-first-project">
-              🎯 Create Sample Project
-            </button>
-          </div>
-        ) : (
-          <div className="projects-grid">
-            {filteredProjects.map(project => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                onStatusChange={updateProjectStatus}
-                onDelete={deleteProject}
-                onProgressChange={updateProgress}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      {filteredProjects.length === 0 ? (
+        <Card size="4" style={{ textAlign: 'center' }}>
+          <Heading size="6" mb="2">📭 No Projects Found</Heading>
+          <Text size="3" color="gray" mb="4">
+            {state.projects.items.length === 0
+              ? 'Create your first project to get started!'
+              : 'Try adjusting your filters or search query.'
+            }
+          </Text>
+          <Button onClick={createSampleProject} size="3">
+            🎯 Create Sample Project
+          </Button>
+        </Card>
+      ) : (
+        <Grid columns={{ initial: '1', md: '2', lg: '3' }} gap="4" mb="6">
+          {filteredProjects.map(project => (
+            <ProjectCard
+              key={project.id}
+              project={project}
+              onStatusChange={updateProjectStatus}
+              onDelete={deleteProject}
+              onProgressChange={updateProgress}
+            />
+          ))}
+        </Grid>
+      )}
 
       {/* Bulk Actions */}
       {state.projects.items.length > 0 && (
-        <div className="bulk-actions">
-          <h3>🔧 Bulk Actions</h3>
-          <div className="bulk-buttons">
-            <button
+        <Card size="3">
+          <Heading size="4" mb="4">🔧 Bulk Actions</Heading>
+          <Flex gap="3" wrap="wrap">
+            <Button
               onClick={actions([
                 ['action/save', ['projects', 'items'],
                   state.projects.items.map(project => ({
@@ -219,12 +227,13 @@ function ProjectManagement() {
                   }))
                 ]
               ])}
-              className="bulk-btn activate"
+              variant="soft"
+              color="green"
             >
               🚀 Activate All
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={actions([
                 ['action/save', ['projects', 'items'],
                   state.projects.items.map(project => ({
@@ -235,12 +244,13 @@ function ProjectManagement() {
                   }))
                 ]
               ])}
-              className="bulk-btn complete"
+              variant="soft"
+              color="blue"
             >
               ✅ Complete All
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={actions([
                 ['action/batch', [
                   ['action/save', ['projects', 'items'], []],
@@ -253,14 +263,15 @@ function ProjectManagement() {
                   }]
                 ]]
               ])}
-              className="bulk-btn danger"
+              variant="soft"
+              color="red"
             >
               🗑️ Clear All
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Flex>
+        </Card>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -273,92 +284,103 @@ interface ProjectCardProps {
 }
 
 function ProjectCard({ project, onStatusChange, onDelete, onProgressChange }: ProjectCardProps) {
-  const statusEmojis = {
-    planning: '📝',
-    active: '🚀',
-    completed: '✅',
-    archived: '📦'
-  };
+  const statusColors = {
+    planning: 'yellow',
+    active: 'green',
+    completed: 'blue',
+    archived: 'gray'
+  } as const;
 
-  const priorityEmojis = {
-    low: '🟢',
-    medium: '🟡',
-    high: '🟠',
-    urgent: '🔴'
-  };
+  const priorityColors = {
+    low: 'green',
+    medium: 'yellow',
+    high: 'orange',
+    urgent: 'red'
+  } as const;
 
   return (
-    <div className={`project-card ${project.status}`}>
-      <div className="project-header">
-        <div className="project-title">
-          <h4>{project.name}</h4>
-          <div className="project-meta">
-            <span className="status">
-              {statusEmojis[project.status]} {project.status}
-            </span>
-            <span className="priority">
-              {priorityEmojis[project.priority]} {project.priority}
-            </span>
-          </div>
-        </div>
+    <Card size="2" style={{ borderLeft: `4px solid var(--${statusColors[project.status]}-9)` }}>
+      <Flex direction="column" gap="3">
+        {/* Header */}
+        <Flex align="start" justify="between">
+          <Box style={{ flex: 1 }}>
+            <Heading size="4" mb="1">{project.name}</Heading>
+            <Flex gap="2" mb="2">
+              <Badge color={statusColors[project.status]} variant="soft">
+                {project.status}
+              </Badge>
+              <Badge color={priorityColors[project.priority]} variant="outline">
+                {project.priority}
+              </Badge>
+            </Flex>
+          </Box>
 
-        <button
-          onClick={() => onDelete(project.id)}
-          className="delete-btn"
-          title="Delete project"
-        >
-          🗑️
-        </button>
-      </div>
+          <Button
+            variant="ghost"
+            color="red"
+            size="1"
+            onClick={() => onDelete(project.id)}
+          >
+            <TrashIcon />
+          </Button>
+        </Flex>
 
-      <div className="project-content">
-        <p className="project-description">{project.description}</p>
+        {/* Content */}
+        <Text size="2" color="gray" style={{ lineHeight: 1.5 }}>
+          {project.description}
+        </Text>
 
-        <div className="project-tags">
+        <Flex gap="1" wrap="wrap">
           {project.tags.map(tag => (
-            <span key={tag} className="tag">#{tag}</span>
+            <Badge key={tag} variant="surface" size="1">
+              #{tag}
+            </Badge>
           ))}
-        </div>
-      </div>
+        </Flex>
 
-      <div className="project-progress">
-        <div className="progress-header">
-          <span>Progress: {project.progress}%</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={project.progress}
-            onChange={(e) => onProgressChange(project.id, parseInt(e.target.value))}
-            className="progress-slider"
-          />
-        </div>
-        <div className="progress-bar">
-          <div
-            className="progress-fill"
-            style={{ width: `${project.progress}%` }}
-          />
-        </div>
-      </div>
+        {/* Progress */}
+        <Box>
+          <Flex align="center" justify="between" mb="2">
+            <Text size="2" weight="medium">Progress: {project.progress}%</Text>
+            <Box style={{ width: '60px' }}>
+              <Slider
+                value={[project.progress]}
+                onValueChange={(value) => onProgressChange(project.id, value[0])}
+                max={100}
+                step={5}
+                size="1"
+              />
+            </Box>
+          </Flex>
+          <Progress value={project.progress} size="2" />
+        </Box>
 
-      <div className="project-actions">
-        <select
-          value={project.status}
-          onChange={(e) => onStatusChange(project.id, e.target.value as Project['status'])}
-          className="status-select"
-        >
-          <option value="planning">📝 Planning</option>
-          <option value="active">🚀 Active</option>
-          <option value="completed">✅ Completed</option>
-          <option value="archived">📦 Archived</option>
-        </select>
+        {/* Actions */}
+        <Flex align="center" justify="between">
+          <Select.Root
+            value={project.status}
+            onValueChange={(value) => onStatusChange(project.id, value as Project['status'])}
+          >
+            <Select.Trigger style={{ minWidth: '120px' }} />
+            <Select.Content>
+              <Select.Item value="planning">📝 Planning</Select.Item>
+              <Select.Item value="active">🚀 Active</Select.Item>
+              <Select.Item value="completed">✅ Completed</Select.Item>
+              <Select.Item value="archived">📦 Archived</Select.Item>
+            </Select.Content>
+          </Select.Root>
 
-        <div className="project-dates">
-          <small>Created: {new Date(project.createdAt).toLocaleDateString()}</small>
-          <small>Updated: {new Date(project.updatedAt).toLocaleDateString()}</small>
-        </div>
-      </div>
-    </div>
+          <Box style={{ textAlign: 'right' }}>
+            <Text size="1" color="gray" >
+              Created: {new Date(project.createdAt).toLocaleDateString()}
+            </Text>
+            <Text size="1" color="gray" >
+              Updated: {new Date(project.updatedAt).toLocaleDateString()}
+            </Text>
+          </Box>
+        </Flex>
+      </Flex>
+    </Card>
   );
 }
 

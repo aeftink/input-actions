@@ -1,3 +1,5 @@
+import { HamburgerMenuIcon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
+import { Badge, Box, Button, Flex, Heading, IconButton, Text, TextField } from '@radix-ui/themes';
 import {
     Logger,
     LogLevel,
@@ -5,7 +7,6 @@ import {
     useGlobalState
 } from 'input-actions';
 import { useEffect, useRef, useState } from 'react';
-import './App.css';
 import DevTools from './components/DevTools';
 import ProjectManagement from './components/ProjectManagement';
 import StateInspector from './components/StateInspector';
@@ -47,37 +48,54 @@ function App() {
   // Show loading state
   if (isInitializing) {
     return (
-      <div className="app-loading">
-        <div className="loading-spinner"></div>
-        <h2>🔄 Initializing Redux Store...</h2>
-        <p>Setting up Redux Toolkit with input-actions integration</p>
-      </div>
+      <Box
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '16px'
+        }}
+      >
+        <Text size="6" weight="bold">🔄 Initializing Redux Store...</Text>
+        <Text size="3" color="gray">Setting up Redux Toolkit with input-actions integration</Text>
+      </Box>
     );
   }
 
   // Show error state
   if (error || !isStoreReady || !storeRef.current) {
     return (
-      <div className="app-error">
-        <h2>❌ Redux Store Error</h2>
-        <p>{error || 'Failed to initialize store'}</p>
-        <button onClick={() => window.location.reload()}>
+      <Box
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '16px'
+        }}
+      >
+        <Heading size="6" color="red">❌ Redux Store Error</Heading>
+        <Text>{error || 'Failed to initialize store'}</Text>
+        <Button onClick={() => window.location.reload()}>
           🔄 Retry
-        </button>
-      </div>
+        </Button>
+      </Box>
     );
   }
 
   return (
     <StoreProvider store={storeRef.current}>
-      <div className="App">
+      <Box style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <Header />
-        <main className="app-main">
+        <Flex style={{ flex: 1 }}>
           <Sidebar />
           <Content />
-        </main>
+        </Flex>
         <ReduxDevToolsIndicator />
-      </div>
+      </Box>
     </StoreProvider>
   );
 }
@@ -87,48 +105,63 @@ function Header() {
   const { state, actions } = useGlobalState<AppStore>();
 
   return (
-    <header className="app-header">
-      <div className="header-content">
-        <div className="header-left">
-          <h1>📊 Redux Project Manager</h1>
-          <p>Powered by input-actions + Redux Toolkit</p>
-        </div>
+    <Box
+      style={{
+        borderBottom: '1px solid var(--gray-6)',
+        background: 'var(--color-panel)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 100
+      }}
+      p="4"
+    >
+      <Flex align="center" justify="between" gap="4">
+        <Box>
+          <Heading size="6" mb="1">📊 Redux Project Manager</Heading>
+          <Text size="2" color="gray">Powered by input-actions + Redux Toolkit</Text>
+        </Box>
 
-        <div className="header-center">
-          <input
-            type="search"
+        <Box style={{ flex: 1, maxWidth: '400px' }}>
+          <TextField.Root
             placeholder="Search projects..."
             value={state.projects.searchQuery}
-            onInput={actions([
-              ['action/save', ['projects', 'searchQuery'], 'event/target.value']
-            ])}
-            className="global-search"
-          />
-        </div>
+            onChange={(e) => actions([
+              ['action/save', ['projects', 'searchQuery'], e.target.value]
+            ])()}
+          >
+            <TextField.Slot>
+              <MagnifyingGlassIcon height="16" width="16" />
+            </TextField.Slot>
+          </TextField.Root>
+        </Box>
 
-        <div className="header-right">
-          <div className="user-info">
-            <span className="user-name">
+        <Flex align="center" gap="4">
+          <Box style={{ textAlign: 'right' }}>
+            <Text size="3" weight="medium">
               {state.user.profile.name || 'Anonymous User'}
-            </span>
-            <div className="user-stats">
-              <span>🏗️ {state.projects.items.length} projects</span>
-              <span>✅ {state.user.stats.tasksCompleted} tasks done</span>
-            </div>
-          </div>
+            </Text>
+            <Flex gap="3" mt="1">
+              <Badge variant="soft" color="blue">
+                🏗️ {state.projects.items.length} projects
+              </Badge>
+              <Badge variant="soft" color="green">
+                ✅ {state.user.stats.tasksCompleted} tasks done
+              </Badge>
+            </Flex>
+          </Box>
 
-          <button
+          <IconButton
+            variant="soft"
             onClick={actions([
               ['action/toggle', ['ui', 'sidebarOpen']]
             ])}
-            className="sidebar-toggle"
             title={state.ui.sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
           >
-            {state.ui.sidebarOpen ? '👈' : '👉'}
-          </button>
-        </div>
-      </div>
-    </header>
+            <HamburgerMenuIcon />
+          </IconButton>
+        </Flex>
+      </Flex>
+    </Box>
   );
 }
 
@@ -141,49 +174,61 @@ function Sidebar() {
   }
 
   const tabs = [
-    { id: 'dashboard', label: '📊 Dashboard', icon: '📊' },
-    { id: 'projects', label: '🏗️ Projects', icon: '🏗️' },
-    { id: 'devtools', label: '🛠️ DevTools', icon: '🛠️' }
+    { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+    { id: 'projects', label: 'Projects', icon: '🏗️' },
+    { id: 'devtools', label: 'DevTools', icon: '🛠️' }
   ] as const;
 
   return (
-    <aside className="app-sidebar">
-      <nav className="sidebar-nav">
-        <h3>Navigation</h3>
-        <ul>
+    <Box
+      style={{
+        width: '280px',
+        borderRight: '1px solid var(--gray-6)',
+        background: 'var(--color-panel)'
+      }}
+      p="4"
+    >
+      <Box mb="6">
+        <Heading size="4" mb="3">Navigation</Heading>
+        <Flex direction="column" gap="2">
           {tabs.map(tab => (
-            <li key={tab.id}>
-              <button
-                onClick={actions([
-                  ['action/save', ['ui', 'activeTab'], tab.id]
-                ])}
-                className={`nav-tab ${state.ui.activeTab === tab.id ? 'active' : ''}`}
-              >
-                <span className="tab-icon">{tab.icon}</span>
-                <span className="tab-label">{tab.label}</span>
-              </button>
-            </li>
+            <Button
+              key={tab.id}
+              variant={state.ui.activeTab === tab.id ? "solid" : "ghost"}
+              onClick={actions([
+                ['action/save', ['ui', 'activeTab'], tab.id]
+              ])}
+              style={{ justifyContent: 'flex-start' }}
+            >
+              <Text mr="2">{tab.icon}</Text>
+              {tab.label}
+            </Button>
           ))}
-        </ul>
-      </nav>
+        </Flex>
+      </Box>
 
-      <div className="sidebar-footer">
-        <div className="theme-selector">
-          <h4>🎨 Theme</h4>
-          <select
-            value={state.user.profile.preferences.theme}
-            onChange={actions([
-              ['action/save', ['user', 'profile', 'preferences', 'theme'], 'event/target.value']
-            ])}
-            className="theme-select"
-          >
-            <option value="light">☀️ Light</option>
-            <option value="dark">🌙 Dark</option>
-            <option value="auto">🤖 Auto</option>
-          </select>
-        </div>
-      </div>
-    </aside>
+      <Box>
+        <Heading size="3" mb="3">🎨 Theme</Heading>
+        <select
+          value={state.user.profile.preferences.theme}
+          onChange={(e) => actions([
+            ['action/save', ['user', 'profile', 'preferences', 'theme'], e.target.value]
+          ])()}
+          style={{
+            width: '100%',
+            padding: '8px',
+            borderRadius: 'var(--radius-2)',
+            border: '1px solid var(--gray-7)',
+            background: 'var(--color-surface)',
+            color: 'var(--gray-12)'
+          }}
+        >
+          <option value="light">☀️ Light</option>
+          <option value="dark">🌙 Dark</option>
+          <option value="auto">🤖 Auto</option>
+        </select>
+      </Box>
+    </Box>
   );
 }
 
@@ -205,19 +250,28 @@ function Content() {
   };
 
   return (
-    <div className="app-content">
+    <Box style={{ flex: 1 }} p="6">
       {renderContent()}
       <StateInspector />
-    </div>
+    </Box>
   );
 }
 
 // Redux DevTools indicator
 function ReduxDevToolsIndicator() {
   return (
-    <div className="redux-indicator">
-      <span title="Redux DevTools Available">🔧 Redux DevTools</span>
-    </div>
+    <Box
+      style={{
+        position: 'fixed',
+        bottom: '16px',
+        right: '16px',
+        zIndex: 1000
+      }}
+    >
+      <Badge variant="soft" color="violet">
+        🔧 Redux DevTools
+      </Badge>
+    </Box>
   );
 }
 

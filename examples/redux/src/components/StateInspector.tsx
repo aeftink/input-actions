@@ -1,3 +1,5 @@
+import { ChevronDownIcon, ChevronRightIcon, CopyIcon, Cross2Icon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
+import { Badge, Box, Button, Card, Code, Flex, Heading, ScrollArea, Text, TextField } from '@radix-ui/themes';
 import { useGlobalState } from 'input-actions';
 import { useState } from 'react';
 import type { AppStore } from '../store';
@@ -79,88 +81,92 @@ function StateInspector() {
   const stats = getStateStats();
 
   return (
-    <div className="state-inspector">
-      <div className="inspector-header">
-        <h3>🔍 Redux State Inspector</h3>
-        <p>Real-time view of your Redux store state</p>
-      </div>
+    <Card size="3" mt="6">
+      <Box mb="4">
+        <Heading size="5" mb="2">🔍 Redux State Inspector</Heading>
+        <Text size="3" color="gray">Real-time view of your Redux store state</Text>
+      </Box>
 
       {/* Controls */}
-      <div className="inspector-controls">
-        <div className="search-controls">
-          <input
-            type="search"
+      <Flex align="center" justify="between" gap="4" mb="4" wrap="wrap">
+        <Box style={{ flex: 1, maxWidth: '300px' }}>
+          <TextField.Root
             placeholder="Search state keys/values..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="state-search"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="clear-search"
-            >
-              ✕
-            </button>
-          )}
-        </div>
+          >
+            <TextField.Slot>
+              <MagnifyingGlassIcon height="16" width="16" />
+            </TextField.Slot>
+            {searchQuery && (
+              <TextField.Slot>
+                <Button
+                  variant="ghost"
+                  size="1"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <Cross2Icon height="12" width="12" />
+                </Button>
+              </TextField.Slot>
+            )}
+          </TextField.Root>
+        </Box>
 
-        <div className="expand-controls">
-          <button onClick={expandAll} className="expand-btn">
+        <Flex gap="2">
+          <Button variant="soft" size="2" onClick={expandAll}>
             📂 Expand All
-          </button>
-          <button onClick={collapseAll} className="expand-btn">
+          </Button>
+          <Button variant="soft" size="2" onClick={collapseAll}>
             📁 Collapse All
-          </button>
-          <button onClick={copyStateToClipboard} className="copy-btn">
-            📋 Copy State
-          </button>
-        </div>
-      </div>
+          </Button>
+          <Button variant="soft" size="2" onClick={copyStateToClipboard}>
+            <CopyIcon />
+            Copy State
+          </Button>
+        </Flex>
+      </Flex>
 
       {/* State Stats */}
-      <div className="state-stats">
-        <div className="stats-grid">
-          <div className="stat-item">
-            <span className="stat-value">{stats.projects}</span>
-            <span className="stat-label">Projects</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-value">{stats.tasks}</span>
-            <span className="stat-label">Tasks</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-value">{stats.notifications}</span>
-            <span className="stat-label">Notifications</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-value">{(stats.totalStateSize / 1024).toFixed(2)}KB</span>
-            <span className="stat-label">State Size</span>
-          </div>
-        </div>
-      </div>
+      <Flex gap="4" mb="4" wrap="wrap">
+        <Badge variant="soft" color="blue">
+          📊 {stats.projects} Projects
+        </Badge>
+        <Badge variant="soft" color="green">
+          ✅ {stats.tasks} Tasks
+        </Badge>
+        <Badge variant="soft" color="yellow">
+          🔔 {stats.notifications} Notifications
+        </Badge>
+        <Badge variant="soft" color="gray">
+          📦 {(stats.totalStateSize / 1024).toFixed(2)}KB State Size
+        </Badge>
+      </Flex>
 
       {/* State Tree */}
-      <div className="state-tree">
-        {Object.entries(displayState).map(([key, value]) => (
-          <StateNode
-            key={key}
-            name={key}
-            value={value}
-            expanded={expandedSections.has(key)}
-            onToggle={() => toggleSection(key)}
-            level={0}
-          />
-        ))}
-      </div>
+      <ScrollArea style={{ height: '400px' }}>
+        <Box p="3" style={{ background: 'var(--gray-2)', borderRadius: 'var(--radius-2)' }}>
+          {Object.entries(displayState).map(([key, value]) => (
+            <StateNode
+              key={key}
+              name={key}
+              value={value}
+              expanded={expandedSections.has(key)}
+              onToggle={() => toggleSection(key)}
+              level={0}
+            />
+          ))}
+        </Box>
+      </ScrollArea>
 
       {searchQuery && Object.keys(displayState).length === 0 && (
-        <div className="no-results">
-          <p>🔍 No matches found for "{searchQuery}"</p>
-          <button onClick={() => setSearchQuery('')}>Clear search</button>
-        </div>
+        <Box style={{ textAlign: 'center' }} p="4">
+          <Text size="3" color="gray">🔍 No matches found for "{searchQuery}"</Text>
+          <Button variant="soft" onClick={() => setSearchQuery('')} mt="2">
+            Clear search
+          </Button>
+        </Box>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -198,59 +204,66 @@ function StateNode({ name, value, expanded, onToggle, level }: StateNodeProps) {
     return '❓';
   };
 
-  const getValueClass = () => {
-    if (typeof value === 'string') return 'string-value';
-    if (typeof value === 'number') return 'number-value';
-    if (typeof value === 'boolean') return 'boolean-value';
-    if (value === null || value === undefined) return 'null-value';
-    return 'object-value';
+  const getValueColor = () => {
+    if (typeof value === 'string') return 'red';
+    if (typeof value === 'number') return 'green';
+    if (typeof value === 'boolean') return 'purple';
+    if (value === null || value === undefined) return 'gray';
+    return 'blue';
   };
 
   return (
-    <div className="state-node" style={{ marginLeft: `${level * 20}px` }}>
-      <div className="node-header" onClick={isObject ? onToggle : undefined}>
-        <span className="node-icon">
+    <Box style={{ marginLeft: `${level * 16}px` }} mb="1">
+      <Flex
+        align="center"
+        gap="2"
+        onClick={isObject ? onToggle : undefined}
+        style={{ cursor: isObject ? 'pointer' : 'default' }}
+        p="1"
+        className="state-node-header"
+      >
+        <Box style={{ width: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {isObject ? (
-            <span className={`expand-icon ${expanded ? 'expanded' : ''}`}>
-              {expanded ? '▼' : '▶'}
-            </span>
+            expanded ? <ChevronDownIcon /> : <ChevronRightIcon />
           ) : (
-            getTypeIcon()
+            <Text>{getTypeIcon()}</Text>
           )}
-        </span>
+        </Box>
 
-        <span className="node-name">{name}:</span>
+        <Code variant="ghost" size="1" weight="medium">
+          {name}:
+        </Code>
 
-        <span className={`node-value ${getValueClass()}`}>
+        <Code variant="soft" size="1" color={getValueColor()}>
           {isObject && expanded ? (
             isEmpty ? '{}' : ''
           ) : (
             getValuePreview()
           )}
-        </span>
+        </Code>
 
         {isObject && !isEmpty && (
-          <span className="node-count">
+          <Badge variant="surface" size="1">
             {isArray ? `[${value.length}]` : `{${Object.keys(value).length}}`}
-          </span>
+          </Badge>
         )}
-      </div>
+      </Flex>
 
       {isObject && expanded && !isEmpty && (
-        <div className="node-children">
+        <Box style={{ marginLeft: '8px', borderLeft: '1px solid var(--gray-6)', paddingLeft: '8px' }}>
           {Object.entries(value).map(([childKey, childValue], index) => (
             <StateNode
               key={`${childKey}-${index}`}
               name={childKey}
               value={childValue}
-              expanded={false} // Child nodes start collapsed
-              onToggle={() => {}} // Child nodes don't toggle for simplicity
+              expanded={false} // Child nodes start collapsed for simplicity in this demo
+              onToggle={() => {}} // Child nodes don't toggle for simplicity in this demo
               level={level + 1}
             />
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
