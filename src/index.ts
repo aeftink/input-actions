@@ -7,7 +7,7 @@ export * from './types';
 export { useLocalActions } from './hooks/useLocalActions';
 
 // Store Abstraction
-export { StoreProvider, useDispatch, useStore } from './store/StoreProvider';
+export { StoreProvider, useDispatch, useGlobalState, useStore } from './store/StoreProvider';
 export * from './store/types';
 
 // Store Adapters

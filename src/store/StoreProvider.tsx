@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { executeActions } from '../core/executeActions';
+import { Action } from '../types';
 import { Store, StoreContext } from './types';
 
 // Create React context for the store
@@ -50,4 +52,20 @@ export const useDispatch = () => {
   }
 
   return context.store.dispatch;
+};
+
+/**
+ * Enhanced hook that returns state, actions factory, and dispatch
+ * Provides the same interface as useLocalActions for perfect symmetry
+ */
+export const useGlobalState = <TState = any>() => {
+  const state = useStore<TState>();
+  const dispatch = useDispatch();
+
+  const actions = useCallback((actionList: Action[]) =>
+    (event: React.SyntheticEvent) => executeActions(actionList, dispatch, event),
+    [dispatch]
+  );
+
+  return { state, actions, dispatch };
 };
