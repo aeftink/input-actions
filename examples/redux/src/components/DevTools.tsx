@@ -1,3 +1,5 @@
+import { PlayIcon, TrashIcon } from '@radix-ui/react-icons';
+import { Badge, Box, Button, Card, Code, Flex, Grid, Heading, ScrollArea, Text, TextArea } from '@radix-ui/themes';
 import { Action, useGlobalState } from 'input-actions';
 import { useState } from 'react';
 import type { AppStore } from '../store';
@@ -128,40 +130,52 @@ function DevTools() {
   };
 
   return (
-    <div className="dev-tools">
-      <div className="devtools-header">
-        <h2>🛠️ Redux DevTools</h2>
-        <p>Test Redux integration with input-actions. Actions are dispatched to Redux store and visible in Redux DevTools.</p>
-      </div>
+    <Box>
+      <Box mb="6">
+        <Heading size="8" mb="2">🛠️ Redux DevTools</Heading>
+        <Text size="4" color="gray">
+          Test Redux integration with input-actions. Actions are dispatched to Redux store and visible in Redux DevTools.
+        </Text>
+      </Box>
 
-      <div className="devtools-grid">
+      <Grid columns={{ initial: '1', lg: '2' }} gap="6">
         {/* Test Actions */}
-        <div className="devtools-card">
-          <h3>🧪 Test Actions</h3>
-          <p>Click these buttons to test different action types with Redux:</p>
+        <Card size="3">
+          <Heading size="5" mb="4">🧪 Test Actions</Heading>
+          <Text size="3" color="gray" mb="4">
+            Click these buttons to test different action types with Redux:
+          </Text>
 
-          <div className="test-actions">
+          <Flex direction="column" gap="3">
             {testActions.map((test, index) => (
-              <div key={index} className="test-action">
-                <button
-                  onClick={test.action}
-                  className="test-action-btn"
-                >
-                  {test.name}
-                </button>
-                <p className="test-description">{test.description}</p>
-              </div>
+              <Card key={index} variant="surface">
+                <Flex direction="column" gap="2">
+                  <Button
+                    onClick={test.action}
+                    variant="soft"
+                    style={{ justifyContent: 'flex-start' }}
+                  >
+                    <PlayIcon />
+                    {test.name}
+                  </Button>
+                  <Text size="2" color="gray">
+                    {test.description}
+                  </Text>
+                </Flex>
+              </Card>
             ))}
-          </div>
-        </div>
+          </Flex>
+        </Card>
 
         {/* Custom Action */}
-        <div className="devtools-card">
-          <h3>⚙️ Custom Action</h3>
-          <p>Write a custom action in JSON format:</p>
+        <Card size="3">
+          <Heading size="5" mb="4">⚙️ Custom Action</Heading>
+          <Text size="3" color="gray" mb="4">
+            Write a custom action in JSON format:
+          </Text>
 
-          <div className="custom-action">
-            <textarea
+          <Flex direction="column" gap="3">
+            <TextArea
               value={customAction}
               onChange={(e) => setCustomAction(e.target.value)}
               placeholder={`Example:
@@ -173,115 +187,123 @@ or
   ["action/save", ["test"], "value"],
   ["action/increment", ["counter"], 1]
 ]]`}
-              className="custom-action-input"
-              rows={6}
+              rows={8}
+              style={{ fontFamily: 'monospace', fontSize: '13px' }}
             />
 
-            <div className="custom-action-controls">
-              <button
+            <Flex gap="2">
+              <Button
                 onClick={executeCustomAction}
                 disabled={!customAction.trim()}
-                className="execute-btn"
+                variant="solid"
               >
-                ⚡ Execute Action
-              </button>
+                <PlayIcon />
+                Execute Action
+              </Button>
 
-              <button
+              <Button
                 onClick={() => setCustomAction('')}
-                className="clear-btn"
+                variant="soft"
+                color="gray"
               >
-                🧹 Clear
-              </button>
-            </div>
-          </div>
-        </div>
+                Clear
+              </Button>
+            </Flex>
+          </Flex>
+        </Card>
 
         {/* Action History */}
-        <div className="devtools-card">
-          <h3>📜 Action History</h3>
-          <div className="history-controls">
-            <button
-              onClick={clearHistory}
-              className="clear-history-btn"
-              disabled={actionHistory.length === 0}
-            >
-              🗑️ Clear History
-            </button>
-            <span className="history-count">
-              {actionHistory.length} actions logged
-            </span>
-          </div>
+        <Card size="3">
+          <Flex align="center" justify="between" mb="4">
+            <Heading size="5">📜 Action History</Heading>
+            <Flex align="center" gap="3">
+              <Badge variant="soft" color="gray">
+                {actionHistory.length} actions logged
+              </Badge>
+              <Button
+                onClick={clearHistory}
+                disabled={actionHistory.length === 0}
+                variant="soft"
+                color="red"
+                size="1"
+              >
+                <TrashIcon />
+              </Button>
+            </Flex>
+          </Flex>
 
-          <div className="action-history">
+          <ScrollArea style={{ height: '300px' }}>
             {actionHistory.length === 0 ? (
-              <p className="empty-history">No actions logged yet. Try clicking a test action!</p>
+              <Text size="2" color="gray" style={{ fontStyle: 'italic' }}>
+                No actions logged yet. Try clicking a test action!
+              </Text>
             ) : (
-              <ul className="history-list">
+              <Flex direction="column" gap="1">
                 {actionHistory.slice(-20).reverse().map((action, index) => (
-                  <li key={index} className="history-item">
-                    <code>{action}</code>
-                  </li>
+                  <Code key={index} variant="soft" size="1" style={{ display: 'block', padding: '4px 8px' }}>
+                    {action}
+                  </Code>
                 ))}
-              </ul>
+              </Flex>
             )}
-          </div>
-        </div>
+          </ScrollArea>
+        </Card>
 
         {/* Redux Info */}
-        <div className="devtools-card">
-          <h3>🔧 Redux Integration Info</h3>
+        <Card size="3">
+          <Heading size="5" mb="4">🔧 Redux Integration Info</Heading>
 
-          <div className="redux-info">
-            <div className="info-section">
-              <h4>📊 Current State Size</h4>
-              <ul>
-                <li>Projects: {state.projects.items.length}</li>
-                <li>Tasks: {state.tasks.items.length}</li>
-                <li>Notifications: {state.ui.notifications.length}</li>
-                <li>User Login Count: {state.user.stats.loginCount}</li>
-              </ul>
-            </div>
+          <Flex direction="column" gap="4">
+            <Box>
+              <Heading size="3" mb="2">📊 Current State Size</Heading>
+              <Flex direction="column" gap="1">
+                <Text size="2">Projects: <Badge variant="soft">{state.projects.items.length}</Badge></Text>
+                <Text size="2">Tasks: <Badge variant="soft">{state.tasks.items.length}</Badge></Text>
+                <Text size="2">Notifications: <Badge variant="soft">{state.ui.notifications.length}</Badge></Text>
+                <Text size="2">User Login Count: <Badge variant="soft">{state.user.stats.loginCount}</Badge></Text>
+              </Flex>
+            </Box>
 
-            <div className="info-section">
-              <h4>🚀 Features Demonstrated</h4>
-              <ul>
-                <li>✅ useGlobalState hook</li>
-                <li>✅ Redux Toolkit integration</li>
-                <li>✅ Batch actions</li>
-                <li>✅ Nested state updates</li>
-                <li>✅ Array manipulation</li>
-                <li>✅ Redux DevTools support</li>
-              </ul>
-            </div>
+            <Box>
+              <Heading size="3" mb="2">🚀 Features Demonstrated</Heading>
+              <Flex direction="column" gap="1">
+                <Text size="2">✅ useGlobalState hook</Text>
+                <Text size="2">✅ Redux Toolkit integration</Text>
+                <Text size="2">✅ Batch actions</Text>
+                <Text size="2">✅ Nested state updates</Text>
+                <Text size="2">✅ Array manipulation</Text>
+                <Text size="2">✅ Redux DevTools support</Text>
+              </Flex>
+            </Box>
 
-            <div className="info-section">
-              <h4>🛠️ Redux DevTools</h4>
-              <p>
+            <Box p="3" style={{ background: 'var(--violet-2)', borderRadius: 'var(--radius-2)' }}>
+              <Heading size="3" mb="2">🛠️ Redux DevTools</Heading>
+              <Text size="2" mb="2">
                 Open your browser's Redux DevTools to see all dispatched actions.
-                Each input-action is converted to a Redux action with type
-                <code>inputActions/executeAction</code>.
-              </p>
+                Each input-action is converted to a Redux action with type{' '}
+                <Code variant="soft">inputActions/executeAction</Code>.
+              </Text>
 
-              <div className="devtools-tips">
-                <p><strong>💡 Tips:</strong></p>
-                <ul>
-                  <li>Use the time-travel debugging</li>
-                  <li>Inspect action payloads</li>
-                  <li>Monitor state changes</li>
-                  <li>Export/import state snapshots</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
+              <Text size="2" weight="medium" mb="1">💡 Tips:</Text>
+              <Flex direction="column" gap="1">
+                <Text size="2">• Use the time-travel debugging</Text>
+                <Text size="2">• Inspect action payloads</Text>
+                <Text size="2">• Monitor state changes</Text>
+                <Text size="2">• Export/import state snapshots</Text>
+              </Flex>
+            </Box>
+          </Flex>
+        </Card>
 
         {/* Performance Metrics */}
-        <div className="devtools-card">
-          <h3>⚡ Performance Demo</h3>
-          <p>Test performance with bulk operations:</p>
+        <Card size="3" style={{ gridColumn: 'span 2' }}>
+          <Heading size="5" mb="4">⚡ Performance Demo</Heading>
+          <Text size="3" color="gray" mb="4">
+            Test performance with bulk operations:
+          </Text>
 
-          <div className="performance-tests">
-            <button
+          <Flex gap="3" wrap="wrap">
+            <Button
               onClick={() => {
                 const start = performance.now();
                 const actions_list: Action[] = [];
@@ -310,12 +332,13 @@ or
                 const end = performance.now();
                 logAction(`bulk-create-100-projects (${(end - start).toFixed(2)}ms)`);
               }}
-              className="perf-test-btn"
+              variant="soft"
+              color="blue"
             >
               🏗️ Create 100 Projects
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={() => {
                 const start = performance.now();
                 actions([
@@ -324,14 +347,15 @@ or
                 const end = performance.now();
                 logAction(`clear-all-projects (${(end - start).toFixed(2)}ms)`);
               }}
-              className="perf-test-btn danger"
+              variant="soft"
+              color="red"
             >
               🗑️ Clear All Projects
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+            </Button>
+          </Flex>
+        </Card>
+      </Grid>
+    </Box>
   );
 }
 

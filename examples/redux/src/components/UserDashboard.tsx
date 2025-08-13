@@ -1,3 +1,5 @@
+import { PlusIcon } from '@radix-ui/react-icons';
+import { Box, Button, Card, Checkbox, Flex, Grid, Heading, Select, Text, TextField } from '@radix-ui/themes';
 import { useGlobalState } from 'input-actions';
 import type { AppStore } from '../store';
 
@@ -49,240 +51,281 @@ function UserDashboard() {
   ];
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-header">
-        <h2>📊 Dashboard</h2>
-        <p>Welcome back! Here's your project overview with Redux state management.</p>
-      </div>
+    <Box>
+      <Box mb="6">
+        <Heading size="8" mb="2">📊 Dashboard</Heading>
+        <Text size="4" color="gray">Welcome back! Here's your project overview with Redux state management.</Text>
+      </Box>
 
-      <div className="dashboard-grid">
+      <Grid columns={{ initial: '1', md: '2' }} gap="6">
         {/* User Profile Card */}
-        <div className="dashboard-card profile-card">
-          <h3>👤 User Profile</h3>
-          <div className="profile-form">
-            <div className="form-group">
-              <label htmlFor="name">Name</label>
-              <input
-                id="name"
-                type="text"
+        <Card size="3">
+          <Heading size="5" mb="4">👤 User Profile</Heading>
+
+          <Flex direction="column" gap="4">
+            <Box>
+              <Text as="label" size="2" weight="medium" mb="2">Name</Text>
+              <TextField.Root
                 value={state.user.profile.name}
                 placeholder="Enter your name"
-                onInput={actions([
-                  ['action/save', ['user', 'profile', 'name'], 'event/target.value']
-                ])}
+                onChange={(e) => actions([
+                  ['action/save', ['user', 'profile', 'name'], e.target.value]
+                ])()}
               />
-            </div>
+            </Box>
 
-            <div className="form-group">
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
+            <Box>
+              <Text as="label" size="2" weight="medium" mb="2">Email</Text>
+              <TextField.Root
                 type="email"
                 value={state.user.profile.email}
                 placeholder="Enter your email"
-                onInput={actions([
-                  ['action/save', ['user', 'profile', 'email'], 'event/target.value']
-                ])}
+                onChange={(e) => actions([
+                  ['action/save', ['user', 'profile', 'email'], e.target.value]
+                ])()}
               />
-            </div>
+            </Box>
 
-            <div className="form-group">
-              <label htmlFor="role">Role</label>
-              <select
-                id="role"
+            <Box>
+              <Text as="label" size="2" weight="medium" mb="2">Role</Text>
+              <Select.Root
                 value={state.user.profile.role}
-                onChange={actions([
-                  ['action/save', ['user', 'profile', 'role'], 'event/target.value']
-                ])}
+                onValueChange={(value) => actions([
+                  ['action/save', ['user', 'profile', 'role'], value]
+                ])()}
               >
-                <option value="guest">👥 Guest</option>
-                <option value="user">👤 User</option>
-                <option value="admin">👑 Admin</option>
-              </select>
-            </div>
+                <Select.Trigger />
+                <Select.Content>
+                  <Select.Item value="guest">👥 Guest</Select.Item>
+                  <Select.Item value="user">👤 User</Select.Item>
+                  <Select.Item value="admin">👑 Admin</Select.Item>
+                </Select.Content>
+              </Select.Root>
+            </Box>
 
-            <div className="preferences-section">
-              <h4>🎛️ Preferences</h4>
-              <div className="form-group">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={state.user.profile.preferences.notifications}
-                    onChange={actions([
-                      ['action/toggle', ['user', 'profile', 'preferences', 'notifications']]
-                    ])}
-                  />
-                  Enable notifications
-                </label>
-              </div>
+            <Box pt="4" style={{ borderTop: '1px solid var(--gray-6)' }}>
+              <Heading size="3" mb="3">🎛️ Preferences</Heading>
 
-              <div className="form-group">
-                <label htmlFor="language">Language</label>
-                <select
-                  id="language"
-                  value={state.user.profile.preferences.language}
-                  onChange={actions([
-                    ['action/save', ['user', 'profile', 'preferences', 'language'], 'event/target.value']
-                  ])}
-                >
-                  <option value="en">🇺🇸 English</option>
-                  <option value="es">🇪🇸 Spanish</option>
-                  <option value="fr">🇫🇷 French</option>
-                  <option value="de">🇩🇪 German</option>
-                </select>
-              </div>
-            </div>
+              <Flex direction="column" gap="3">
+                <Text as="label" size="2">
+                  <Flex align="center" gap="2">
+                    <Checkbox
+                      checked={state.user.profile.preferences.notifications}
+                      onCheckedChange={() => actions([
+                        ['action/toggle', ['user', 'profile', 'preferences', 'notifications']]
+                      ])()}
+                    />
+                    Enable notifications
+                  </Flex>
+                </Text>
 
-            <button
-              onClick={handleProfileUpdate}
-              className="update-button"
-            >
+                <Box>
+                  <Text as="label" size="2" weight="medium" mb="2">Language</Text>
+                  <Select.Root
+                    value={state.user.profile.preferences.language}
+                    onValueChange={(value) => actions([
+                      ['action/save', ['user', 'profile', 'preferences', 'language'], value]
+                    ])()}
+                  >
+                    <Select.Trigger />
+                    <Select.Content>
+                      <Select.Item value="en">🇺🇸 English</Select.Item>
+                      <Select.Item value="es">🇪🇸 Spanish</Select.Item>
+                      <Select.Item value="fr">🇫🇷 French</Select.Item>
+                      <Select.Item value="de">🇩🇪 German</Select.Item>
+                    </Select.Content>
+                  </Select.Root>
+                </Box>
+              </Flex>
+            </Box>
+
+            <Button onClick={handleProfileUpdate} size="3">
               💾 Update Profile
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Flex>
+        </Card>
 
         {/* Stats Card */}
-        <div className="dashboard-card stats-card">
-          <h3>📈 Your Stats</h3>
-          <div className="stats-grid">
-            <div className="stat-item">
-              <div className="stat-value">{state.user.stats.loginCount}</div>
-              <div className="stat-label">Logins</div>
-              <button
-                onClick={actions([
-                  ['action/increment', ['user', 'stats', 'loginCount'], 1]
-                ])}
-                className="stat-action"
-              >
-                ➕
-              </button>
-            </div>
+        <Card size="3">
+          <Heading size="5" mb="4">📈 Your Stats</Heading>
 
-            <div className="stat-item">
-              <div className="stat-value">{state.projects.items.length}</div>
-              <div className="stat-label">Projects</div>
-            </div>
+          <Grid columns="2" gap="4">
+            <Card variant="surface">
+              <Flex direction="column" align="center" gap="2">
+                <Text size="6" weight="bold" color="violet">{state.user.stats.loginCount}</Text>
+                <Text size="2" color="gray">Logins</Text>
+                <Button
+                  size="1"
+                  variant="ghost"
+                  onClick={actions([
+                    ['action/increment', ['user', 'stats', 'loginCount'], 1]
+                  ])}
+                >
+                  <PlusIcon />
+                </Button>
+              </Flex>
+            </Card>
 
-            <div className="stat-item">
-              <div className="stat-value">{state.user.stats.tasksCompleted}</div>
-              <div className="stat-label">Tasks Done</div>
-              <button
-                onClick={actions([
-                  ['action/increment', ['user', 'stats', 'tasksCompleted'], 1]
-                ])}
-                className="stat-action"
-              >
-                ➕
-              </button>
-            </div>
+            <Card variant="surface">
+              <Flex direction="column" align="center" gap="2">
+                <Text size="6" weight="bold" color="blue">{state.projects.items.length}</Text>
+                <Text size="2" color="gray">Projects</Text>
+              </Flex>
+            </Card>
 
-            <div className="stat-item">
-              <div className="stat-value">
-                {state.user.stats.lastLogin ?
-                  new Date(state.user.stats.lastLogin).toLocaleDateString() : 'Never'
-                }
-              </div>
-              <div className="stat-label">Last Login</div>
-            </div>
-          </div>
-        </div>
+            <Card variant="surface">
+              <Flex direction="column" align="center" gap="2">
+                <Text size="6" weight="bold" color="green">{state.user.stats.tasksCompleted}</Text>
+                <Text size="2" color="gray">Tasks Done</Text>
+                <Button
+                  size="1"
+                  variant="ghost"
+                  onClick={actions([
+                    ['action/increment', ['user', 'stats', 'tasksCompleted'], 1]
+                  ])}
+                >
+                  <PlusIcon />
+                </Button>
+              </Flex>
+            </Card>
+
+            <Card variant="surface">
+              <Flex direction="column" align="center" gap="2">
+                <Text size="3" weight="bold" color="gray">
+                  {state.user.stats.lastLogin ?
+                    new Date(state.user.stats.lastLogin).toLocaleDateString() : 'Never'
+                  }
+                </Text>
+                <Text size="2" color="gray">Last Login</Text>
+              </Flex>
+            </Card>
+          </Grid>
+        </Card>
 
         {/* Quick Actions */}
-        <div className="dashboard-card actions-card">
-          <h3>⚡ Quick Actions</h3>
-          <div className="quick-actions">
+        <Card size="3">
+          <Heading size="5" mb="4">⚡ Quick Actions</Heading>
+          <Flex direction="column" gap="3">
             {quickActions.map((action, index) => (
-              <button
+              <Button
                 key={index}
+                variant="soft"
                 onClick={action.action}
-                className="quick-action-btn"
+                style={{ justifyContent: 'flex-start' }}
               >
-                <span className="action-icon">{action.icon}</span>
-                <span className="action-label">{action.label}</span>
-              </button>
+                <Text mr="2">{action.icon}</Text>
+                {action.label}
+              </Button>
             ))}
-          </div>
-        </div>
+          </Flex>
+        </Card>
 
-        {/* Recent Activity */}
-        <div className="dashboard-card activity-card">
-          <h3>🔔 Recent Notifications</h3>
-          <div className="notifications-list">
+        {/* Recent Notifications */}
+        <Card size="3">
+          <Flex align="center" justify="between" mb="4">
+            <Heading size="5">🔔 Recent Notifications</Heading>
+            <Button
+              size="1"
+              variant="soft"
+              color="red"
+              onClick={actions([
+                ['action/save', ['ui', 'notifications'], []]
+              ])}
+              disabled={state.ui.notifications.length === 0}
+            >
+              🗑️ Clear All
+            </Button>
+          </Flex>
+
+          <Box style={{ maxHeight: '300px', overflowY: 'auto' }}>
             {state.ui.notifications.length === 0 ? (
-              <p className="empty-state">No notifications yet</p>
+              <Text size="2" color="gray" style={{ fontStyle: 'italic' }}>
+                No notifications yet
+              </Text>
             ) : (
-              state.ui.notifications
-                .slice(-5) // Show last 5 notifications
-                .reverse()
-                .map(notification => (
-                  <div
-                    key={notification.id}
-                    className={`notification-item ${notification.type} ${notification.read ? 'read' : 'unread'}`}
-                  >
-                    <div className="notification-content">
-                      <span className="notification-message">{notification.message}</span>
-                      <span className="notification-time">
-                        {new Date(notification.timestamp).toLocaleTimeString()}
-                      </span>
-                    </div>
-                    {!notification.read && (
-                      <button
-                        onClick={actions([
-                          ['action/save', ['ui', 'notifications'],
-                            state.ui.notifications.map(n =>
-                              n.id === notification.id ? { ...n, read: true } : n
-                            )
-                          ]
-                        ])}
-                        className="mark-read-btn"
-                      >
-                        ✓
-                      </button>
-                    )}
-                  </div>
-                ))
+              <Flex direction="column" gap="2">
+                {state.ui.notifications
+                  .slice(-5)
+                  .reverse()
+                  .map(notification => (
+                    <Card
+                      key={notification.id}
+                      variant="surface"
+                      style={{
+                        borderLeft: `4px solid var(--${
+                          notification.type === 'success' ? 'green' :
+                          notification.type === 'error' ? 'red' :
+                          notification.type === 'warning' ? 'yellow' : 'blue'
+                        }-9)`
+                      }}
+                    >
+                      <Flex align="center" justify="between">
+                        <Box>
+                          <Text
+                            size="2"
+                            weight={notification.read ? "regular" : "medium"}
+                          >
+                            {notification.message}
+                          </Text>
+                          <Text size="1" color="gray" mt="1">
+                            {new Date(notification.timestamp).toLocaleTimeString()}
+                          </Text>
+                        </Box>
+                        {!notification.read && (
+                          <Button
+                            size="1"
+                            variant="ghost"
+                            onClick={actions([
+                              ['action/save', ['ui', 'notifications'],
+                                state.ui.notifications.map(n =>
+                                  n.id === notification.id ? { ...n, read: true } : n
+                                )
+                              ]
+                            ])}
+                          >
+                            ✓
+                          </Button>
+                        )}
+                      </Flex>
+                    </Card>
+                  ))
+                }
+              </Flex>
             )}
-          </div>
-
-          <button
-            onClick={actions([
-              ['action/save', ['ui', 'notifications'], []]
-            ])}
-            className="clear-notifications"
-            disabled={state.ui.notifications.length === 0}
-          >
-            🗑️ Clear All
-          </button>
-        </div>
+          </Box>
+        </Card>
 
         {/* Redux State Demo */}
-        <div className="dashboard-card redux-demo-card">
-          <h3>🔧 Redux State Demo</h3>
-          <p>These actions demonstrate Redux integration with useGlobalState:</p>
+        <Card size="3" style={{ gridColumn: 'span 2' }}>
+          <Heading size="5" mb="4">🔧 Redux State Demo</Heading>
+          <Text size="3" mb="4" color="gray">
+            These actions demonstrate Redux integration with useGlobalState:
+          </Text>
 
-          <div className="demo-actions">
-            <button
+          <Flex gap="3" wrap="wrap">
+            <Button
               onClick={actions([
                 ['action/save', ['user', 'profile', 'name'], 'Redux User'],
                 ['action/save', ['user', 'profile', 'email'], 'redux@example.com'],
                 ['action/save', ['user', 'profile', 'role'], 'admin']
               ])}
-              className="demo-btn"
+              variant="soft"
+              color="violet"
             >
               🎭 Set Demo User
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={actions([
                 ['action/reset', ['user', 'profile']]
               ])}
-              className="demo-btn"
+              variant="soft"
+              color="gray"
             >
               🔄 Reset Profile
-            </button>
+            </Button>
 
-            <button
+            <Button
               onClick={actions([
                 ['action/batch', [
                   ['action/increment', ['user', 'stats', 'projectsCreated'], 5],
@@ -290,18 +333,21 @@ function UserDashboard() {
                   ['action/save', ['user', 'stats', 'lastLogin'], new Date().toISOString()]
                 ]]
               ])}
-              className="demo-btn"
+              variant="soft"
+              color="green"
             >
               📊 Boost Stats
-            </button>
-          </div>
+            </Button>
+          </Flex>
 
-          <div className="redux-info">
-            <p>💡 <strong>Tip:</strong> Open Redux DevTools to see all actions being dispatched!</p>
-          </div>
-        </div>
-      </div>
-    </div>
+          <Box mt="4" p="3" style={{ background: 'var(--violet-2)', borderRadius: 'var(--radius-2)' }}>
+            <Text size="2">
+              💡 <strong>Tip:</strong> Open Redux DevTools to see all actions being dispatched!
+            </Text>
+          </Box>
+        </Card>
+      </Grid>
+    </Box>
   );
 }
 
