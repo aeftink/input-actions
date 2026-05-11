@@ -110,6 +110,6 @@ export interface AppState {
 }
 
 /**
- * Store Type for useGlobalState hook
+ * Root store type used with `useStore<AppStore>()`.
  */
 export type AppStore = AppState;

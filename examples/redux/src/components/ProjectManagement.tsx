@@ -1,10 +1,12 @@
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Card, Flex, Grid, Heading, Progress, Select, Slider, Text } from '@radix-ui/themes';
-import { useGlobalState } from 'input-actions';
+import { Action, useExecuteActions, useStore } from 'input-actions';
 import type { AppStore, Project } from '../store';
 
 function ProjectManagement() {
-  const { state, actions } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
+  const exec = useExecuteActions();
+  const actions = (list: Action[]) => () => exec(list);
 
   const createSampleProject = () => {
     const newProject: Project = {
@@ -37,7 +39,7 @@ function ProjectManagement() {
   const updateProjectStatus = (projectId: string, newStatus: Project['status']) => {
     actions([
       ['action/save', ['projects', 'items'],
-        state.projects.items.map(project =>
+        state.projects.items.map((project: Project) =>
           project.id === projectId
             ? { ...project, status: newStatus, updatedAt: new Date().toISOString() }
             : project
@@ -47,11 +49,11 @@ function ProjectManagement() {
   };
 
   const deleteProject = (projectId: string) => {
-    const project = state.projects.items.find(p => p.id === projectId);
+    const project = state.projects.items.find((p: Project) => p.id === projectId);
     actions([
       ['action/batch', [
         ['action/save', ['projects', 'items'],
-          state.projects.items.filter(p => p.id !== projectId)
+          state.projects.items.filter((p: Project) => p.id !== projectId)
         ],
         ['action/push', ['ui', 'notifications'], {
           id: Date.now().toString(),
@@ -67,7 +69,7 @@ function ProjectManagement() {
   const updateProgress = (projectId: string, progress: number) => {
     actions([
       ['action/save', ['projects', 'items'],
-        state.projects.items.map(project =>
+        state.projects.items.map((project: Project) =>
           project.id === projectId
             ? { ...project, progress, updatedAt: new Date().toISOString() }
             : project
@@ -78,7 +80,7 @@ function ProjectManagement() {
 
   // Filter and sort projects
   const filteredProjects = state.projects.items
-    .filter(project => {
+    .filter((project: Project) => {
       if (state.projects.filter !== 'all' && project.status !== state.projects.filter) {
         return false;
       }
@@ -87,12 +89,12 @@ function ProjectManagement() {
         return (
           project.name.toLowerCase().includes(query) ||
           project.description.toLowerCase().includes(query) ||
-          project.tags.some(tag => tag.toLowerCase().includes(query))
+          project.tags.some((tag: string) => tag.toLowerCase().includes(query))
         );
       }
       return true;
     })
-    .sort((a, b) => {
+    .sort((a: Project, b: Project) => {
       switch (state.projects.sortBy) {
         case 'name':
           return a.name.localeCompare(b.name);
@@ -110,10 +112,10 @@ function ProjectManagement() {
 
   const statusOptions = [
     { value: 'all', label: 'All Projects', count: state.projects.items.length, color: 'gray' },
-    { value: 'planning', label: 'Planning', count: state.projects.items.filter(p => p.status === 'planning').length, color: 'yellow' },
-    { value: 'active', label: 'Active', count: state.projects.items.filter(p => p.status === 'active').length, color: 'green' },
-    { value: 'completed', label: 'Completed', count: state.projects.items.filter(p => p.status === 'completed').length, color: 'blue' },
-    { value: 'archived', label: 'Archived', count: state.projects.items.filter(p => p.status === 'archived').length, color: 'gray' }
+    { value: 'planning', label: 'Planning', count: state.projects.items.filter((p: Project) => p.status === 'planning').length, color: 'yellow' },
+    { value: 'active', label: 'Active', count: state.projects.items.filter((p: Project) => p.status === 'active').length, color: 'green' },
+    { value: 'completed', label: 'Completed', count: state.projects.items.filter((p: Project) => p.status === 'completed').length, color: 'blue' },
+    { value: 'archived', label: 'Archived', count: state.projects.items.filter((p: Project) => p.status === 'archived').length, color: 'gray' }
   ] as const;
 
   return (
@@ -200,7 +202,7 @@ function ProjectManagement() {
         </Card>
       ) : (
         <Grid columns={{ initial: '1', md: '2', lg: '3' }} gap="4" mb="6">
-          {filteredProjects.map(project => (
+          {filteredProjects.map((project: Project) => (
             <ProjectCard
               key={project.id}
               project={project}
@@ -220,7 +222,7 @@ function ProjectManagement() {
             <Button
               onClick={actions([
                 ['action/save', ['projects', 'items'],
-                  state.projects.items.map(project => ({
+                  state.projects.items.map((project: Project) => ({
                     ...project,
                     status: 'active' as const,
                     updatedAt: new Date().toISOString()
@@ -236,7 +238,7 @@ function ProjectManagement() {
             <Button
               onClick={actions([
                 ['action/save', ['projects', 'items'],
-                  state.projects.items.map(project => ({
+                  state.projects.items.map((project: Project) => ({
                     ...project,
                     status: 'completed' as const,
                     progress: 100,
@@ -331,7 +333,7 @@ function ProjectCard({ project, onStatusChange, onDelete, onProgressChange }: Pr
         </Text>
 
         <Flex gap="1" wrap="wrap">
-          {project.tags.map(tag => (
+          {project.tags.map((tag: string) => (
             <Badge key={tag} variant="surface" size="1">
               #{tag}
             </Badge>

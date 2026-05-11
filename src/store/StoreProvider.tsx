@@ -2,12 +2,19 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useSyncExternalStore,
-  useRef,
-  useState,
   useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
 } from "react";
 import { executeActions } from "../core/executeActions";
+import {
+  ASYNC_STATE_KEY,
+  createAsyncExecutor,
+  createAsyncExecutorRefs,
+  disposeAsyncExecutorRefs,
+  getAsyncOpFromState,
+} from "../core/asyncExecutor";
 import {
   Action,
   AsyncHandlers,
@@ -17,20 +24,21 @@ import {
   StateMachineValidator,
 } from "../types";
 import { Store, StoreContext } from "./types";
-// import { StateMachineValidator, StateMachineDefinition } from "./fsm";
 
-// Enhanced context that includes machine capabilities
 interface EnhancedStoreContext<TState = any> extends StoreContext<TState> {
   asyncHandlers: AsyncHandlers;
-  asyncOps: Record<string, AsyncOperation>;
   machineContext: MachineExecutionContext;
-  executeAsyncAction: (action: Action) => Promise<void>;
+  dispatch: (action: Action) => void;
 }
 
 const StoreReactContext = createContext<EnhancedStoreContext | null>(null);
 
 /**
- * Enhanced StoreProvider with machine action support
+ * StoreProvider with async + machine action support.
+ *
+ * Async operation state lives in the store at the reserved `_async` key,
+ * routed through the same dispatch path as user state. `useAsyncOperations`
+ * is a thin selector over `useStore`.
  */
 export const StoreProvider: React.FC<{
   store: Store;
@@ -38,246 +46,91 @@ export const StoreProvider: React.FC<{
   stateMachines?: StateMachineDefinition[];
   children: React.ReactNode;
 }> = ({ store, asyncHandlers = {}, stateMachines = [], children }) => {
-  const [asyncOps, setAsyncOps] = useState<Record<string, AsyncOperation>>({});
-  const asyncControllers = useRef<Record<string, AbortController>>({});
-  const debounceTimers = useRef<Record<string, number>>({});
+  const refsRef = useRef(createAsyncExecutorRefs());
   const retryTracker = useRef<Map<string, number>>(new Map());
-  const delayedActions = useRef<Map<number, NodeJS.Timeout>>(new Map());
+  const delayedActions = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
-  // Initialize FSM validator if state machines provided
-  const fsmValidator =
-    stateMachines.length > 0
-      ? new StateMachineValidator(stateMachines)
-      : undefined;
+  // Forward-ref so the executor and machine context can re-enter dispatch
+  // for follow-up actions without circular deps.
+  const dispatchRef = useRef<(action: Action) => void>(() => {});
 
-  // Machine execution context
-  const machineContext: MachineExecutionContext = {
-    fsmValidator,
-    getCurrentState: store.getState,
-    retryTracker: retryTracker.current,
-    scheduleDelayedAction: useCallback(
-      (action: Action, delayMs: number) => {
+  const fsmValidator = useMemo(
+    () =>
+      stateMachines.length > 0
+        ? new StateMachineValidator(stateMachines)
+        : undefined,
+    [stateMachines],
+  );
+
+  const machineContext: MachineExecutionContext = useMemo(
+    () => ({
+      fsmValidator,
+      getCurrentState: store.getState,
+      retryTracker: retryTracker.current,
+      scheduleDelayedAction: (action: Action, delayMs: number) => {
         const timeoutId = setTimeout(() => {
-          // Execute delayed action through the store
-          if (action[0].startsWith("machine/")) {
-            // Re-dispatch machine action with context
-            executeActions(
-              [action],
-              enhancedDispatch,
-              undefined,
-              machineContext,
-            );
-          } else {
-            store.dispatch(action);
-          }
-          delayedActions.current.delete(Date.now());
+          delayedActions.current.delete(timeoutId);
+          dispatchRef.current(action);
         }, delayMs);
-
-        delayedActions.current.set(Date.now(), timeoutId);
+        delayedActions.current.add(timeoutId);
       },
-      [store],
-    ),
-  };
+    }),
+    [fsmValidator, store],
+  );
 
-  // Enhanced dispatch that handles both sync and async actions
-  const enhancedDispatch = useCallback(
+  const executor = useMemo(
+    () =>
+      createAsyncExecutor(
+        {
+          dispatch: (a) => dispatchRef.current(a),
+          getState: store.getState,
+          asyncHandlers,
+        },
+        refsRef.current,
+      ),
+    [store, asyncHandlers],
+  );
+
+  const dispatch = useCallback(
     (action: Action) => {
       if (action[0].startsWith("action/async")) {
-        executeAsyncAction(action);
+        executor(action);
       } else if (action[0].startsWith("machine/")) {
-        // Machine actions should go through executeActions with machine context
-        executeActions([action], enhancedDispatch, undefined, machineContext);
+        executeActions(
+          [action],
+          dispatchRef.current,
+          undefined,
+          machineContext,
+        );
       } else {
         store.dispatch(action);
       }
     },
-    [store.dispatch, machineContext],
+    [store, executor, machineContext],
   );
 
-  // Async action execution (existing logic from previous examples)
-  const executeAsyncAction = useCallback(
-    async (action: Action) => {
-      const [actionType, ...args] = action;
+  dispatchRef.current = dispatch;
 
-      // Parse strategy and operation details
-      let strategy: string = "allow";
-      let operationArgs = args;
-
-      switch (actionType) {
-        case "action/async-prevent":
-          strategy = "prevent";
-          break;
-        case "action/async-cancel":
-          strategy = "cancel";
-          break;
-        case "action/async-queue":
-          strategy = "queue";
-          break;
-        case "action/async-debounce":
-          strategy = "debounce";
-          break;
-        case "action/async":
-          if (
-            args.length >= 3 &&
-            typeof args[2] === "string" &&
-            ["allow", "prevent", "cancel", "queue", "debounce"].includes(
-              args[2],
-            )
-          ) {
-            strategy = args[2];
-            // @ts-expect-error idk
-            operationArgs = [args[0], args[1], ...args.slice(3)];
-          }
-          break;
-        default:
-          return;
-      }
-
-      const [operationId, operationType, ...restArgs] = operationArgs;
-
-      if (!asyncHandlers[operationType]) {
-        console.error(`Unknown async operation: ${operationType}`);
-        return;
-      }
-
-      // Apply concurrency strategies (existing logic)
-      // @ts-expect-error error
-      const currentOp = asyncOps[operationId];
-
-      switch (strategy) {
-        case "prevent":
-          if (currentOp?.status === "loading") {
-            return;
-          }
-          break;
-        case "cancel":
-          if (
-            currentOp?.status === "loading" &&
-            // @ts-expect-error error
-            asyncControllers.current[operationId]
-          ) {
-            // @ts-expect-error error
-            asyncControllers.current[operationId].abort();
-            setAsyncOps((prev) => ({
-              ...prev,
-              // @ts-expect-error error
-              [operationId]: { ...prev[operationId], status: "cancelled" },
-            }));
-          }
-          break;
-        // ... other strategies
-      }
-
-      // Execute async operation (existing logic)
-      await executeAsyncOperation(
-        // @ts-expect-error error
-        operationId,
-        operationType,
-        restArgs,
-        strategy,
-      );
-    },
-    [asyncOps, asyncHandlers],
-  );
-
-  // Core async operation executor (existing logic)
-  const executeAsyncOperation = useCallback(
-    async (
-      operationId: string,
-      operationType: string,
-      operationArgs: any[],
-      strategy: string,
-    ) => {
-      const controller = new AbortController();
-      asyncControllers.current[operationId] = controller;
-
-      // @ts-expect-error error
-      setAsyncOps((prev) => ({
-        ...prev,
-        [operationId]: {
-          id: operationId,
-          status: "loading",
-          startTime: Date.now(),
-          strategy,
-        },
-      }));
-
-      try {
-        const result = await asyncHandlers[operationType](...operationArgs, {
-          signal: controller.signal,
-        });
-
-        if (!controller.signal.aborted) {
-          setAsyncOps((prev) => ({
-            ...prev,
-            [operationId]: {
-              ...prev[operationId],
-              status: "success",
-              data: result,
-              endTime: Date.now(),
-            },
-          }));
-
-          // Handle success actions
-          if (result?.successActions) {
-            result.successActions.forEach((action: Action) =>
-              enhancedDispatch(action),
-            );
-          }
-        }
-      } catch (error: any) {
-        if (!controller.signal.aborted) {
-          setAsyncOps((prev) => ({
-            ...prev,
-            [operationId]: {
-              ...prev[operationId],
-              status: "error",
-              error: error.message,
-              endTime: Date.now(),
-            },
-          }));
-
-          // Handle error actions
-          if (error?.errorActions) {
-            error.errorActions.forEach((action: Action) =>
-              enhancedDispatch(action),
-            );
-          }
-        }
-      } finally {
-        delete asyncControllers.current[operationId];
-      }
-    },
-    [asyncHandlers, enhancedDispatch],
-  );
-
-  // Cleanup on unmount
+  // Cleanup on unmount: abort in-flight requests, clear timers.
   useEffect(() => {
+    const refs = refsRef.current;
+    const timers = delayedActions.current;
     return () => {
-      // Cancel all async operations
-      Object.values(asyncControllers.current).forEach((controller) => {
-        controller.abort();
-      });
-
-      // Clear all delayed actions
-      delayedActions.current.forEach((timeout) => {
-        clearTimeout(timeout);
-      });
-
-      // Clear debounce timers
-      Object.values(debounceTimers.current).forEach((timer) => {
-        clearTimeout(timer);
-      });
+      disposeAsyncExecutorRefs(refs);
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
     };
   }, []);
 
-  const contextValue: EnhancedStoreContext = {
-    store,
-    asyncHandlers,
-    asyncOps,
-    machineContext,
-    executeAsyncAction,
-  };
+  const contextValue: EnhancedStoreContext = useMemo(
+    () => ({
+      store,
+      asyncHandlers,
+      machineContext,
+      dispatch,
+    }),
+    [store, asyncHandlers, machineContext, dispatch],
+  );
 
   return (
     <StoreReactContext.Provider value={contextValue}>
@@ -287,7 +140,7 @@ export const StoreProvider: React.FC<{
 };
 
 /**
- * Hook to access the current state (unchanged)
+ * Hook to access the current state.
  */
 export const useStore = <TState = any,>(): TState => {
   const context = useContext(StoreReactContext);
@@ -303,36 +156,18 @@ export const useStore = <TState = any,>(): TState => {
 };
 
 /**
- * Enhanced useDispatch that works with machine actions
+ * Hook returning a dispatch fn that handles sync, async, and machine actions.
  */
 export const useDispatch = () => {
   const context = useContext(StoreReactContext);
   if (!context) {
     throw new Error("useDispatch must be used within a StoreProvider");
   }
-
-  return useCallback(
-    (action: Action) => {
-      if (action[0].startsWith("action/async")) {
-        context.executeAsyncAction(action);
-      } else if (action[0].startsWith("machine/")) {
-        // Machine actions go through executeActions with machine context
-        executeActions(
-          [action],
-          context.store.dispatch,
-          undefined,
-          context.machineContext,
-        );
-      } else {
-        context.store.dispatch(action);
-      }
-    },
-    [context],
-  );
+  return context.dispatch;
 };
 
 /**
- * Enhanced executeActions hook with machine support
+ * Hook returning a function to run an array of actions with optional event.
  */
 export const useExecuteActions = () => {
   const context = useContext(StoreReactContext);
@@ -340,18 +175,23 @@ export const useExecuteActions = () => {
     throw new Error("useExecuteActions must be used within a StoreProvider");
   }
 
-  const dispatch = useDispatch();
+  const dispatch = context.dispatch;
+  const machineContext = context.machineContext;
 
   return useCallback(
     (actions: Action[] | undefined, event?: React.SyntheticEvent) => {
-      return executeActions(actions, dispatch, event, context.machineContext);
+      return executeActions(actions, dispatch, event, machineContext);
     },
-    [dispatch, context.machineContext],
+    [dispatch, machineContext],
   );
 };
 
 /**
- * Hook to access async operation state
+ * Hook to access async operation state across all ops. Reads from
+ * `state[_async]` so it subscribes to the same store everything else does.
+ *
+ * For single-op components, prefer `useAsyncOperation(opId)` — narrower
+ * read API and automatic unmount cleanup.
  */
 export const useAsyncOperations = () => {
   const context = useContext(StoreReactContext);
@@ -359,24 +199,93 @@ export const useAsyncOperations = () => {
     throw new Error("useAsyncOperations must be used within a StoreProvider");
   }
 
+  const state = useStore<any>();
+  const dispatch = context.dispatch;
+  const asyncOps: Record<string, AsyncOperation> =
+    state?.[ASYNC_STATE_KEY] || {};
+
+  const clear = useCallback(
+    (operationId: string) => {
+      dispatch(['action/save', [ASYNC_STATE_KEY, operationId], undefined]);
+    },
+    [dispatch],
+  );
+
+  const clearAll = useCallback(() => {
+    dispatch(['action/save', [ASYNC_STATE_KEY], {}]);
+  }, [dispatch]);
+
   return {
-    asyncOps: context.asyncOps,
+    asyncOps,
     isLoading: (operationId: string) =>
-      context.asyncOps[operationId]?.status === "loading",
+      getAsyncOpFromState(state, operationId)?.status === "loading",
     hasError: (operationId: string) =>
-      context.asyncOps[operationId]?.status === "error",
-    getError: (operationId: string) => context.asyncOps[operationId]?.error,
-    getData: (operationId: string) => context.asyncOps[operationId]?.data,
-    getAsyncOp: (operationId: string) => context.asyncOps[operationId],
+      getAsyncOpFromState(state, operationId)?.status === "error",
+    getError: (operationId: string) =>
+      getAsyncOpFromState(state, operationId)?.error,
+    getData: (operationId: string) =>
+      getAsyncOpFromState(state, operationId)?.data,
+    getAsyncOp: (operationId: string) =>
+      getAsyncOpFromState(state, operationId),
+    clear,
+    clearAll,
   };
 };
 
 /**
- * Hook to access machine state and utilities
+ * Hook scoped to a single async operation. Spreads the AsyncOperation record
+ * onto the returned object and adds derived `isLoading` / `hasError` booleans.
+ *
+ * By default, the slot is cleared when the component unmounts — `_async` is
+ * request lifecycle metadata, not data cache. If multiple components watch
+ * the same op (e.g., a header spinner + a content body), pass
+ * `{ clearOnUnmount: false }` on all but one to keep the record alive.
+ */
+export const useAsyncOperation = (
+  operationId: string,
+  options: { clearOnUnmount?: boolean } = {},
+) => {
+  const { clearOnUnmount = true } = options;
+  const context = useContext(StoreReactContext);
+  if (!context) {
+    throw new Error("useAsyncOperation must be used within a StoreProvider");
+  }
+
+  const state = useStore<any>();
+  const dispatch = context.dispatch;
+  const op = getAsyncOpFromState(state, operationId);
+
+  const clear = useCallback(() => {
+    dispatch(['action/save', [ASYNC_STATE_KEY, operationId], undefined]);
+  }, [dispatch, operationId]);
+
+  useEffect(() => {
+    if (!clearOnUnmount) return;
+    return () => {
+      dispatch(['action/save', [ASYNC_STATE_KEY, operationId], undefined]);
+    };
+  }, [clearOnUnmount, dispatch, operationId]);
+
+  return {
+    id: op?.id,
+    status: op?.status,
+    data: op?.data,
+    error: op?.error,
+    startTime: op?.startTime,
+    endTime: op?.endTime,
+    strategy: op?.strategy,
+    isLoading: op?.status === 'loading',
+    hasError: op?.status === 'error',
+    clear,
+  };
+};
+
+/**
+ * Hook to access machine state and utilities.
  */
 export const useStateMachine = (machineName: string) => {
   const context = useContext(StoreReactContext);
-  const state = useStore();
+  const state = useStore<any>();
 
   if (!context) {
     throw new Error("useStateMachine must be used within a StoreProvider");

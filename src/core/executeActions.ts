@@ -1,10 +1,11 @@
-// core/executeActions.ts - Enhanced with machine action support
+// core/executeActions.ts - Action executor with machine action support
 import { Action, MachineExecutionContext } from "../types";
 import { extractEventData } from "./eventExtraction";
 
 /**
- * Enhanced executeActions that handles both regular and machine actions
- * Machine actions are processed when MachineExecutionContext is provided
+ * Run an array of actions. Machine actions are routed through the machine
+ * context (FSM validation, side effects). Event placeholders like
+ * `event/target.value` in argument positions are resolved at dispatch time.
  */
 export function executeActions(
   actions: Action[] | undefined,
@@ -17,13 +18,11 @@ export function executeActions(
   actions.forEach((action) => {
     const [actionType, ...args] = action;
 
-    // Handle machine actions
     if (actionType.startsWith("machine/")) {
       processMachineAction(action as any, dispatch, machineContext, event);
       return;
     }
 
-    // Handle event actions directly
     if (actionType === "action/event") {
       const [eventAction] = args;
       if (event) {
@@ -36,7 +35,7 @@ export function executeActions(
       return;
     }
 
-    // Process arguments - replace event placeholders with actual values
+    // Replace event placeholders with actual values.
     const processedArgs = args.map((arg) => {
       if (typeof arg === "string" && arg.startsWith("event/")) {
         return extractEventData(arg, event);
@@ -51,19 +50,31 @@ export function executeActions(
       return arg;
     });
 
-    // Dispatch the processed action (existing code)
     dispatch([actionType, ...processedArgs] as Action);
   });
 }
 
 /**
- * Process machine actions with FSM validation and logic
+ * Run a side effect — if it's a machine action, recurse with full context;
+ * otherwise just dispatch. Used everywhere we forward arrays of side effects.
  */
+function dispatchSideEffect(
+  sideEffect: Action,
+  dispatch: (action: Action) => void,
+  machineContext: MachineExecutionContext,
+): void {
+  if (sideEffect[0].startsWith("machine/")) {
+    processMachineAction(sideEffect as any, dispatch, machineContext);
+  } else {
+    dispatch(sideEffect);
+  }
+}
+
 function processMachineAction(
   action: any,
   dispatch: (action: Action) => void,
   machineContext?: MachineExecutionContext,
-  event?: React.SyntheticEvent,
+  _event?: React.SyntheticEvent,
 ): void {
   const [actionType, ...args] = action;
 
@@ -74,8 +85,7 @@ function processMachineAction(
     return;
   }
 
-  const { fsmValidator, getCurrentState, scheduleDelayedAction, retryTracker } =
-    machineContext;
+  const { fsmValidator, getCurrentState } = machineContext;
 
   if (!fsmValidator || !getCurrentState) {
     console.warn(
@@ -92,8 +102,7 @@ function processMachineAction(
         targetMode,
         sideEffects,
         dispatch,
-        fsmValidator,
-        getCurrentState,
+        machineContext,
       );
       break;
     }
@@ -106,15 +115,20 @@ function processMachineAction(
         successActions,
         fallbackActions,
         dispatch,
-        fsmValidator,
-        getCurrentState,
+        machineContext,
       );
       break;
     }
 
     case "machine/force": {
       const [machineName, targetMode, ...sideEffects] = args;
-      executeForceTransition(machineName, targetMode, sideEffects, dispatch);
+      executeForceTransition(
+        machineName,
+        targetMode,
+        sideEffects,
+        dispatch,
+        machineContext,
+      );
       break;
     }
 
@@ -124,8 +138,7 @@ function processMachineAction(
         machineName,
         steps,
         dispatch,
-        fsmValidator,
-        getCurrentState,
+        machineContext,
       );
       break;
     }
@@ -138,9 +151,7 @@ function processMachineAction(
         maxRetries,
         retryActions,
         dispatch,
-        fsmValidator,
-        getCurrentState,
-        retryTracker,
+        machineContext,
       );
       break;
     }
@@ -153,7 +164,7 @@ function processMachineAction(
         delayMs,
         delayedActions,
         dispatch,
-        scheduleDelayedAction,
+        machineContext,
       );
       break;
     }
@@ -163,18 +174,15 @@ function processMachineAction(
   }
 }
 
-/**
- * Execute a basic validated transition
- */
 function executeTransition(
   machineName: string,
   targetMode: string,
   sideEffects: Action[],
   dispatch: (action: Action) => void,
-  fsmValidator: any,
-  getCurrentState: () => any,
+  machineContext: MachineExecutionContext,
 ): void {
-  const currentState = getCurrentState();
+  const { fsmValidator, getCurrentState } = machineContext;
+  const currentState = getCurrentState!();
   const currentMode = currentState[machineName]?.mode;
 
   if (!currentMode) {
@@ -182,7 +190,7 @@ function executeTransition(
     return;
   }
 
-  const result = fsmValidator.validateTransition(
+  const result = fsmValidator!.validateTransition(
     machineName,
     currentState,
     currentMode,
@@ -194,57 +202,44 @@ function executeTransition(
       `✅ Valid transition in ${machineName}: ${currentMode} → ${targetMode}`,
     );
 
-    // Execute mode change
     dispatch(["action/save", [machineName, "mode"], targetMode]);
 
-    // Execute FSM side effects (onExit/onEnter actions)
     if (result.sideEffects) {
-      result.sideEffects.forEach((sideEffect: any) => dispatch(sideEffect));
+      result.sideEffects.forEach((sideEffect) =>
+        dispatchSideEffect(sideEffect, dispatch, machineContext),
+      );
     }
 
-    // Execute user-provided side effects
-    sideEffects.forEach((sideEffect) => {
-      if (sideEffect[0].startsWith("machine/")) {
-        // Recursive machine action - process it
-        processMachineAction(sideEffect, dispatch, {
-          fsmValidator,
-          getCurrentState,
-        });
-      } else {
-        dispatch(sideEffect);
-      }
-    });
+    sideEffects.forEach((sideEffect) =>
+      dispatchSideEffect(sideEffect, dispatch, machineContext),
+    );
   } else {
     console.warn(`❌ Invalid transition in ${machineName}: ${result.error}`);
-
-    // Set error in state
     dispatch(["action/save", [machineName, "error"], result.error]);
   }
 }
 
-/**
- * Execute conditional transition with fallback
- */
 function executeConditionalTransition(
   machineName: string,
   targetMode: string,
   successActions: Action[],
   fallbackActions: Action[],
   dispatch: (action: Action) => void,
-  fsmValidator: any,
-  getCurrentState: () => any,
+  machineContext: MachineExecutionContext,
 ): void {
-  const currentState = getCurrentState();
+  const { fsmValidator, getCurrentState } = machineContext;
+  const currentState = getCurrentState!();
   const currentMode = currentState[machineName]?.mode;
 
   if (!currentMode) {
     console.warn(`Machine ${machineName} not found in state or has no mode`);
-    // Execute fallback actions
-    fallbackActions.forEach((action) => dispatch(action));
+    fallbackActions.forEach((action) =>
+      dispatchSideEffect(action, dispatch, machineContext),
+    );
     return;
   }
 
-  const result = fsmValidator.validateTransition(
+  const result = fsmValidator!.validateTransition(
     machineName,
     currentState,
     currentMode,
@@ -256,83 +251,63 @@ function executeConditionalTransition(
       `✅ Conditional transition in ${machineName}: ${currentMode} → ${targetMode}`,
     );
 
-    // Execute mode change
     dispatch(["action/save", [machineName, "mode"], targetMode]);
 
-    // Execute FSM side effects
     if (result.sideEffects) {
-      result.sideEffects.forEach((sideEffect: any) => dispatch(sideEffect));
+      result.sideEffects.forEach((sideEffect) =>
+        dispatchSideEffect(sideEffect, dispatch, machineContext),
+      );
     }
 
-    // Execute success actions
-    successActions.forEach((action) => {
-      if (action[0].startsWith("machine/")) {
-        processMachineAction(action, dispatch, {
-          fsmValidator,
-          getCurrentState,
-        });
-      } else {
-        dispatch(action);
-      }
-    });
+    successActions.forEach((action) =>
+      dispatchSideEffect(action, dispatch, machineContext),
+    );
   } else {
     console.log(
       `❌ Conditional transition failed in ${machineName}: ${result.error}`,
     );
 
-    // Execute fallback actions
-    fallbackActions.forEach((action) => {
-      if (action[0].startsWith("machine/")) {
-        processMachineAction(action, dispatch, {
-          fsmValidator,
-          getCurrentState,
-        });
-      } else {
-        dispatch(action);
-      }
-    });
+    fallbackActions.forEach((action) =>
+      dispatchSideEffect(action, dispatch, machineContext),
+    );
   }
 }
 
-/**
- * Execute forced transition (bypasses validation)
- */
 function executeForceTransition(
   machineName: string,
   targetMode: string,
   sideEffects: Action[],
   dispatch: (action: Action) => void,
+  machineContext: MachineExecutionContext,
 ): void {
   console.log(
     `⚠️ Forced transition in ${machineName} to ${targetMode} (validation bypassed)`,
   );
 
-  // Execute mode change without validation
   dispatch(["action/save", [machineName, "mode"], targetMode]);
 
-  // Execute side effects
-  sideEffects.forEach((sideEffect) => dispatch(sideEffect));
+  sideEffects.forEach((sideEffect) =>
+    dispatchSideEffect(sideEffect, dispatch, machineContext),
+  );
 }
 
-/**
- * Execute sequence of transitions
- */
 function executeSequenceTransition(
   machineName: string,
   steps: Array<{ mode: string; actions?: Action[] }>,
   dispatch: (action: Action) => void,
-  fsmValidator: any,
-  getCurrentState: () => any,
+  machineContext: MachineExecutionContext,
 ): void {
+  const { fsmValidator, getCurrentState } = machineContext;
+
   console.log(`🔄 Starting sequence transition in ${machineName}`);
 
-  // Validate all steps first
-  let currentMode = getCurrentState()[machineName]?.mode;
+  // Validate the whole sequence first.
+  let currentMode = getCurrentState!()[machineName]?.mode;
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
-    const currentState = getCurrentState();
-    const result = fsmValidator.validateTransition(
+    const currentState = getCurrentState!();
+    const result = fsmValidator!.validateTransition(
       machineName,
       currentState,
       currentMode,
@@ -354,44 +329,29 @@ function executeSequenceTransition(
     currentMode = step.mode;
   }
 
-  // Execute all steps
+  // Then run them.
   steps.forEach((step, index) => {
     console.log(`🔄 Sequence step ${index + 1}: transitioning to ${step.mode}`);
 
-    // Execute mode change
     dispatch(["action/save", [machineName, "mode"], step.mode]);
 
-    // Execute step actions
-    if (step.actions) {
-      step.actions.forEach((action) => {
-        if (action[0].startsWith("machine/")) {
-          processMachineAction(action, dispatch, {
-            fsmValidator,
-            getCurrentState,
-          });
-        } else {
-          dispatch(action);
-        }
-      });
-    }
+    step.actions?.forEach((action) =>
+      dispatchSideEffect(action, dispatch, machineContext),
+    );
   });
 
   console.log(`✅ Sequence transition completed in ${machineName}`);
 }
 
-/**
- * Execute transition with retry logic
- */
 function executeRetryTransition(
   machineName: string,
   targetMode: string,
   maxRetries: number,
   retryActions: Action[],
   dispatch: (action: Action) => void,
-  fsmValidator: any,
-  getCurrentState: () => any,
-  retryTracker?: Map<string, number>,
+  machineContext: MachineExecutionContext,
 ): void {
+  const { fsmValidator, getCurrentState, retryTracker } = machineContext;
   const retryKey = `${machineName}:${targetMode}`;
   const currentRetries = retryTracker?.get(retryKey) || 0;
 
@@ -408,9 +368,9 @@ function executeRetryTransition(
     return;
   }
 
-  const currentState = getCurrentState();
+  const currentState = getCurrentState!();
   const currentMode = currentState[machineName]?.mode;
-  const result = fsmValidator.validateTransition(
+  const result = fsmValidator!.validateTransition(
     machineName,
     currentState,
     currentMode,
@@ -422,25 +382,22 @@ function executeRetryTransition(
       `✅ Retry transition successful in ${machineName}: ${currentMode} → ${targetMode} (attempt ${currentRetries + 1})`,
     );
 
-    // Execute mode change
     dispatch(["action/save", [machineName, "mode"], targetMode]);
 
-    // Execute retry actions
-    retryActions.forEach((action) => dispatch(action));
+    retryActions.forEach((action) =>
+      dispatchSideEffect(action, dispatch, machineContext),
+    );
 
-    // Clear retry counter
     retryTracker?.delete(retryKey);
   } else {
     console.log(
       `❌ Retry transition failed in ${machineName}: ${result.error} (attempt ${currentRetries + 1}/${maxRetries})`,
     );
 
-    // Increment retry counter
     if (retryTracker) {
       retryTracker.set(retryKey, currentRetries + 1);
     }
 
-    // Schedule retry with exponential backoff
     const backoffDelay = Math.pow(2, currentRetries) * 1000; // 1s, 2s, 4s, 8s...
 
     setTimeout(() => {
@@ -450,25 +407,22 @@ function executeRetryTransition(
         maxRetries,
         retryActions,
         dispatch,
-        fsmValidator,
-        getCurrentState,
-        retryTracker,
+        machineContext,
       );
     }, backoffDelay);
   }
 }
 
-/**
- * Execute delayed transition
- */
 function executeDelayedTransition(
   machineName: string,
   targetMode: string,
   delayMs: number,
   delayedActions: Action[],
   dispatch: (action: Action) => void,
-  scheduleDelayedAction?: (action: Action, delayMs: number) => void,
+  machineContext: MachineExecutionContext,
 ): void {
+  const { scheduleDelayedAction } = machineContext;
+
   console.log(
     `⏰ Scheduling delayed transition in ${machineName} to ${targetMode} in ${delayMs}ms`,
   );
@@ -481,10 +435,8 @@ function executeDelayedTransition(
   ];
 
   if (scheduleDelayedAction) {
-    // Use provided scheduler (better for testing/control)
     scheduleDelayedAction(delayedTransition, delayMs);
   } else {
-    // Use setTimeout as fallback
     setTimeout(() => {
       console.log(
         `⏰ Executing delayed transition in ${machineName} to ${targetMode}`,

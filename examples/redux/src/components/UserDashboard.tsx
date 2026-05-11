@@ -1,10 +1,12 @@
 import { PlusIcon } from '@radix-ui/react-icons';
 import { Box, Button, Card, Checkbox, Flex, Grid, Heading, Select, Text, TextField } from '@radix-ui/themes';
-import { useGlobalState } from 'input-actions';
-import type { AppStore } from '../store';
+import { Action, useExecuteActions, useStore } from 'input-actions';
+import type { AppStore, Notification } from '../store';
 
 function UserDashboard() {
-  const { state, actions } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
+  const exec = useExecuteActions();
+  const actions = (list: Action[]) => () => exec(list);
 
   const handleProfileUpdate = () => {
     const timestamp = new Date().toISOString();
@@ -247,7 +249,7 @@ function UserDashboard() {
                 {state.ui.notifications
                   .slice(-5)
                   .reverse()
-                  .map(notification => (
+                  .map((notification: Notification) => (
                     <Card
                       key={notification.id}
                       variant="surface"
@@ -277,7 +279,7 @@ function UserDashboard() {
                             variant="ghost"
                             onClick={actions([
                               ['action/save', ['ui', 'notifications'],
-                                state.ui.notifications.map(n =>
+                                state.ui.notifications.map((n: Notification) =>
                                   n.id === notification.id ? { ...n, read: true } : n
                                 )
                               ]
@@ -299,7 +301,7 @@ function UserDashboard() {
         <Card size="3" style={{ gridColumn: 'span 2' }}>
           <Heading size="5" mb="4">🔧 Redux State Demo</Heading>
           <Text size="3" mb="4" color="gray">
-            These actions demonstrate Redux integration with useGlobalState:
+            These actions demonstrate Redux integration with useStore + useExecuteActions:
           </Text>
 
           <Flex gap="3" wrap="wrap">

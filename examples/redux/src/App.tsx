@@ -1,10 +1,12 @@
 import { HamburgerMenuIcon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Flex, Heading, IconButton, Text, TextField } from '@radix-ui/themes';
 import {
+    Action,
     Logger,
     LogLevel,
     StoreProvider,
-    useGlobalState
+    useExecuteActions,
+    useStore
 } from 'input-actions';
 import { useEffect, useRef, useState } from 'react';
 import DevTools from './components/DevTools';
@@ -100,9 +102,13 @@ function App() {
   );
 }
 
-// Header component using useGlobalState with proper typing
+// Header — reads state via useStore, dispatches via the local `actions` thunk
+// factory (a thin wrapper over useExecuteActions to preserve the existing
+// call-site shape `onClick={actions([...])}`).
 function Header() {
-  const { state, actions } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
+  const exec = useExecuteActions();
+  const actions = (list: Action[]) => () => exec(list);
 
   return (
     <Box
@@ -165,9 +171,11 @@ function Header() {
   );
 }
 
-// Sidebar navigation using useGlobalState with proper typing
+// Sidebar navigation
 function Sidebar() {
-  const { state, actions } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
+  const exec = useExecuteActions();
+  const actions = (list: Action[]) => () => exec(list);
 
   if (!state.ui.sidebarOpen) {
     return null;
@@ -234,7 +242,7 @@ function Sidebar() {
 
 // Main content area with routing
 function Content() {
-  const { state } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
 
   const renderContent = () => {
     switch (state.ui.activeTab) {

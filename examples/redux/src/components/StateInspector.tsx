@@ -1,11 +1,11 @@
 import { ChevronDownIcon, ChevronRightIcon, CopyIcon, Cross2Icon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Card, Code, Flex, Heading, ScrollArea, Text, TextField } from '@radix-ui/themes';
-import { useGlobalState } from 'input-actions';
+import { useStore } from 'input-actions';
 import { useState } from 'react';
 import type { AppStore } from '../store';
 
 function StateInspector() {
-  const { state } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['user']));
   const [searchQuery, setSearchQuery] = useState('');
 
