@@ -1,11 +1,13 @@
 import { PlayIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Card, Code, Flex, Grid, Heading, ScrollArea, Text, TextArea } from '@radix-ui/themes';
-import { Action, useGlobalState } from 'input-actions';
+import { Action, useExecuteActions, useStore } from 'input-actions';
 import { useState } from 'react';
 import type { AppStore } from '../store';
 
 function DevTools() {
-  const { state, actions } = useGlobalState<AppStore>();
+  const state = useStore<AppStore>();
+  const exec = useExecuteActions();
+  const actions = (list: Action[]) => () => exec(list);
   const [actionHistory, setActionHistory] = useState<string[]>([]);
   const [customAction, setCustomAction] = useState('');
 
@@ -267,7 +269,7 @@ or
             <Box>
               <Heading size="3" mb="2">🚀 Features Demonstrated</Heading>
               <Flex direction="column" gap="1">
-                <Text size="2">✅ useGlobalState hook</Text>
+                <Text size="2">✅ useStore + useExecuteActions hooks</Text>
                 <Text size="2">✅ Redux Toolkit integration</Text>
                 <Text size="2">✅ Batch actions</Text>
                 <Text size="2">✅ Nested state updates</Text>

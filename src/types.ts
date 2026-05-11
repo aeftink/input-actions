@@ -25,6 +25,16 @@ export type AsyncConcurrencyStrategy =
   | 'queue'
   | 'debounce';
 
+// Options bag accepted in the strategy slot of `action/async`.
+// Lets callers declare follow-up actions at the call site instead of
+// returning them from handlers.
+export interface AsyncOptions {
+  strategy?: AsyncConcurrencyStrategy;
+  onSuccess?: Action[];
+  onError?: Action[];
+  delay?: number; // for `debounce` strategy
+}
+
 // Event placeholders for late binding
 export type EventPlaceholder =
   | 'event/target.value'
@@ -58,7 +68,7 @@ export type Action =
   | ['action/reset', string[]?]
   | ['action/batch', Action[]]
   | ['action/event', EventAction] // New action for event handling
-  | ['action/async', string, string, AsyncConcurrencyStrategy?, ...any[]]
+  | ['action/async', string, string, (AsyncConcurrencyStrategy | AsyncOptions)?, ...any[]]
   | ['action/async-prevent', string, string, ...any[]]
   | ['action/async-cancel', string, string, ...any[]]
   | ['action/async-queue', string, string, ...any[]]

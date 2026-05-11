@@ -1,0 +1,450 @@
+import React from 'react';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  StoreProvider,
+  useAsyncOperation,
+  useAsyncOperations,
+  useDispatch,
+  useStore,
+} from './StoreProvider';
+import { createSimpleStore } from './adapters/SimpleAdapter';
+import type { AsyncHandlers, StateMachineDefinition } from '../types';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function deferredHandler() {
+  const calls: any[] = [];
+  const resolvers: Array<(v: any) => void> = [];
+  const signals: AbortSignal[] = [];
+  const fn = vi.fn().mockImplementation((...args: any[]) => {
+    const opts = args[args.length - 1] as { signal: AbortSignal };
+    const userArgs = args.slice(0, -1);
+    calls.push(userArgs);
+    signals.push(opts.signal);
+    return new Promise((res, rej) => {
+      resolvers.push(res);
+      opts.signal.addEventListener('abort', () => rej(new Error('aborted')));
+    });
+  });
+  return { fn, calls, resolvers, signals };
+}
+
+function makeWrapper(
+  store: ReturnType<typeof createSimpleStore>,
+  asyncHandlers: AsyncHandlers = {},
+  stateMachines: StateMachineDefinition[] = [],
+) {
+  return ({ children }: { children: React.ReactNode }) => (
+    <StoreProvider
+      store={store}
+      asyncHandlers={asyncHandlers}
+      stateMachines={stateMachines}
+    >
+      {children}
+    </StoreProvider>
+  );
+}
+
+const useStoreApi = () => ({
+  state: useStore<any>(),
+  dispatch: useDispatch(),
+  ops: useAsyncOperations(),
+});
+
+describe('StoreProvider — async strategies', () => {
+  test('prevent: blocks duplicate while loading; allows after completion', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { fetch: h.fn }),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/async-prevent', 'op', 'fetch']);
+    });
+    expect(h.fn).toHaveBeenCalledTimes(1);
+    expect(result.current.ops.isLoading('op')).toBe(true);
+
+    act(() => {
+      result.current.dispatch(['action/async-prevent', 'op', 'fetch']);
+    });
+    expect(h.fn).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      h.resolvers[0]('done');
+    });
+    expect(result.current.ops.isLoading('op')).toBe(false);
+    expect(result.current.ops.getData('op')).toBe('done');
+
+    act(() => {
+      result.current.dispatch(['action/async-prevent', 'op', 'fetch']);
+    });
+    expect(h.fn).toHaveBeenCalledTimes(2);
+  });
+
+  test('cancel: aborts in-flight signal and starts a new operation', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { fetch: h.fn }),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/async-cancel', 'op', 'fetch', 'a']);
+    });
+    expect(h.signals[0].aborted).toBe(false);
+
+    act(() => {
+      result.current.dispatch(['action/async-cancel', 'op', 'fetch', 'b']);
+    });
+    expect(h.signals[0].aborted).toBe(true);
+    expect(h.signals[1].aborted).toBe(false);
+  });
+
+  test('queue: drains in order; cancel drops the backlog', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { task: h.fn }),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/async-queue', 'op', 'task', 'a']);
+      result.current.dispatch(['action/async-queue', 'op', 'task', 'b']);
+      result.current.dispatch(['action/async-queue', 'op', 'task', 'c']);
+    });
+    expect(h.calls).toEqual([['a']]);
+
+    await act(async () => {
+      h.resolvers[0]('a-done');
+    });
+    expect(h.calls).toEqual([['a'], ['b']]);
+
+    // Cancel mid-queue: aborts the running 'b', drops 'c'.
+    act(() => {
+      result.current.dispatch(['action/async-cancel', 'op', 'task', 'd']);
+    });
+    expect(h.calls).toEqual([['a'], ['b'], ['d']]);
+
+    await act(async () => {
+      h.resolvers[2]('d-done');
+    });
+    expect(h.fn).toHaveBeenCalledTimes(3);
+  });
+
+  test('debounce: coalesces rapid dispatches via fake timers', async () => {
+    vi.useFakeTimers();
+    const handler = vi.fn().mockResolvedValue('ok');
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { search: handler }),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/async-debounce', 'q', 'search', 100, 'a']);
+      result.current.dispatch(['action/async-debounce', 'q', 'search', 100, 'b']);
+      result.current.dispatch(['action/async-debounce', 'q', 'search', 100, 'c']);
+    });
+    expect(handler).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler.mock.calls[0][0]).toBe('c');
+  });
+
+  test('action-level onSuccess writes to user state via the store', async () => {
+    const handler = vi.fn().mockResolvedValue('hi');
+    const store = createSimpleStore({ greeting: '', _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { fetch: handler }),
+    });
+
+    await act(async () => {
+      result.current.dispatch([
+        'action/async',
+        'op',
+        'fetch',
+        { onSuccess: [['action/save', ['greeting'], 'hi!']] },
+      ]);
+    });
+    expect(result.current.state.greeting).toBe('hi!');
+    expect(result.current.ops.getData('op')).toBe('hi');
+  });
+});
+
+describe('StoreProvider — _async slice in store state', () => {
+  test('useAsyncOperations reads from state._async', async () => {
+    const handler = vi.fn().mockResolvedValue('result');
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { fetch: handler }),
+    });
+
+    await act(async () => {
+      result.current.dispatch(['action/async', 'op', 'fetch']);
+    });
+    expect(result.current.state._async.op.status).toBe('success');
+    expect(result.current.state._async.op.data).toBe('result');
+    expect(result.current.ops.getData('op')).toBe('result');
+  });
+});
+
+describe('SimpleAdapter — action/reset', () => {
+  test('reset with path restores the initial value at that path', () => {
+    const store = createSimpleStore({ user: { name: 'Alex', age: 30 }, count: 0 });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/save', ['user', 'name'], 'Bob']);
+      result.current.dispatch(['action/save', ['count'], 42]);
+    });
+    expect(result.current.state.user.name).toBe('Bob');
+
+    act(() => {
+      result.current.dispatch(['action/reset', ['user', 'name']]);
+    });
+    expect(result.current.state.user.name).toBe('Alex');
+    // Sibling state is preserved.
+    expect(result.current.state.count).toBe(42);
+  });
+
+  test('reset with no path replaces the whole state with the initial', () => {
+    const store = createSimpleStore({ user: { name: 'Alex' }, count: 0 });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/save', ['user', 'name'], 'Bob']);
+      result.current.dispatch(['action/save', ['count'], 99]);
+    });
+    expect(result.current.state).toEqual({ user: { name: 'Bob' }, count: 99 });
+
+    act(() => {
+      result.current.dispatch(['action/reset']);
+    });
+    expect(result.current.state).toEqual({ user: { name: 'Alex' }, count: 0 });
+  });
+});
+
+describe('useAsyncOperations — clear / clearAll', () => {
+  test('clear(opId) removes a single async operation entry', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { fetch: h.fn }),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/async', 'op-a', 'fetch']);
+      result.current.dispatch(['action/async', 'op-b', 'fetch']);
+    });
+    await act(async () => {
+      h.resolvers[0]('a');
+      h.resolvers[1]('b');
+    });
+    expect(result.current.state._async['op-a']?.data).toBe('a');
+    expect(result.current.state._async['op-b']?.data).toBe('b');
+
+    act(() => {
+      result.current.ops.clear('op-a');
+    });
+    expect(result.current.ops.getAsyncOp('op-a')).toBeUndefined();
+    // sibling preserved
+    expect(result.current.ops.getAsyncOp('op-b')?.data).toBe('b');
+  });
+
+  test('clearAll() wipes the _async slice', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { fetch: h.fn }),
+    });
+
+    act(() => {
+      result.current.dispatch(['action/async', 'op-a', 'fetch']);
+      result.current.dispatch(['action/async', 'op-b', 'fetch']);
+    });
+    await act(async () => {
+      h.resolvers[0]('a');
+      h.resolvers[1]('b');
+    });
+    expect(Object.keys(result.current.state._async).length).toBe(2);
+
+    act(() => {
+      result.current.ops.clearAll();
+    });
+    expect(result.current.state._async).toEqual({});
+  });
+});
+
+describe('useAsyncOperation — narrowed read + auto cleanup', () => {
+  test('returns spread AsyncOperation fields + derived isLoading/hasError', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const wrapper = makeWrapper(store, { fetch: h.fn });
+
+    const { result: dispatchHook } = renderHook(useStoreApi, { wrapper });
+    const { result: opHook } = renderHook(() => useAsyncOperation('op'), {
+      wrapper,
+    });
+
+    expect(opHook.current.status).toBeUndefined();
+    expect(opHook.current.isLoading).toBe(false);
+
+    act(() => {
+      dispatchHook.current.dispatch(['action/async', 'op', 'fetch']);
+    });
+    expect(opHook.current.status).toBe('loading');
+    expect(opHook.current.isLoading).toBe(true);
+    expect(opHook.current.hasError).toBe(false);
+
+    await act(async () => {
+      h.resolvers[0]('result-data');
+    });
+    expect(opHook.current.status).toBe('success');
+    expect(opHook.current.isLoading).toBe(false);
+    expect(opHook.current.data).toBe('result-data');
+    expect(opHook.current.strategy).toBe('allow');
+  });
+
+  test('default: clears the slot when the component unmounts', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const wrapper = makeWrapper(store, { fetch: h.fn });
+
+    const { result: dispatchHook } = renderHook(useStoreApi, { wrapper });
+    const { unmount } = renderHook(() => useAsyncOperation('op'), { wrapper });
+
+    await act(async () => {
+      dispatchHook.current.dispatch(['action/async', 'op', 'fetch']);
+      h.resolvers[0]('done');
+    });
+    expect(dispatchHook.current.state._async.op?.data).toBe('done');
+
+    unmount();
+    expect(dispatchHook.current.state._async.op).toBeUndefined();
+  });
+
+  test('clearOnUnmount: false preserves the slot for shared ops', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const wrapper = makeWrapper(store, { fetch: h.fn });
+
+    const { result: dispatchHook } = renderHook(useStoreApi, { wrapper });
+    const { unmount } = renderHook(
+      () => useAsyncOperation('op', { clearOnUnmount: false }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      dispatchHook.current.dispatch(['action/async', 'op', 'fetch']);
+      h.resolvers[0]('done');
+    });
+
+    unmount();
+    expect(dispatchHook.current.state._async.op?.data).toBe('done');
+  });
+
+  test('clear() method clears the slot on demand without unmounting', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const wrapper = makeWrapper(store, { fetch: h.fn });
+
+    const { result: dispatchHook } = renderHook(useStoreApi, { wrapper });
+    const { result: opHook } = renderHook(
+      () => useAsyncOperation('op', { clearOnUnmount: false }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      dispatchHook.current.dispatch(['action/async', 'op', 'fetch']);
+      h.resolvers[0]('done');
+    });
+    expect(opHook.current.data).toBe('done');
+
+    act(() => {
+      opHook.current.clear();
+    });
+    expect(opHook.current.data).toBeUndefined();
+    expect(opHook.current.status).toBeUndefined();
+  });
+});
+
+describe('StoreProvider — machine actions', () => {
+  const trafficLight: StateMachineDefinition = {
+    name: 'light',
+    initialState: 'red',
+    states: {
+      red: { allowedTransitions: ['green'] },
+      green: { allowedTransitions: ['yellow'] },
+      yellow: { allowedTransitions: ['red'] },
+    },
+  };
+
+  test('valid transition updates the machine mode in state', () => {
+    const store = createSimpleStore({ light: { mode: 'red' }, _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [trafficLight]),
+    });
+
+    act(() => {
+      result.current.dispatch(['machine/transition', 'light', 'green']);
+    });
+    expect(result.current.state.light.mode).toBe('green');
+  });
+
+  test('invalid transition leaves mode unchanged and writes an error', () => {
+    const store = createSimpleStore({ light: { mode: 'red' }, _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [trafficLight]),
+    });
+
+    act(() => {
+      // red → yellow is not allowed
+      result.current.dispatch(['machine/transition', 'light', 'yellow']);
+    });
+    expect(result.current.state.light.mode).toBe('red');
+    expect(result.current.state.light.error).toMatch(/Invalid transition/);
+  });
+
+  test('onEnter / onExit side effects fire on valid transition', () => {
+    const machine: StateMachineDefinition = {
+      name: 'wizard',
+      initialState: 'step1',
+      states: {
+        step1: {
+          allowedTransitions: ['step2'],
+          onExit: [['action/save', ['exited'], true]],
+        },
+        step2: {
+          allowedTransitions: [],
+          onEnter: [['action/save', ['entered'], true]],
+        },
+      },
+    };
+    const store = createSimpleStore({
+      wizard: { mode: 'step1' },
+      exited: false,
+      entered: false,
+      _async: {},
+    });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+
+    act(() => {
+      result.current.dispatch(['machine/transition', 'wizard', 'step2']);
+    });
+    expect(result.current.state.wizard.mode).toBe('step2');
+    expect(result.current.state.exited).toBe(true);
+    expect(result.current.state.entered).toBe(true);
+  });
+});

@@ -1,7 +1,7 @@
 // src/store/adapters/SimpleAdapter.ts
 import { Action } from '../../types';
 import { createStoreLogger } from '../../utils/logger';
-import { setValueAtPath } from '../../utils/path.utils';
+import { getValueAtPath, setValueAtPath } from '../../utils/path.utils';
 import { Store } from '../types';
 
 /**
@@ -10,6 +10,7 @@ import { Store } from '../types';
  */
 export class SimpleStore<TState = any> implements Store<TState> {
   private state: TState;
+  private initialState: TState;
   private listeners: Set<(state: TState) => void> = new Set();
   private logger = createStoreLogger('SimpleStore');
 
@@ -20,8 +21,10 @@ export class SimpleStore<TState = any> implements Store<TState> {
     if (initialState === undefined || initialState === null) {
       this.logger.error('Initial state is null or undefined!');
       this.state = {} as TState; // Fallback to empty object
+      this.initialState = {} as TState;
     } else {
       this.state = initialState;
+      this.initialState = initialState;
     }
 
     // CRITICAL: Bind all methods to preserve 'this' context when passed around
@@ -165,15 +168,20 @@ export class SimpleStore<TState = any> implements Store<TState> {
       case 'action/reset': {
         const [, path] = action;
         if (path) {
-          this.logger.debug(`Resetting path [${path.join(', ')}] to undefined`);
+          const initialAtPath = getValueAtPath(this.initialState, path);
+          this.logger.debug(
+            `Resetting path [${path.join(', ')}] to initial value:`,
+            initialAtPath,
+          );
           try {
-            this.state = setValueAtPath(this.state, path, undefined);
+            this.state = setValueAtPath(this.state, path, initialAtPath);
             this.logger.debug('Reset operation completed successfully');
           } catch (error) {
             this.logger.error('Error in action/reset:', error);
           }
         } else {
-          this.logger.warn('Full state reset not implemented');
+          this.logger.debug('Resetting entire state to initial value');
+          this.state = this.initialState;
         }
         break;
       }
