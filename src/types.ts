@@ -111,123 +111,12 @@ export interface TransitionResult {
   sideEffects?: Action[];
 }
 
-// FSM Validator class
-export class StateMachineValidator {
-  private machines: Map<string, StateMachineDefinition> = new Map();
-
-  constructor(machines: StateMachineDefinition[]) {
-    machines.forEach(machine => {
-      this.machines.set(machine.name, machine);
-    });
-  }
-
-  /**
-   * Validate a state transition and return transition details
-   */
-  validateTransition(
-    machineName: string, 
-    currentState: any, 
-    fromMode: string, 
-    toMode: string
-  ): TransitionResult {
-    const machine = this.machines.get(machineName);
-    
-    if (!machine) {
-      return {
-        allowed: false,
-        error: `Unknown state machine: ${machineName}`,
-        newMode: fromMode
-      };
-    }
-
-    const currentStateDefinition = machine.states[fromMode];
-    const targetStateDefinition = machine.states[toMode];
-
-    if (!currentStateDefinition) {
-      return {
-        allowed: false,
-        error: `Invalid current state: ${fromMode}`,
-        newMode: fromMode
-      };
-    }
-
-    if (!targetStateDefinition) {
-      return {
-        allowed: false,
-        error: `Invalid target state: ${toMode}`,
-        newMode: fromMode
-      };
-    }
-
-    // Check if transition is allowed
-    if (!currentStateDefinition.allowedTransitions.includes(toMode)) {
-      return {
-        allowed: false,
-        error: `Invalid transition from ${fromMode} to ${toMode}. Allowed: [${currentStateDefinition.allowedTransitions.join(', ')}]`,
-        newMode: fromMode
-      };
-    }
-
-    // Check target state invariants
-    if (targetStateDefinition.invariants) {
-      // Create hypothetical state with new mode
-      const hypotheticalState = {
-        ...currentState,
-        [machineName]: {
-          ...currentState[machineName],
-          mode: toMode
-        }
-      };
-
-      const invariantError = targetStateDefinition.invariants(hypotheticalState);
-      if (invariantError) {
-        return {
-          allowed: false,
-          error: `State invariant violation: ${invariantError}`,
-          newMode: fromMode
-        };
-      }
-    }
-
-    // Collect side effects
-    const sideEffects: Action[] = [];
-
-    // Add onExit actions from current state
-    if (currentStateDefinition.onExit) {
-      sideEffects.push(...currentStateDefinition.onExit);
-    }
-
-    // Add onEnter actions for target state
-    if (targetStateDefinition.onEnter) {
-      sideEffects.push(...targetStateDefinition.onEnter);
-    }
-
-    return {
-      allowed: true,
-      newMode: toMode,
-      sideEffects: sideEffects.length > 0 ? sideEffects : undefined
-    };
-  }
-
-  /**
-   * Get allowed transitions from current state
-   */
-  getAllowedTransitions(machineName: string, currentMode: string): string[] {
-    const machine = this.machines.get(machineName);
-    if (!machine || !machine.states[currentMode]) {
-      return [];
-    }
-    return machine.states[currentMode].allowedTransitions;
-  }
-
-  /**
-   * Check if a specific transition is valid
-   */
-  canTransition(machineName: string, currentState: any, fromMode: string, toMode: string): boolean {
-    const result = this.validateTransition(machineName, currentState, fromMode, toMode);
-    return result.allowed;
-  }
-}
+// Validator implementation lives in `./core/fsm` (runtime code shouldn't sit
+// in a types file). Re-exported below so consumers of `'./types'` see no
+// change; `import type` here gives us the type reference for the field on
+// MachineExecutionContext without creating a runtime import cycle.
+import type { StateMachineValidator } from './core/fsm';
+export { StateMachineValidator } from './core/fsm';
 
 // Machine execution context
 export interface MachineExecutionContext {
