@@ -1,21 +1,10 @@
 // types.ts - Complete types including FSM support
-// Action types
-export type ActionType =
-  | 'action/save'
-  | 'action/toggle'
-  | 'action/increment'
-  | 'action/decrement'
-  | 'action/push'
-  | 'action/remove'
-  | 'action/merge'
-  | 'action/reset'
-  | 'action/batch'
-  | 'action/async'
-  | 'action/async-prevent'
-  | 'action/async-cancel'
-  | 'action/async-queue'
-  | 'action/async-debounce'
-  | 'action/event'; // New action type for event handling
+
+// Action discriminator derived from the Action tuple union below. Single
+// source of truth — adding a new variant to `Action` automatically extends
+// this. Previously a hand-maintained literal union, which silently drifted
+// when machine actions were added.
+export type ActionType = Action[0];
 
 // Async concurrency strategies
 export type AsyncConcurrencyStrategy =
