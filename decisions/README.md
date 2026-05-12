@@ -1,0 +1,18 @@
+# Decision log
+
+Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the format and conventions. Status transitions, never edits — to change a decision, add a new one with `supersedes: [NNNN]`.
+
+| ID | Title | Status | Date | Tags |
+|---|---|---|---|---|
+| [0000](0000-decision-log-format.md) | Decision log format | accepted | 2026-05-06 | meta |
+| [0001](0001-tooling-refresh.md) | Tooling refresh — TS ES2022, vitest, oxlint | accepted | 2026-05-09 | tooling, build, tests |
+| [0002](0002-async-lifecycle-in-store-via-shared-executor.md) | Async lifecycle in store via shared executor | accepted | 2026-05-08 | async, architecture, store |
+| [0003](0003-refs-based-in-flight-tracking.md) | Refs-based in-flight tracking for async concurrency | accepted | 2026-05-09 | async, concurrency, react |
+| [0004](0004-cancel-drops-queued-backlog.md) | Cancel strategy drops the queued backlog | accepted | 2026-05-09 | async, semantics |
+| [0005](0005-action-level-async-options.md) | Action-level AsyncOptions for onSuccess / onError | accepted | 2026-05-09 | async, api |
+| [0006](0006-machine-actions-in-useLocalActions.md) | Machine actions supported in useLocalActions | accepted | 2026-05-09 | machines, hooks, parity |
+| [0007](0007-layer-1-hook-tests-defer-browser-tests.md) | Layer 1 hook tests now, defer Playwright/browser tests | accepted | 2026-05-09 | testing, strategy |
+| [0008](0008-async-state-as-lifecycle-metadata.md) | _async is lifecycle metadata, not a data cache | accepted | 2026-05-11 | async, design, philosophy |
+| [0009](0009-actiontype-derived-from-action-union.md) | ActionType derived from Action[0] | accepted | 2026-05-12 | types, api |
+| [0010](0010-state-machine-validator-in-core-fsm.md) | StateMachineValidator lives in core/fsm.ts, not types.ts | accepted | 2026-05-12 | structure, types |
+| [0011](0011-logger-gating-in-executeActions.md) | Logger gating in executeActions with explicit level mapping | accepted | 2026-05-12 | observability, logging |

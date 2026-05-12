@@ -1,55 +1,70 @@
-# Input Actions
+# input-actions
 
-A lightweight, stateless, data-driven form management library for React with declarative actions.
+Stateless, data-driven state management for React. Every state change is a tuple, not a callback.
+
+## Why
+
+Most React state management gives you imperative knobs — `setState`, `dispatch(action)`, async handlers wired to onClick. This library inverts that: every state change is a piece of data you can pass around, batch, log, replay, or fire from config.
+
+```tsx
+// Instead of:
+<input onChange={(e) => setState(prev => ({ ...prev, name: e.target.value }))} />
+
+// Write:
+<input onChange={(e) => executeActions([
+  ['action/save', ['name'], 'event/target.value']
+], e)} />
+```
+
+The same action syntax works for local component state, global stores (Redux/Zustand/Simple), async operations with concurrency control, and state machines.
 
 ## Features
 
-- **🎯 Declarative Actions** - Describe what should happen, not how
-- **⚡ Store Agnostic** - Works with Redux, Zustand, or simple local state
-- **🔄 Identical Syntax** - Same action API for local and global state
-- **🚀 Zero Dependencies** - Core library has no external dependencies
-- **📝 TypeScript First** - Full type safety and excellent DX
-- **🛡️ Async Concurrency Control** - Prevent, cancel, debounce, and queue async operations
-- **🎨 Pure Components** - Keep components stateless and purely visual
+- **Same actions, local or global** — `useLocalActions` and `StoreProvider` accept identical tuples
+- **Five async strategies** — `allow`, `prevent`, `cancel`, `queue`, `debounce`
+- **State machines built in** — FSM validation, onEnter/onExit, retries, delayed transitions
+- **Store adapter optional** — Simple (zero-dep), Redux Toolkit, Zustand
+- **TypeScript-first**
 
-## Quick Start
+## Install
 
-```bash
+```sh
 npm install input-actions
 ```
 
-### Local State Example
+Optional adapters:
+
+```sh
+npm install @reduxjs/toolkit   # for createReduxStore
+npm install zustand            # for createZustandStore
+```
+
+## Local state — `useLocalActions`
+
+Component-local state with the full action API.
 
 ```tsx
 import { useLocalActions } from 'input-actions';
 
-function MyForm() {
-  const { state, executeActions, isLoading } = useLocalActions({
-    username: '',
-    email: ''
+function Form() {
+  const { state, dispatch, executeActions } = useLocalActions({
+    name: '',
+    email: '',
   });
 
   return (
     <form>
       <input
-        value={state.username}
-        onInput={(e) => executeActions([
-          ['action/save', ['username'], 'event/target.value']
+        value={state.name}
+        onChange={(e) => executeActions([
+          ['action/save', ['name'], 'event/target.value']
         ], e)}
       />
-
       <input
         value={state.email}
-        onInput={(e) => executeActions([
-          ['action/save', ['email'], 'event/target.value']
-        ], e)}
+        onChange={(e) => dispatch(['action/save', ['email'], e.target.value])}
       />
-
-      <button
-        onClick={() => executeActions([
-          ['action/reset']
-        ])}
-      >
+      <button type="button" onClick={() => dispatch(['action/reset'])}>
         Reset
       </button>
     </form>
@@ -57,12 +72,21 @@ function MyForm() {
 }
 ```
 
-### Global State Example
+Two ways to dispatch. `dispatch(action)` runs one action. `executeActions(actions, event)` runs an array and resolves event placeholders like `'event/target.value'` against the supplied event.
+
+## Global state — `StoreProvider`
+
+For state shared across components.
 
 ```tsx
-import { StoreProvider, useStore, useDispatch, createSimpleStore } from 'input-actions';
+import {
+  StoreProvider,
+  createSimpleStore,
+  useStore,
+  useDispatch,
+} from 'input-actions';
 
-const store = createSimpleStore({ count: 0 });
+const store = createSimpleStore({ count: 0, _async: {} });
 
 function App() {
   return (
@@ -73,313 +97,284 @@ function App() {
 }
 
 function Counter() {
-  const state = useStore();
+  const state = useStore<typeof store>();
   const dispatch = useDispatch();
 
   return (
-    <div>
-      <span>Count: {state.count}</span>
-      <button
-        onClick={() => executeActions([
-          ['action/increment', ['count'], 1]
-        ], dispatch)}
-      >
-        +
-      </button>
-    </div>
+    <>
+      <span>{state.count}</span>
+      <button onClick={() => dispatch(['action/increment', ['count'], 1])}>+</button>
+    </>
   );
 }
 ```
 
-## Core Concepts
+The `_async: {}` slice in initial state holds async operation metadata. Required for Redux/Zustand adapters that pre-allocate state shape; SimpleStore creates it lazily but the explicit form is clearer.
 
-### Actions as Data
-
-Instead of callback functions, you declare actions as data structures:
+For array dispatches with event placeholders, the global equivalent of the local hook's `executeActions` is `useExecuteActions()`:
 
 ```tsx
-// Traditional approach
-<input onChange={(e) => setUsername(e.target.value)} />
-
-// Stateless Actions approach
-<input onInput={[['action/save', ['username'], 'event/target.value']]} />
+const executeActions = useExecuteActions();
+// ...
+onChange={(e) => executeActions([
+  ['action/save', ['query'], 'event/target.value']
+], e)}
 ```
 
-### Store Agnostic Architecture
+## Action reference
 
-The same action syntax works with any state backend:
+Every action is a tuple: `[type, ...args]`. `path` is a `string[]`; intermediate objects are created on save when missing.
+
+### Sync
 
 ```tsx
-// Local state
-const { executeActions } = useLocalActions(initialState);
-
-// Global state (Redux, Zustand, or Simple)
-const dispatch = useDispatch();
-
-// IDENTICAL action syntax for both:
-executeActions([
-  ['action/save', ['field'], 'event/target.value'],
-  ['action/async-prevent', 'submit', 'submitHandler', formData]
-], event);
+['action/save', path, value]            // Replace value at path
+['action/merge', path, partialObject]   // Shallow merge into object at path
+['action/toggle', path]                 // Flip boolean
+['action/increment', path, amount?]     // amount defaults to 1
+['action/decrement', path, amount?]
+['action/push', path, item]             // Append to array
+['action/remove', path, item]           // Remove first matching item by ===
+['action/reset', path?]                 // Reset path to initial; no arg = full reset
+['action/batch', actions]               // Run a list of actions
+['action/event', 'event/preventDefault' | 'event/stopPropagation']
 ```
 
-## Available Actions
-
-### Basic Actions
+### Async
 
 ```tsx
-// Save a value at a path
-['action/save', ['user', 'name'], 'John']
+// Dedicated forms — strategy baked into the action type.
+['action/async-prevent',  opId, handlerName, ...args]
+['action/async-cancel',   opId, handlerName, ...args]
+['action/async-queue',    opId, handlerName, ...args]
+['action/async-debounce', opId, handlerName, delayMs?, ...args]
 
-// Toggle a boolean
-['action/toggle', ['settings', 'darkMode']]
-
-// Increment/decrement numbers
-['action/increment', ['counter'], 1]
-['action/decrement', ['counter'], 1]
-
-// Array operations
-['action/push', ['todos'], newTodo]
-['action/remove', ['todos'], todoToRemove]
-
-// Object operations
-['action/merge', ['user'], { age: 30 }]
-
-// Reset values
-['action/reset', ['form']] // Reset specific path
-['action/reset'] // Reset entire state
-
-// Batch multiple actions
-['action/batch', [
-  ['action/save', ['field1'], 'value1'],
-  ['action/save', ['field2'], 'value2']
-]]
+// Unified form. Slot 3 is strategy string OR options bag OR omitted.
+['action/async', opId, handlerName, strategy?, ...args]
+['action/async', opId, handlerName, {
+  strategy: 'cancel',
+  delay: 300,              // for 'debounce' strategy
+  onSuccess: [...actions],
+  onError:   [...actions],
+}, ...args]
 ```
 
-### Async Actions with Concurrency Control
+| Strategy | Behavior when an op with the same `opId` is already in flight |
+|---|---|
+| `allow` (default) | Run in parallel — independent records per call |
+| `prevent` | Ignore new dispatches until the in-flight one completes |
+| `cancel` | Abort the in-flight controller, start fresh. Also drops any queued backlog. |
+| `queue` | Enqueue; drains in order as each completes. |
+| `debounce` | Reset the timer; fire once after `delay` ms of quiet. |
+
+### Machine
 
 ```tsx
-// Prevent duplicate submissions
-['action/async-prevent', 'submit-form', 'submitHandler', formData]
-
-// Cancel previous requests (search autocomplete)
-['action/async-cancel', 'search', 'searchAPI', query]
-
-// Debounce rapid requests (auto-save)
-['action/async-debounce', 'auto-save', 'saveHandler', 300, data]
-
-// Queue sequential operations
-['action/async-queue', 'save-doc', 'saveDocument', document]
-
-// Allow parallel operations (default)
-['action/async', 'load-data', 'loadHandler', 'allow', params]
+['machine/transition',    machineName, targetMode, ...sideEffects]
+['machine/transition-if', machineName, targetMode, successActions, fallbackActions]
+['machine/force',         machineName, targetMode, ...sideEffects]   // bypasses validation
+['machine/sequence',      machineName, [{ mode, actions? }, ...]]
+['machine/retry',         machineName, targetMode, maxRetries, retryActions]
+['machine/delay',         machineName, targetMode, delayMs, delayedActions]
 ```
 
-## Store Adapters
+## Async operations
 
-### Simple Store (No Dependencies)
+The framework tracks async lifecycle in `state._async[operationId]`. Each record holds `{ id, status, data?, error?, startTime, endTime?, strategy }`.
+
+### Reading status
+
+Two read APIs, depending on scope.
+
+**Plural — `useAsyncOperations`** for multi-op observers (header spinners, in-flight lists):
 
 ```tsx
-import { createSimpleStore } from 'input-actions';
+const {
+  isLoading, hasError, getError, getData, getAsyncOp,
+  clear, clearAll,
+} = useAsyncOperations();
 
-const store = createSimpleStore({ count: 0 });
+isLoading('submit')   // boolean
+getData('search')     // any | undefined
+clear('submit')       // remove one record
+clearAll()            // wipe the whole slice
 ```
 
-### Redux Store (Optional)
+`useLocalActions` exposes the same fields directly on its return value.
 
-```bash
-npm install @reduxjs/toolkit
-```
+**Singular — `useAsyncOperation(opId, options?)`** for single-op components:
 
 ```tsx
-import { createReduxStore } from 'input-actions';
-
-const store = createReduxStore({ count: 0 });
+const search = useAsyncOperation('user-search');
+search.isLoading
+search.data
+search.error
+search.status         // 'loading' | 'success' | 'error' | 'cancelled' | undefined
+search.clear()
 ```
 
-### Zustand Store (Optional)
+The singular hook **auto-clears its slot on unmount** by default (`clearOnUnmount: true`). The `_async` slice is request lifecycle metadata, not a data cache — response data should live in your normalized domain shape (see below). If multiple components watch the same op, pass `{ clearOnUnmount: false }` on all but the owner.
 
-```bash
-npm install zustand
-```
+### Normalizing data
+
+Async handlers receive your args plus a final `{ signal }` for AbortController:
 
 ```tsx
-import { createZustandStore } from 'input-actions';
-
-const store = createZustandStore({ count: 0 });
+const asyncHandlers = {
+  loadUser: async (id: string, { signal }: { signal: AbortSignal }) => {
+    const data = await fetch(`/api/users/${id}`, { signal }).then(r => r.json());
+    return {
+      data,
+      successActions: [['action/save', ['users', id], data]],
+    };
+  },
+};
 ```
 
-## Advanced Examples
+Two ways to declare follow-up actions:
 
-### Form with Validation
+**Handler-returned `successActions` / `errorActions`** — the handler shapes the actions based on the result. Useful when the follow-up depends on the response payload.
+
+**Action-level `onSuccess` / `onError`** — declared at the dispatch site, keeps the handler pure:
 
 ```tsx
-import { useLocalActions, validators } from 'input-actions';
+dispatch(['action/async', `load-${id}`, 'loadUser', {
+  strategy: 'prevent',
+  onSuccess: [['machine/transition', 'profile', 'loaded']],
+  onError:   [['action/save', ['errorBanner'], 'Failed to load']],
+}, id]);
+```
 
-function RegistrationForm() {
-  const asyncHandlers = {
-    validateEmail: async (email: string) => {
-      const response = await fetch(`/api/validate-email/${email}`);
-      return response.json();
+Both fire if both present — `onSuccess` first, then `successActions`.
+
+## State machines
+
+Define machines, pass them to the provider, dispatch transitions like any other action.
+
+```tsx
+import { StateMachineDefinition } from 'input-actions';
+
+const chatMachine: StateMachineDefinition = {
+  name: 'chat',
+  initialState: 'idle',
+  states: {
+    idle:    { allowedTransitions: ['sending'] },
+    sending: { allowedTransitions: ['idle', 'error'] },
+    error: {
+      allowedTransitions: ['sending', 'idle'],
+      onEnter: [['action/save', ['errorBannerShown'], true]],
+      onExit:  [['action/save', ['errorBannerShown'], false]],
     },
+  },
+};
 
-    submitForm: async (formData: any) => {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        body: JSON.stringify(formData)
-      });
-      return response.json();
-    }
-  };
-
-  const { state, executeActions, isLoading, hasError, getError } = useLocalActions({
-    email: '',
-    password: '',
-    confirmPassword: ''
-  }, asyncHandlers);
-
-  return (
-    <form>
-      <input
-        type="email"
-        value={state.email}
-        onInput={(e) => executeActions([
-          ['action/save', ['email'], 'event/target.value']
-        ], e)}
-        onBlur={(e) => executeActions([
-          ['action/async-debounce', 'validate-email', 'validateEmail', 500, 'event/target.value']
-        ], e)}
-      />
-      {isLoading('validate-email') && <span>Validating...</span>}
-      {hasError('validate-email') && <span>{getError('validate-email')}</span>}
-
-      <input
-        type="password"
-        value={state.password}
-        onInput={(e) => executeActions([
-          ['action/save', ['password'], 'event/target.value']
-        ], e)}
-      />
-
-      <button
-        type="submit"
-        disabled={isLoading('submit')}
-        onClick={(e) => executeActions([
-          'event/preventDefault',
-          ['action/async-prevent', 'submit', 'submitForm', state]
-        ], e)}
-      >
-        {isLoading('submit') ? 'Submitting...' : 'Submit'}
-      </button>
-    </form>
-  );
-}
+<StoreProvider store={store} stateMachines={[chatMachine]}>
+  ...
+</StoreProvider>
 ```
 
-### Migration from Local to Global
+Machine state lives at `state[name].mode` — your initial state must include the slice (e.g., `chat: { mode: 'idle' }`).
+
+Introspect the current machine state:
 
 ```tsx
-// Start with local state
-function MyComponent() {
-  const { state, executeActions } = useLocalActions(initialState);
-
-  return (
-    <input
-      value={state.username}
-      onInput={(e) => executeActions([
-        ['action/save', ['username'], 'event/target.value']
-      ], e)}
-    />
-  );
-}
-
-// Later, migrate to global state - SAME ACTIONS!
-function MyComponent() {
-  const state = useStore();
-  const dispatch = useDispatch();
-
-  return (
-    <input
-      value={state.username}
-      onInput={(e) => executeActions([
-        ['action/save', ['username'], 'event/target.value'] // IDENTICAL!
-      ], dispatch, e)}
-    />
-  );
-}
+const machine = useStateMachine('chat');
+machine.currentMode               // 'sending'
+machine.allowedTransitions        // ['idle', 'error']
+machine.canTransitionTo('idle')   // true
+machine.validateTransition('idle') // { allowed: true, ... }
 ```
 
-## Action Helpers
+Invalid transitions are blocked and write an error to `state[name].error` instead of throwing. `useLocalActions` accepts a third arg `stateMachines: StateMachineDefinition[]` and exposes the same introspection via `getMachine(name)`.
 
-For better readability, use action helper functions:
+## Store adapters
 
 ```tsx
-import { save, toggle, asyncPrevent, batch } from 'input-actions';
+import { createSimpleStore, createReduxStore, createZustandStore } from 'input-actions';
 
-// Instead of arrays, use helper functions
-<input onInput={save(['username'], 'event/target.value')} />
-<input onChange={toggle(['darkMode'])} />
-
-<form onSubmit={batch([
-  'event/preventDefault',
-  asyncPrevent('submit', 'submitHandler', formData)
-])} />
+const simple = createSimpleStore({ count: 0, _async: {} });
+const redux = await createReduxStore({ count: 0, _async: {} });    // async
+const zustand = await createZustandStore({ count: 0, _async: {} }); // async
 ```
 
-## Event Placeholders
+| Adapter | Dependencies | Use when |
+|---|---|---|
+| Simple | None | Smallest footprint, no devtools needed |
+| Redux | `@reduxjs/toolkit` | Redux DevTools time-travel, ecosystem integration |
+| Zustand | `zustand` | Lightweight runtime |
 
-Declarative event data extraction:
+`StoreProvider` accepts any of them — adapters share the action surface, so application code doesn't change.
 
-- `'event/target.value'` - Input value
-- `'event/target.checked'` - Checkbox state
-- `'event/target.files'` - File input files
-- `'event/key'` - Keyboard key
-- `'event/clientX'` / `'event/clientY'` - Mouse coordinates
-- `'event/preventDefault'` - Prevent default behavior
-- `'event/stopPropagation'` - Stop event bubbling
+## Event placeholders
 
-## When to Use Local vs Global
+Inside `executeActions(actions, event)`, string args starting with `'event/'` are replaced with event data:
 
-### Use Local State When:
-- Simple components (< 5 fields)
-- UI preferences/settings
-- Isolated widgets
-- No cross-component sharing needed
-
-### Use Global State When:
-- Complex business logic
-- Cross-component state sharing
-- Multi-step forms
-- Data persistence needed
-
-## TypeScript Support
-
-Full TypeScript support with type-safe actions:
+- `'event/target.value'`
+- `'event/target.checked'`
+- `'event/target.selectedIndex'`
+- `'event/target.files'`
+- `'event/target.dataset'`
+- `'event/key'`
+- `'event/keyCode'`
+- `'event/clientX'` / `'event/clientY'`
+- `'event/timestamp'`
+- `'event/type'`
 
 ```tsx
-import { Action, useLocalActions } from 'input-actions';
+onChange={(e) => executeActions([
+  ['action/save', ['name'], 'event/target.value']
+], e)}
+```
 
-interface FormState {
-  username: string;
-  email: string;
-}
+Direct event manipulation:
 
-const { state, executeActions } = useLocalActions<FormState>({
-  username: '',
-  email: ''
-});
+```tsx
+['action/event', 'event/preventDefault']
+['action/event', 'event/stopPropagation']
+```
 
-// Type-safe actions
-const actions: Action[] = [
-  ['action/save', ['username'], 'John'], // ✅ Type safe
-  ['action/save', ['invalidField'], 'value'] // ❌ TypeScript error
-];
+## Local vs global
+
+`useLocalActions` for state that belongs to one component (form drafts, expand/collapse, ephemeral UI). When multiple components read or mutate the same state, lift to the store.
+
+The action tuples don't change — moving from local to global is a one-component refactor:
+
+```tsx
+// Before:
+const { state, dispatch } = useLocalActions(initialState);
+
+// After:
+const state = useStore<AppState>();
+const dispatch = useDispatch();
+```
+
+## TypeScript
+
+```tsx
+import { Action, AsyncOptions, StateMachineDefinition } from 'input-actions';
+
+const update: Action = ['action/save', ['count'], 42];
+```
+
+The `Action` union covers every variant. `ActionType` is an alias for `Action[0]` (the discriminator).
+
+## Examples
+
+Four runnable examples in `examples/`:
+
+| | Demonstrates |
+|---|---|
+| `basic-form/` | Local actions, async validation, debounced auto-save |
+| `global-state/` | Multi-tab dashboard, three store backends side-by-side |
+| `redux/` | Project management with Redux Toolkit + DevTools |
+| `chat-cart/` | Two machines + a local form; the FSM/normalize pattern |
+
+Each is a Vite app:
+
+```sh
+cd examples/chat-cart && npm install && npm run dev
 ```
 
 ## License
 
 MIT
-
-## Contributing
-
-Contributions welcome! Please read our contributing guide and submit pull requests to our GitHub repository.
