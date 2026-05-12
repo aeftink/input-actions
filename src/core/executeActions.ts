@@ -1,6 +1,9 @@
 // core/executeActions.ts - Action executor with machine action support
 import { Action, MachineExecutionContext } from "../types";
+import { createComponentLogger } from "../utils/logger";
 import { extractEventData } from "./eventExtraction";
+
+const log = createComponentLogger("executeActions");
 
 /**
  * Run an array of actions. Machine actions are routed through the machine
@@ -28,9 +31,7 @@ export function executeActions(
       if (event) {
         extractEventData(eventAction as string, event);
       } else {
-        console.warn(
-          `Event action ${eventAction} called without event context`,
-        );
+        log.warn(`Event action ${eventAction} called without event context`);
       }
       return;
     }
@@ -79,7 +80,7 @@ function processMachineAction(
   const [actionType, ...args] = action;
 
   if (!machineContext) {
-    console.warn(
+    log.warn(
       `Machine action ${actionType} ignored - no machine context provided. Add stateMachines to StoreProvider to enable machine actions.`,
     );
     return;
@@ -88,7 +89,7 @@ function processMachineAction(
   const { fsmValidator, getCurrentState } = machineContext;
 
   if (!fsmValidator || !getCurrentState) {
-    console.warn(
+    log.warn(
       `Machine action ${actionType} ignored - FSM validator or state getter not available`,
     );
     return;
@@ -170,7 +171,7 @@ function processMachineAction(
     }
 
     default:
-      console.warn(`Unknown machine action type: ${actionType}`);
+      log.warn(`Unknown machine action type: ${actionType}`);
   }
 }
 
@@ -186,7 +187,7 @@ function executeTransition(
   const currentMode = currentState[machineName]?.mode;
 
   if (!currentMode) {
-    console.warn(`Machine ${machineName} not found in state or has no mode`);
+    log.warn(`Machine ${machineName} not found in state or has no mode`);
     return;
   }
 
@@ -198,8 +199,8 @@ function executeTransition(
   );
 
   if (result.allowed) {
-    console.log(
-      `✅ Valid transition in ${machineName}: ${currentMode} → ${targetMode}`,
+    log.debug(
+      `Valid transition in ${machineName}: ${currentMode} -> ${targetMode}`,
     );
 
     dispatch(["action/save", [machineName, "mode"], targetMode]);
@@ -214,7 +215,7 @@ function executeTransition(
       dispatchSideEffect(sideEffect, dispatch, machineContext),
     );
   } else {
-    console.warn(`❌ Invalid transition in ${machineName}: ${result.error}`);
+    log.warn(`Invalid transition in ${machineName}: ${result.error}`);
     dispatch(["action/save", [machineName, "error"], result.error]);
   }
 }
@@ -232,7 +233,7 @@ function executeConditionalTransition(
   const currentMode = currentState[machineName]?.mode;
 
   if (!currentMode) {
-    console.warn(`Machine ${machineName} not found in state or has no mode`);
+    log.warn(`Machine ${machineName} not found in state or has no mode`);
     fallbackActions.forEach((action) =>
       dispatchSideEffect(action, dispatch, machineContext),
     );
@@ -247,8 +248,8 @@ function executeConditionalTransition(
   );
 
   if (result.allowed) {
-    console.log(
-      `✅ Conditional transition in ${machineName}: ${currentMode} → ${targetMode}`,
+    log.debug(
+      `Conditional transition in ${machineName}: ${currentMode} -> ${targetMode}`,
     );
 
     dispatch(["action/save", [machineName, "mode"], targetMode]);
@@ -263,8 +264,8 @@ function executeConditionalTransition(
       dispatchSideEffect(action, dispatch, machineContext),
     );
   } else {
-    console.log(
-      `❌ Conditional transition failed in ${machineName}: ${result.error}`,
+    log.debug(
+      `Conditional transition failed in ${machineName}: ${result.error}`,
     );
 
     fallbackActions.forEach((action) =>
@@ -280,8 +281,8 @@ function executeForceTransition(
   dispatch: (action: Action) => void,
   machineContext: MachineExecutionContext,
 ): void {
-  console.log(
-    `⚠️ Forced transition in ${machineName} to ${targetMode} (validation bypassed)`,
+  log.warn(
+    `Forced transition in ${machineName} to ${targetMode} (validation bypassed)`,
   );
 
   dispatch(["action/save", [machineName, "mode"], targetMode]);
@@ -299,7 +300,7 @@ function executeSequenceTransition(
 ): void {
   const { fsmValidator, getCurrentState } = machineContext;
 
-  console.log(`🔄 Starting sequence transition in ${machineName}`);
+  log.debug(`Starting sequence transition in ${machineName}`);
 
   // Validate the whole sequence first.
   let currentMode = getCurrentState!()[machineName]?.mode;
@@ -315,8 +316,8 @@ function executeSequenceTransition(
     );
 
     if (!result.allowed) {
-      console.error(
-        `❌ Sequence transition failed at step ${i + 1}: ${currentMode} → ${step.mode}. Error: ${result.error}`,
+      log.error(
+        `Sequence transition failed at step ${i + 1}: ${currentMode} -> ${step.mode}. Error: ${result.error}`,
       );
       dispatch([
         "action/save",
@@ -331,7 +332,7 @@ function executeSequenceTransition(
 
   // Then run them.
   steps.forEach((step, index) => {
-    console.log(`🔄 Sequence step ${index + 1}: transitioning to ${step.mode}`);
+    log.debug(`Sequence step ${index + 1}: transitioning to ${step.mode}`);
 
     dispatch(["action/save", [machineName, "mode"], step.mode]);
 
@@ -340,7 +341,7 @@ function executeSequenceTransition(
     );
   });
 
-  console.log(`✅ Sequence transition completed in ${machineName}`);
+  log.debug(`Sequence transition completed in ${machineName}`);
 }
 
 function executeRetryTransition(
@@ -356,8 +357,8 @@ function executeRetryTransition(
   const currentRetries = retryTracker?.get(retryKey) || 0;
 
   if (currentRetries >= maxRetries) {
-    console.error(
-      `❌ Retry limit exceeded for ${machineName} → ${targetMode} (${maxRetries} attempts)`,
+    log.error(
+      `Retry limit exceeded for ${machineName} -> ${targetMode} (${maxRetries} attempts)`,
     );
     dispatch([
       "action/save",
@@ -378,8 +379,8 @@ function executeRetryTransition(
   );
 
   if (result.allowed) {
-    console.log(
-      `✅ Retry transition successful in ${machineName}: ${currentMode} → ${targetMode} (attempt ${currentRetries + 1})`,
+    log.debug(
+      `Retry transition successful in ${machineName}: ${currentMode} -> ${targetMode} (attempt ${currentRetries + 1})`,
     );
 
     dispatch(["action/save", [machineName, "mode"], targetMode]);
@@ -390,8 +391,8 @@ function executeRetryTransition(
 
     retryTracker?.delete(retryKey);
   } else {
-    console.log(
-      `❌ Retry transition failed in ${machineName}: ${result.error} (attempt ${currentRetries + 1}/${maxRetries})`,
+    log.debug(
+      `Retry transition failed in ${machineName}: ${result.error} (attempt ${currentRetries + 1}/${maxRetries})`,
     );
 
     if (retryTracker) {
@@ -423,8 +424,8 @@ function executeDelayedTransition(
 ): void {
   const { scheduleDelayedAction } = machineContext;
 
-  console.log(
-    `⏰ Scheduling delayed transition in ${machineName} to ${targetMode} in ${delayMs}ms`,
+  log.debug(
+    `Scheduling delayed transition in ${machineName} to ${targetMode} in ${delayMs}ms`,
   );
 
   const delayedTransition: Action = [
@@ -438,8 +439,8 @@ function executeDelayedTransition(
     scheduleDelayedAction(delayedTransition, delayMs);
   } else {
     setTimeout(() => {
-      console.log(
-        `⏰ Executing delayed transition in ${machineName} to ${targetMode}`,
+      log.debug(
+        `Executing delayed transition in ${machineName} to ${targetMode}`,
       );
       dispatch(delayedTransition);
     }, delayMs);
