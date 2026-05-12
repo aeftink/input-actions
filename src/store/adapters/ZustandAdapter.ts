@@ -60,6 +60,13 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
   private zustandStore: any;
   private listeners: Set<(state: TState) => void> = new Set();
   private logger = createStoreLogger('ZustandAdapter');
+  // `useSyncExternalStore` requires getState to return a STABLE reference
+  // when nothing changed. Zustand's state holds an internal `_dispatch`
+  // closure we have to strip — but spreading on every call breaks that
+  // stability and causes an infinite render loop. Cache against the inner
+  // Zustand reference and only re-spread on actual changes.
+  private cachedAppState: TState | null = null;
+  private lastInnerState: any = null;
 
   constructor(initialState: TState) {
     this.logger.debug('Creating Zustand adapter with initial state:', initialState);
@@ -252,10 +259,13 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
   }
 
   getState(): TState {
-    const state = this.zustandStore.getState();
-    // Remove internal dispatch method from returned state
-    const { _dispatch, ...appState } = state;
-    return appState as TState;
+    const innerState = this.zustandStore.getState();
+    if (innerState !== this.lastInnerState) {
+      const { _dispatch, ...appState } = innerState;
+      this.cachedAppState = appState as TState;
+      this.lastInnerState = innerState;
+    }
+    return this.cachedAppState!;
   }
 
   subscribe(listener: (state: TState) => void): () => void {
