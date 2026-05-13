@@ -20,13 +20,14 @@ This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`;
 │           ├── store/
 │           │   ├── StoreProvider.tsx    Provider + useStore/useDispatch/useExecuteActions/useAsyncOperations/useAsyncOperation/useStateMachine
 │           │   ├── types.ts             Store interface
-│           │   └── adapters/{SimpleAdapter,ReduxAdapter,ZustandAdapter}.ts
+│           │   ├── applyAction.ts       Pure sync-action reducer shared by every adapter
+│           │   └── adapters/{Simple,Redux,Zustand,Jotai}Adapter.ts
 │           ├── actions/helpers.ts       Tuple-building helpers.
 │           ├── form/validation.ts       Sync field validators.
 │           ├── utils/{logger,path.utils}.ts
 │           ├── types.ts                 Action tuple union, AsyncOptions, FSM types.
 │           └── index.ts                 Public API.
-├── examples/{basic-form, global-state, redux, chat-cart}/   ← workspace packages
+├── examples/{basic-form, global-state, redux, chat-cart, jotai}/   ← workspace packages
 ├── docs/                        ← placeholder workspace (framework TBD)
 ├── decisions/                   ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                    ← this file
@@ -84,7 +85,7 @@ Particularly load-bearing for future work: [0002](decisions/0002-async-lifecycle
 - **Adapter `getState()` must return a stable reference between dispatches.** Required by `useSyncExternalStore` (otherwise infinite re-render loop). `ZustandAdapter` caches its spread result against the inner Zustand reference. Don't add fresh-spread getState patterns.
 - **`cancel` strategy drops the queued backlog** for that opId. Intentional.
 - **Machine state lives at `state[machineName].mode`.** Initial state must include the slice.
-- **Adapters individually implement the sync action set.** Adding a new sync action means updating SimpleAdapter, ReduxAdapter, ZustandAdapter, AND the `useLocalActions` dispatch switch.
+- **Adapters share one sync-action reducer.** `src/store/applyAction.ts` is the single source of truth for `action/save`, `action/merge`, etc. Adapters call it from their `dispatch` and commit the result via their native mechanism. Adding a new sync action means updating `applyAction` once and the `useLocalActions` dispatch switch — adapters absorb it for free. See [0015](decisions/0015-shared-applyAction-pure-reducer.md).
 
 ## Conventions
 

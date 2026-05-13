@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, test } from 'vitest';
 import { StoreProvider, useDispatch, useStore } from '../StoreProvider';
+import { createJotaiStore, ensureJotaiLoaded } from './JotaiAdapter';
 import { createReduxStore, ensureReduxToolkitLoaded } from './ReduxAdapter';
 import { createSimpleStore } from './SimpleAdapter';
 import { createZustandStore, ensureZustandLoaded } from './ZustandAdapter';
@@ -32,6 +33,13 @@ const adapters = [
     create: async () => {
       await ensureZustandLoaded();
       return createZustandStore({ count: 0, user: { name: 'Alex' } });
+    },
+  },
+  {
+    name: 'JotaiAdapter',
+    create: async () => {
+      await ensureJotaiLoaded();
+      return createJotaiStore({ count: 0, user: { name: 'Alex' } });
     },
   },
 ] as const;
