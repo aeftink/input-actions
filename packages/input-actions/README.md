@@ -16,14 +16,14 @@ Most React state management gives you imperative knobs — `setState`, `dispatch
 ], e)} />
 ```
 
-The same action syntax works for local component state, global stores (Redux/Zustand/Simple), async operations with concurrency control, and state machines.
+The same action syntax works for local component state, global stores (Redux/Zustand/Jotai/Simple), async operations with concurrency control, and state machines.
 
 ## Features
 
 - **Same actions, local or global** — `useLocalActions` and `StoreProvider` accept identical tuples
 - **Five async strategies** — `allow`, `prevent`, `cancel`, `queue`, `debounce`
 - **State machines built in** — FSM validation, onEnter/onExit, retries, delayed transitions
-- **Store adapter optional** — Simple (zero-dep), Redux Toolkit, Zustand
+- **Store adapter optional** — Simple (zero-dep), Redux Toolkit, Zustand, Jotai
 - **TypeScript-first**
 
 ## Install
@@ -37,6 +37,7 @@ Optional adapters:
 ```sh
 npm install @reduxjs/toolkit   # for createReduxStore
 npm install zustand            # for createZustandStore
+npm install jotai              # for createJotaiStore
 ```
 
 ## Local state — `useLocalActions`
@@ -121,7 +122,7 @@ const items = useStore<AppState, CartItem[]>(s => s.cart.items, shallowEqual);
 
 Default equality is `Object.is`, matching `useSelector` from react-redux. Use a custom `isEqual` (e.g., shallow equal) when the selector returns derived objects or arrays that need value-equality semantics.
 
-The `_async: {}` slice in initial state holds async operation metadata. Required for Redux/Zustand adapters that pre-allocate state shape; SimpleStore creates it lazily but the explicit form is clearer.
+The `_async: {}` slice in initial state holds async operation metadata. Required for Redux/Zustand/Jotai adapters that pre-allocate state shape; SimpleStore creates it lazily but the explicit form is clearer.
 
 For array dispatches with event placeholders, the global equivalent of the local hook's `executeActions` is `useExecuteActions()`:
 
@@ -302,11 +303,17 @@ Invalid transitions are blocked and write an error to `state[name].error` instea
 ## Store adapters
 
 ```tsx
-import { createSimpleStore, createReduxStore, createZustandStore } from 'input-actions';
+import {
+  createSimpleStore,
+  createReduxStore,
+  createZustandStore,
+  createJotaiStore,
+} from 'input-actions';
 
 const simple = createSimpleStore({ count: 0, _async: {} });
-const redux = await createReduxStore({ count: 0, _async: {} });    // async
+const redux = await createReduxStore({ count: 0, _async: {} });   // async
 const zustand = await createZustandStore({ count: 0, _async: {} }); // async
+const jotai = await createJotaiStore({ count: 0, _async: {} });   // async
 ```
 
 | Adapter | Dependencies | Use when |
@@ -314,8 +321,9 @@ const zustand = await createZustandStore({ count: 0, _async: {} }); // async
 | Simple | None | Smallest footprint, no devtools needed |
 | Redux | `@reduxjs/toolkit` | Redux DevTools time-travel, ecosystem integration |
 | Zustand | `zustand` | Lightweight runtime |
+| Jotai | `jotai` | Sharing a Jotai store with other app code, Jotai-ecosystem add-ons |
 
-`StoreProvider` accepts any of them — adapters share the action surface, so application code doesn't change.
+`StoreProvider` accepts any of them — adapters share the action surface (`applyAction`), so application code doesn't change. The Jotai adapter wraps state in a single root atom; it does not decompose paths into per-field atoms (the action protocol is path-based, not atom-based).
 
 ## Event placeholders
 
@@ -380,6 +388,7 @@ Four runnable examples in `examples/`:
 | `global-state/` | Multi-tab dashboard, three store backends side-by-side |
 | `redux/` | Project management with Redux Toolkit + DevTools |
 | `chat-cart/` | Two machines + a local form; the FSM/normalize pattern |
+| `jotai/` | input-actions sharing a Jotai store with `atomWithStorage` for free persistence |
 
 Each is a Vite app:
 

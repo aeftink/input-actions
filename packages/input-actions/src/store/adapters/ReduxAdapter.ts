@@ -1,6 +1,7 @@
 // src/store/adapters/ReduxAdapter.ts
 import { Action } from '../../types';
 import { createStoreLogger } from '../../utils/logger';
+import { applyAction } from '../applyAction';
 import { Store } from '../types';
 
 // Dynamic import for Redux Toolkit (web-only)
@@ -98,153 +99,34 @@ export class ReduxAdapter<TState = any> implements Store<TState> {
   }
 
   private createReduxStore(initialState: TState): void {
-    this.logger.debug('Creating Redux store with functions:', { createSlice: !!createSlice, configureStore: !!configureStore });
-
     if (!createSlice || !configureStore) {
       throw new Error('Redux Toolkit functions not available');
     }
 
-    try {
-      this.logger.debug('Creating slice with initial state:', initialState);
+    const storedInitialState = this.initialState;
 
-      // Store reference to initial state for reset operations
-      const storedInitialState = this.initialState;
-      const logger = this.logger;
+    const slice = createSlice({
+      name: 'inputActions',
+      initialState: initialState as any,
+      reducers: {
+        // The reducer returns a new state (computed by `applyAction`) rather
+        // than mutating the immer draft. Immer accepts that pattern — when a
+        // reducer returns a non-undefined value, immer uses it as the next
+        // state directly.
+        executeAction: (_state: any, reduxAction: { payload: Action }) => {
+          return applyAction(_state, reduxAction.payload, storedInitialState);
+        },
+      },
+    });
 
-      const slice = createSlice({
-        name: 'inputActions',
-        initialState,
-        reducers: {
-          // @ts-ignore
-          executeAction: (state, reduxAction) => {
-            const action = reduxAction.payload;
-            logger.debug('Redux slice handling action:', action);
-
-            // Handle the action directly in the reducer
-            const [actionType] = action;
-
-            switch (actionType) {
-              case 'action/save': {
-                const [, path, value] = action;
-                setValueAtPath(state, path, value);
-                break;
-              }
-
-              case 'action/toggle': {
-                const [, path] = action;
-                const currentValue = getValueAtPath(state, path);
-                setValueAtPath(state, path, !currentValue);
-                break;
-              }
-
-              case 'action/increment': {
-                const [, path, amount = 1] = action;
-                const currentValue = getValueAtPath(state, path) || 0;
-                setValueAtPath(state, path, currentValue + amount);
-                break;
-              }
-
-              case 'action/decrement': {
-                const [, path, amount = 1] = action;
-                const currentValue = getValueAtPath(state, path) || 0;
-                setValueAtPath(state, path, currentValue - amount);
-                break;
-              }
-
-              case 'action/push': {
-                const [, path, item] = action;
-                const currentArray = getValueAtPath(state, path) || [];
-                setValueAtPath(state, path, [...currentArray, item]);
-                break;
-              }
-
-              case 'action/remove': {
-                const [, path, item] = action;
-                const currentArray = getValueAtPath(state, path) || [];
-                const filtered = currentArray.filter((x: any) => x !== item);
-                setValueAtPath(state, path, filtered);
-                break;
-              }
-
-              case 'action/merge': {
-                const [, path, obj] = action;
-                const currentValue = getValueAtPath(state, path) || {};
-                setValueAtPath(state, path, { ...currentValue, ...obj });
-                break;
-              }
-
-              case 'action/reset': {
-                const [, path] = action;
-                if (path) {
-                  setValueAtPath(state, path, getValueAtPath(storedInitialState, path));
-                } else {
-                  // For full state reset, replace all properties
-                  Object.keys(state).forEach(key => delete state[key]);
-                  Object.assign(state, storedInitialState);
-                }
-                break;
-              }
-
-              case 'action/batch': {
-                const [, actions] = action;
-                // @ts-ignore
-                actions.forEach((nestedAction) => {
-                  // Recursively handle nested actions by calling this reducer again
-                  slice.caseReducers.executeAction(state, { payload: nestedAction, type: 'executeAction' });
-                });
-                break;
-              }
-
-              default:
-                logger.warn(`Unknown action type: ${actionType}`);
-            }
-          }
-        }
-      });
-
-      // Local helper functions (not class methods)
-      // @ts-ignore
-      function setValueAtPath(state: any, path: string[], value: any): void {
-        let current = state;
-        for (let i = 0; i < path.length - 1; i++) {
-          const key = path[i];
-          if (current[key] === undefined || current[key] === null) {
-            current[key] = {};
-          }
-          current = current[key];
-        }
-        current[path[path.length - 1]] = value;
-      }
-
-      // @ts-ignore
-      function getValueAtPath(state: any, path: string[]): any {
-        try {
-          return path.reduce((current, key) => {
-            return current && current[key] !== undefined ? current[key] : undefined;
-          }, state);
-        } catch (error) {
-          logger.warn('Error getting value at path:', path, error);
-          return undefined;
-        }
-      }
-
-      this.logger.debug('Redux slice created:', slice);
-      this.logger.debug('Slice reducer:', slice.reducer);
-
-      if (!slice || !slice.reducer) {
-        throw new Error('createSlice did not return a valid slice with reducer');
-      }
-
-      this.reduxStore = configureStore({
-        reducer: slice.reducer,
-        devTools: process.env.NODE_ENV !== 'production'
-      });
-
-      this.logger.debug('Redux store created successfully');
-    } catch (error) {
-      this.logger.error('Error in createReduxStore:', error);
-      throw error;
+    if (!slice || !slice.reducer) {
+      throw new Error('createSlice did not return a valid slice with reducer');
     }
+
+    this.reduxStore = configureStore({
+      reducer: slice.reducer,
+      devTools: process.env.NODE_ENV !== 'production',
+    });
   }
 
   getState(): TState {

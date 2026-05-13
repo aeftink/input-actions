@@ -1,5 +1,6 @@
 import { Action } from '../../types';
 import { createStoreLogger } from '../../utils/logger';
+import { applyAction } from '../applyAction';
 import { Store } from '../types';
 
 // Dynamic import for Zustand (web-only)
@@ -128,128 +129,20 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
     }
   }
 
-  private handleZustandAction(set: any, get: any, action: Action): void {
-    const [actionType] = action;
-    this.logger.debug('Handling Zustand action:', action);
+  private handleZustandAction(set: any, _get: any, action: Action): void {
+    set((state: any) => {
+      // Strip the internal `_dispatch` sentinel, apply the action via the
+      // shared reducer, re-attach `_dispatch` so the Zustand store still has
+      // the right shape.
+      const { _dispatch, ...appState } = state;
+      const next = applyAction(appState, action, this.initialState);
+      if (next === appState) return state; // no-op (unknown action)
+      return { ...next, _dispatch };
+    });
 
-    switch (actionType) {
-      case 'action/save': {
-        const [, path, value] = action;
-        this.logger.debug(`Zustand: Saving value at path [${path.join(', ')}]:`, value);
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const newAppState = this.setValueAtPath(appState, path, value);
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/toggle': {
-        const [, path] = action;
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const currentValue = this.getValueAtPath(appState, path);
-          this.logger.debug(`Zustand: Toggling value at path [${path.join(', ')}] from: ${currentValue} to: ${!currentValue}`);
-          const newAppState = this.setValueAtPath(appState, path, !currentValue);
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/increment': {
-        const [, path, amount = 1] = action;
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const currentValue = this.getValueAtPath(appState, path) || 0;
-          this.logger.debug(`Zustand: Incrementing value at path [${path.join(', ')}] by ${amount}: ${currentValue} -> ${currentValue + amount}`);
-          const newAppState = this.setValueAtPath(appState, path, currentValue + amount);
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/decrement': {
-        const [, path, amount = 1] = action;
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const currentValue = this.getValueAtPath(appState, path) || 0;
-          this.logger.debug(`Zustand: Decrementing value at path [${path.join(', ')}] by ${amount}: ${currentValue} -> ${currentValue - amount}`);
-          const newAppState = this.setValueAtPath(appState, path, currentValue - amount);
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/push': {
-        const [, path, item] = action;
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const currentArray = this.getValueAtPath(appState, path) || [];
-          this.logger.debug(`Zustand: Pushing item to array at path [${path.join(', ')}]:`, item);
-          const newAppState = this.setValueAtPath(appState, path, [...currentArray, item]);
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/remove': {
-        const [, path, item] = action;
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const currentArray = this.getValueAtPath(appState, path) || [];
-          const filtered = currentArray.filter((x: any) => x !== item);
-          this.logger.debug(`Zustand: Removing item from array at path [${path.join(', ')}]:`, item);
-          const newAppState = this.setValueAtPath(appState, path, filtered);
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/merge': {
-        const [, path, obj] = action;
-        set((state: any) => {
-          const { _dispatch, ...appState } = state;
-          const currentValue = this.getValueAtPath(appState, path) || {};
-          this.logger.debug(`Zustand: Merging object at path [${path.join(', ')}]:`, obj);
-          const newAppState = this.setValueAtPath(appState, path, { ...currentValue, ...obj });
-          return { ...newAppState, _dispatch };
-        });
-        break;
-      }
-
-      case 'action/reset': {
-        const [, path] = action;
-        if (path) {
-          set((state: any) => {
-            const { _dispatch, ...appState } = state;
-            this.logger.debug(`Zustand: Resetting path [${path.join(', ')}] to initial value`);
-            const newAppState = this.setValueAtPath(appState, path, this.getValueAtPath(this.getInitialState(), path));
-            return { ...newAppState, _dispatch };
-          });
-        } else {
-          this.logger.debug('Zustand: Resetting entire state to initial value');
-          const initialState = this.getInitialState();
-          set({ ...initialState, _dispatch: get()._dispatch });
-        }
-        break;
-      }
-
-      case 'action/batch': {
-        const [, actions] = action;
-        this.logger.debug(`Zustand: Executing batch of ${actions.length} actions`);
-        actions.forEach((nestedAction: Action) => {
-          this.handleZustandAction(set, get, nestedAction);
-        });
-        break;
-      }
-
-      default:
-        this.logger.warn(`Zustand: Unknown action type: ${actionType}`);
-    }
-
-    // Notify custom listeners
+    // Notify custom listeners — Zustand's own subscribe also fires.
     const currentState = this.getState();
-    this.listeners.forEach(listener => {
+    this.listeners.forEach((listener) => {
       try {
         listener(currentState);
       } catch (error) {
@@ -299,41 +192,6 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
     this.zustandStore.getState()._dispatch(action);
   }
 
-  private getInitialState(): TState {
-    return this.initialState;
-  }
-
-  private setValueAtPath(state: any, path: string[], value: any): any {
-    // For Zustand, we need to create a new object structure, not mutate the existing one
-    if (path.length === 0) {
-      return value;
-    }
-
-    if (path.length === 1) {
-      return {
-        ...state,
-        [path[0]]: value
-      };
-    }
-
-    // For nested paths, recursively create new objects
-    const [head, ...tail] = path;
-    return {
-      ...state,
-      [head]: this.setValueAtPath(state[head] || {}, tail, value)
-    };
-  }
-
-  private getValueAtPath(state: any, path: string[]): any {
-    try {
-      return path.reduce((current, key) => {
-        return current && current[key] !== undefined ? current[key] : undefined;
-      }, state);
-    } catch (error) {
-      this.logger.warn('Zustand: Error getting value at path:', path, error);
-      return undefined;
-    }
-  }
 }
 
 /**

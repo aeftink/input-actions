@@ -16,6 +16,7 @@ The library itself lives in [`packages/input-actions/`](packages/input-actions/)
 │   ├── basic-form/           ← useLocalActions + async validation
 │   ├── chat-cart/            ← two state machines + a local form
 │   ├── global-state/         ← multi-tab dashboard, all three adapters
+│   ├── jotai/                ← input-actions + Jotai atomWithStorage on one store
 │   └── redux/                ← Redux Toolkit + DevTools dashboard
 ├── docs/                     ← documentation site (framework TBD)
 ├── decisions/                ← ADRs (see decisions/README.md)

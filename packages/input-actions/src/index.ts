@@ -20,6 +20,11 @@ export {
     createZustandStore,
     createZustandStoreSync, ensureZustandLoaded, isZustandAvailable, ZustandAdapter
 } from './store/adapters/ZustandAdapter';
+export {
+    createJotaiStore,
+    createJotaiStoreSync, ensureJotaiLoaded, isJotaiAvailable, JotaiAdapter
+} from './store/adapters/JotaiAdapter';
+export { applyAction } from './store/applyAction';
 
 // Core Utilities
 export { extractEventData } from './core/eventExtraction';
