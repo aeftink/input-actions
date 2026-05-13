@@ -24,6 +24,10 @@ export {
     createJotaiStore,
     createJotaiStoreSync, ensureJotaiLoaded, isJotaiAvailable, JotaiAdapter
 } from './store/adapters/JotaiAdapter';
+export {
+    createThingStore,
+    createThingStoreSync, ensureThingAtomLoaded, isThingAtomAvailable, ThingAdapter
+} from './store/adapters/ThingAdapter';
 export { applyAction } from './store/applyAction';
 
 // Core Utilities

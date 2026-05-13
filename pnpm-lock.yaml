@@ -220,6 +220,37 @@ importers:
         specifier: ^5.0.0
         version: 5.4.21(@types/node@25.7.0)
 
+  examples/thing:
+    dependencies:
+      '@thi.ng/atom':
+        specifier: ^5.0.0
+        version: 5.3.63
+      input-actions:
+        specifier: workspace:*
+        version: link:../../packages/input-actions
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.15
+        version: 18.3.28
+      '@types/react-dom':
+        specifier: ^18.2.7
+        version: 18.3.7(@types/react@18.3.28)
+      '@vitejs/plugin-react':
+        specifier: ^4.0.3
+        version: 4.7.0(vite@5.4.21(@types/node@25.7.0))
+      typescript:
+        specifier: ^5.0.2
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.0
+        version: 5.4.21(@types/node@25.7.0)
+
   packages/input-actions:
     dependencies:
       use-sync-external-store:
@@ -232,6 +263,9 @@ importers:
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.28))(@types/react@18.3.28)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@thi.ng/atom':
+        specifier: ^5.3.63
+        version: 5.3.63
       '@types/node':
         specifier: ^25.6.2
         version: 25.7.0
@@ -1945,6 +1979,30 @@ packages:
         optional: true
       '@types/react-dom':
         optional: true
+
+  '@thi.ng/api@8.12.22':
+    resolution: {integrity: sha512-aXlzuPhtVDaMuqhCNWhZtDWJeL8xLKvysmAfI4437gqpNosOwIBXZO+9Lt8cjfAfjwRCfzix8fX0he2A9hIUbg==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/atom@5.3.63':
+    resolution: {integrity: sha512-QJ2pKdBHHUKMpdqAUR69sY4AnowrPAlh3z+E9+6+a3hyNekXt4Pg06n1iqPFBNudR0Q3Z8djvYsTwFGc1cI7IA==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/checks@3.9.2':
+    resolution: {integrity: sha512-ATpkaLUlwGNM4e5iez8D3fHD+a62CpznETKjsgPVS/ODSbV+pW3hbrIWv6paTwGJH+RRvtctGpc0HZXtSiprqg==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/equiv@2.1.111':
+    resolution: {integrity: sha512-vSmA4RfCDXIKBSTtZ86XnSA8aME1sO371Aj3NYCjjb6kKZtBk5LGo0auzV/MVhJQlDs+ewIfKjbl/2LHin5DDA==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/errors@2.6.11':
+    resolution: {integrity: sha512-l5eXCzZuHKyz2Lcf/i0JfgQeZ1kL6rTQ2oHfivNG5GxBqRrLfDT1ZJyj3DZx37gm6tGUDIOTSg4kF3ZXhqjxyA==}
+    engines: {node: '>=18'}
+
+  '@thi.ng/paths@5.2.41':
+    resolution: {integrity: sha512-w1LtWgoXsMT7JKJnAMsubCXGvMb5ntQlqjt6UJEqFT/iihMa12FTvkYN0Ht7XowkhOMrHrneyABlKVm7Pm7F8Q==}
+    engines: {node: '>=18'}
 
   '@turbo/darwin-64@2.9.12':
     resolution: {integrity: sha512-eu3eFRmE9NjgZ0wPdRJ44l+LGSeIky+tz5ZQd8zQkw/Yqi+BM7wq+8nbabeoiVUcICi/IZweMOKl/MCmkrd1+g==}
@@ -4641,6 +4699,27 @@ snapshots:
     optionalDependencies:
       '@types/react': 18.3.28
       '@types/react-dom': 18.3.7(@types/react@18.3.28)
+
+  '@thi.ng/api@8.12.22': {}
+
+  '@thi.ng/atom@5.3.63':
+    dependencies:
+      '@thi.ng/api': 8.12.22
+      '@thi.ng/equiv': 2.1.111
+      '@thi.ng/errors': 2.6.11
+      '@thi.ng/paths': 5.2.41
+
+  '@thi.ng/checks@3.9.2': {}
+
+  '@thi.ng/equiv@2.1.111': {}
+
+  '@thi.ng/errors@2.6.11': {}
+
+  '@thi.ng/paths@5.2.41':
+    dependencies:
+      '@thi.ng/api': 8.12.22
+      '@thi.ng/checks': 3.9.2
+      '@thi.ng/errors': 2.6.11
 
   '@turbo/darwin-64@2.9.12':
     optional: true

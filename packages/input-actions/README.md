@@ -38,6 +38,7 @@ Optional adapters:
 npm install @reduxjs/toolkit   # for createReduxStore
 npm install zustand            # for createZustandStore
 npm install jotai              # for createJotaiStore
+npm install @thi.ng/atom       # for createThingStore (built-in undo/redo)
 ```
 
 ## Local state — `useLocalActions`
@@ -308,12 +309,14 @@ import {
   createReduxStore,
   createZustandStore,
   createJotaiStore,
+  createThingStore,
 } from 'input-actions';
 
 const simple = createSimpleStore({ count: 0, _async: {} });
-const redux = await createReduxStore({ count: 0, _async: {} });   // async
+const redux = await createReduxStore({ count: 0, _async: {} });    // async
 const zustand = await createZustandStore({ count: 0, _async: {} }); // async
-const jotai = await createJotaiStore({ count: 0, _async: {} });   // async
+const jotai = await createJotaiStore({ count: 0, _async: {} });    // async
+const thing = await createThingStore({ count: 0, _async: {} }, { history: true }); // async, with undo/redo
 ```
 
 | Adapter | Dependencies | Use when |
@@ -322,8 +325,9 @@ const jotai = await createJotaiStore({ count: 0, _async: {} });   // async
 | Redux | `@reduxjs/toolkit` | Redux DevTools time-travel, ecosystem integration |
 | Zustand | `zustand` | Lightweight runtime |
 | Jotai | `jotai` | Sharing a Jotai store with other app code, Jotai-ecosystem add-ons |
+| thi.ng | `@thi.ng/atom` | Built-in undo/redo via `History`; functional Atom/Cursor/View ecosystem |
 
-`StoreProvider` accepts any of them — adapters share the action surface (`applyAction`), so application code doesn't change. The Jotai adapter wraps state in a single root atom; it does not decompose paths into per-field atoms (the action protocol is path-based, not atom-based).
+`StoreProvider` accepts any of them — adapters share the action surface (`applyAction`), so application code doesn't change. The Jotai adapter wraps state in a single root atom; it does not decompose paths into per-field atoms (the action protocol is path-based, not atom-based). The thi.ng adapter exposes `undo()` / `redo()` / `canUndo()` / `canRedo()` / `clearHistory()` as extension methods when constructed with `{ history: true }`.
 
 ## Event placeholders
 
@@ -389,6 +393,7 @@ Four runnable examples in `examples/`:
 | `redux/` | Project management with Redux Toolkit + DevTools |
 | `chat-cart/` | Two machines + a local form; the FSM/normalize pattern |
 | `jotai/` | input-actions sharing a Jotai store with `atomWithStorage` for free persistence |
+| `thing/` | thi.ng adapter with built-in undo/redo via `History` |
 
 Each is a Vite app:
 

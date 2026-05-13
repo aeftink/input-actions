@@ -1,6 +1,6 @@
 # Adapters
 
-The `Store<T>` interface is `{ getState, dispatch, subscribe }`. Each adapter implements those three methods over an underlying state library. This directory currently holds three: `SimpleAdapter`, `ReduxAdapter`, `ZustandAdapter`. Adding a new one means implementing the three methods and routing the sync action set; it does not touch `executeActions`, `asyncExecutor`, `useLocalActions`, or any hook.
+The `Store<T>` interface is `{ getState, dispatch, subscribe }`. Each adapter implements those three methods over an underlying state library. This directory currently holds five: `SimpleAdapter`, `ReduxAdapter`, `ZustandAdapter`, `JotaiAdapter`, `ThingAdapter`. Adding a new one means implementing the three methods and routing the sync action set through the shared `applyAction`; it does not touch `executeActions`, `asyncExecutor`, `useLocalActions`, or any hook.
 
 This document explains why the adapter pattern exists and what we get from it.
 

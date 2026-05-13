@@ -21,3 +21,4 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0014](0014-pnpm-turbo-monorepo.md) | pnpm + turbo monorepo with lib in packages/ | accepted | 2026-05-13 | tooling, monorepo, structure |
 | [0015](0015-shared-applyAction-pure-reducer.md) | Shared applyAction pure reducer across adapters | accepted | 2026-05-13 | adapters, structure |
 | [0016](0016-jotai-adapter.md) | Jotai adapter wraps state in a single root atom | accepted | 2026-05-13 | adapters, jotai |
+| [0017](0017-thing-adapter-built-in-undo-redo.md) | thi.ng/atom adapter with built-in undo/redo via History | accepted | 2026-05-14 | adapters, thi.ng, undo-redo |
