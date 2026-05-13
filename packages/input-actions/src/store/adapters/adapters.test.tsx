@@ -5,6 +5,7 @@ import { StoreProvider, useDispatch, useStore } from '../StoreProvider';
 import { createJotaiStore, ensureJotaiLoaded } from './JotaiAdapter';
 import { createReduxStore, ensureReduxToolkitLoaded } from './ReduxAdapter';
 import { createSimpleStore } from './SimpleAdapter';
+import { createThingStore, ensureThingAtomLoaded } from './ThingAdapter';
 import { createZustandStore, ensureZustandLoaded } from './ZustandAdapter';
 
 // Parametrized: run the same `useStore` / `useSyncExternalStore` integration
@@ -40,6 +41,13 @@ const adapters = [
     create: async () => {
       await ensureJotaiLoaded();
       return createJotaiStore({ count: 0, user: { name: 'Alex' } });
+    },
+  },
+  {
+    name: 'ThingAdapter',
+    create: async () => {
+      await ensureThingAtomLoaded();
+      return createThingStore({ count: 0, user: { name: 'Alex' } });
     },
   },
 ] as const;
@@ -115,3 +123,93 @@ for (const { name, create } of adapters) {
     });
   });
 }
+
+/* ---------- ThingAdapter: History extension (undo/redo) ---------- */
+
+describe('ThingAdapter — history extension', () => {
+  test('undo / redo: walk back through dispatched actions and forward again', async () => {
+    await ensureThingAtomLoaded();
+    const store = await createThingStore<{ count: number }>(
+      { count: 0 },
+      { history: true },
+    );
+
+    expect(store.canUndo()).toBe(false);
+    expect(store.canRedo()).toBe(false);
+
+    store.dispatch(['action/save', ['count'], 1]);
+    store.dispatch(['action/save', ['count'], 2]);
+    store.dispatch(['action/save', ['count'], 3]);
+
+    expect(store.getState().count).toBe(3);
+    expect(store.canUndo()).toBe(true);
+
+    store.undo();
+    expect(store.getState().count).toBe(2);
+    store.undo();
+    expect(store.getState().count).toBe(1);
+
+    expect(store.canRedo()).toBe(true);
+
+    store.redo();
+    expect(store.getState().count).toBe(2);
+    store.redo();
+    expect(store.getState().count).toBe(3);
+
+    expect(store.canRedo()).toBe(false);
+  });
+
+  test('undo / redo notify subscribers via the underlying atom watch', async () => {
+    await ensureThingAtomLoaded();
+    const store = await createThingStore<{ count: number }>(
+      { count: 0 },
+      { history: true },
+    );
+
+    const seen: number[] = [];
+    const unsubscribe = store.subscribe((s) => seen.push(s.count));
+
+    store.dispatch(['action/save', ['count'], 1]);
+    store.dispatch(['action/save', ['count'], 2]);
+    store.undo();
+    store.redo();
+
+    // Each transition fires a subscription. Exact count is timing-dependent
+    // (some adapters batch); assert the sequence we care about appears.
+    expect(seen).toContain(1);
+    expect(seen).toContain(2);
+    // Undo back to 1, redo forward to 2 — both observed.
+    const ones = seen.filter((v) => v === 1).length;
+    const twos = seen.filter((v) => v === 2).length;
+    expect(ones).toBeGreaterThanOrEqual(2);
+    expect(twos).toBeGreaterThanOrEqual(2);
+
+    unsubscribe();
+  });
+
+  test('without history option: undo/redo are no-ops, canUndo/canRedo are false', async () => {
+    await ensureThingAtomLoaded();
+    const store = await createThingStore<{ count: number }>({ count: 0 });
+
+    store.dispatch(['action/save', ['count'], 1]);
+    expect(store.canUndo()).toBe(false);
+    expect(store.undo()).toBeUndefined();
+    expect(store.getState().count).toBe(1);
+  });
+
+  test('clearHistory: drops the undo stack', async () => {
+    await ensureThingAtomLoaded();
+    const store = await createThingStore<{ count: number }>(
+      { count: 0 },
+      { history: true },
+    );
+
+    store.dispatch(['action/save', ['count'], 1]);
+    store.dispatch(['action/save', ['count'], 2]);
+    expect(store.canUndo()).toBe(true);
+
+    store.clearHistory();
+    expect(store.canUndo()).toBe(false);
+    expect(store.getState().count).toBe(2); // current state preserved
+  });
+});

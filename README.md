@@ -17,7 +17,8 @@ The library itself lives in [`packages/input-actions/`](packages/input-actions/)
 │   ├── chat-cart/            ← two state machines + a local form
 │   ├── global-state/         ← multi-tab dashboard, all three adapters
 │   ├── jotai/                ← input-actions + Jotai atomWithStorage on one store
-│   └── redux/                ← Redux Toolkit + DevTools dashboard
+│   ├── redux/                ← Redux Toolkit + DevTools dashboard
+│   └── thing/                ← @thi.ng/atom adapter with built-in undo/redo
 ├── docs/                     ← documentation site (framework TBD)
 ├── decisions/                ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                 ← operational hand-off for AI sessions

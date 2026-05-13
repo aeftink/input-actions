@@ -21,13 +21,13 @@ This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`;
 │           │   ├── StoreProvider.tsx    Provider + useStore/useDispatch/useExecuteActions/useAsyncOperations/useAsyncOperation/useStateMachine
 │           │   ├── types.ts             Store interface
 │           │   ├── applyAction.ts       Pure sync-action reducer shared by every adapter
-│           │   └── adapters/{Simple,Redux,Zustand,Jotai}Adapter.ts
+│           │   └── adapters/{Simple,Redux,Zustand,Jotai,Thing}Adapter.ts
 │           ├── actions/helpers.ts       Tuple-building helpers.
 │           ├── form/validation.ts       Sync field validators.
 │           ├── utils/{logger,path.utils}.ts
 │           ├── types.ts                 Action tuple union, AsyncOptions, FSM types.
 │           └── index.ts                 Public API.
-├── examples/{basic-form, global-state, redux, chat-cart, jotai}/   ← workspace packages
+├── examples/{basic-form, global-state, redux, chat-cart, jotai, thing}/   ← workspace packages
 ├── docs/                        ← placeholder workspace (framework TBD)
 ├── decisions/                   ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                    ← this file

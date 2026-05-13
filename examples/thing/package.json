@@ -1,0 +1,25 @@
+{
+  "name": "input-actions-thing-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "thi.ng/atom example — input-actions with built-in undo/redo via @thi.ng/atom's History wrapper.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@thi.ng/atom": "^5.0.0",
+    "input-actions": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@vitejs/plugin-react": "^4.0.3",
+    "typescript": "^5.0.2",
+    "vite": "^5.4.0"
+  }
+}
