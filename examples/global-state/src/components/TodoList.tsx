@@ -8,10 +8,10 @@ interface Todo {
 }
 
 function TodoList() {
-  const state = useStore();
+  // Subscribe only to the todos slice — user/cart updates won't re-render
+  // this view.
+  const todos = useStore<any, any>((s) => s.todos);
   const dispatch = useDispatch();
-
-  const { todos } = state;
 
   // Filter todos based on current filter
   const filteredTodos = todos.items.filter(todo => {

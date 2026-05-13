@@ -54,6 +54,162 @@ const useStoreApi = () => ({
   ops: useAsyncOperations(),
 });
 
+describe('useStore — selector subscriptions', () => {
+  test('selector re-renders only when the selected slice changes', () => {
+    const store = createSimpleStore({ a: 0, b: 0 });
+    const wrapper = makeWrapper(store);
+
+    let renderCount = 0;
+    const { result } = renderHook(
+      () => {
+        renderCount++;
+        return useStore<{ a: number; b: number }, number>((s) => s.a);
+      },
+      { wrapper },
+    );
+
+    expect(renderCount).toBe(1);
+    expect(result.current).toBe(0);
+
+    // Dispatch to unrelated slice — selector returns same value, no re-render.
+    act(() => {
+      store.dispatch(['action/save', ['b'], 99]);
+    });
+    expect(renderCount).toBe(1);
+    expect(result.current).toBe(0);
+
+    // Dispatch to selected slice — re-render.
+    act(() => {
+      store.dispatch(['action/save', ['a'], 42]);
+    });
+    expect(renderCount).toBe(2);
+    expect(result.current).toBe(42);
+  });
+
+  test('custom isEqual: shallow-equal skips re-renders on same-shape replacement', () => {
+    const store = createSimpleStore({ list: [1, 2, 3] });
+    const wrapper = makeWrapper(store);
+
+    const shallowEqual = (a: number[], b: number[]) =>
+      a.length === b.length && a.every((v, i) => v === b[i]);
+
+    let renderCount = 0;
+    const { result } = renderHook(
+      () => {
+        renderCount++;
+        return useStore<{ list: number[] }, number[]>(
+          (s) => s.list,
+          shallowEqual,
+        );
+      },
+      { wrapper },
+    );
+
+    expect(renderCount).toBe(1);
+
+    // Replace the array with a new one containing the same values.
+    act(() => {
+      store.dispatch(['action/save', ['list'], [1, 2, 3]]);
+    });
+    // shallowEqual treats them as equal — no re-render.
+    expect(renderCount).toBe(1);
+    expect(result.current).toEqual([1, 2, 3]);
+
+    // Different contents — should re-render.
+    act(() => {
+      store.dispatch(['action/save', ['list'], [1, 2, 4]]);
+    });
+    expect(renderCount).toBe(2);
+    expect(result.current).toEqual([1, 2, 4]);
+  });
+
+  test('no selector: behaves like before (re-renders on every change)', () => {
+    const store = createSimpleStore({ a: 0, b: 0 });
+    const wrapper = makeWrapper(store);
+
+    let renderCount = 0;
+    const { result } = renderHook(
+      () => {
+        renderCount++;
+        return useStore<{ a: number; b: number }>();
+      },
+      { wrapper },
+    );
+
+    expect(renderCount).toBe(1);
+
+    act(() => {
+      store.dispatch(['action/save', ['b'], 1]);
+    });
+    expect(renderCount).toBe(2);
+    expect(result.current.b).toBe(1);
+  });
+});
+
+describe('useAsyncOperation / useStateMachine — narrowed subscriptions', () => {
+  test('useAsyncOperation does not re-render on unrelated _async changes', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {} });
+    const wrapper = makeWrapper(store, { fetch: h.fn });
+
+    const { result: dispatchHook } = renderHook(useStoreApi, { wrapper });
+
+    let renderCount = 0;
+    renderHook(
+      () => {
+        renderCount++;
+        return useAsyncOperation('op-a', { clearOnUnmount: false });
+      },
+      { wrapper },
+    );
+    expect(renderCount).toBe(1);
+
+    // Run a totally different op — op-a's hook should not re-render.
+    await act(async () => {
+      dispatchHook.current.dispatch(['action/async', 'op-b', 'fetch']);
+      h.resolvers[0]('done');
+    });
+    expect(renderCount).toBe(1);
+
+    // Now run op-a — this one DOES change op-a's slot. Dispatch and resolve
+    // in separate act() blocks so React commits between them and we see the
+    // distinct loading-then-success renders.
+    act(() => {
+      dispatchHook.current.dispatch(['action/async', 'op-a', 'fetch']);
+    });
+    expect(renderCount).toBe(2); // loading
+
+    await act(async () => {
+      h.resolvers[1]('a-done');
+    });
+    expect(renderCount).toBe(3); // success
+  });
+
+  test('useAsyncOperation does not re-render on unrelated user-state changes', async () => {
+    const h = deferredHandler();
+    const store = createSimpleStore({ _async: {}, user: { name: '' } });
+    const wrapper = makeWrapper(store, { fetch: h.fn });
+
+    const { result: dispatchHook } = renderHook(useStoreApi, { wrapper });
+
+    let renderCount = 0;
+    renderHook(
+      () => {
+        renderCount++;
+        return useAsyncOperation('op', { clearOnUnmount: false });
+      },
+      { wrapper },
+    );
+    expect(renderCount).toBe(1);
+
+    // Dispatch to user state — unrelated to _async, no re-render expected.
+    act(() => {
+      dispatchHook.current.dispatch(['action/save', ['user', 'name'], 'Alex']);
+    });
+    expect(renderCount).toBe(1);
+  });
+});
+
 describe('StoreProvider — async strategies', () => {
   test('prevent: blocks duplicate while loading; allows after completion', async () => {
     const h = deferredHandler();

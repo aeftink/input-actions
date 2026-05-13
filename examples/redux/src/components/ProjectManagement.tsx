@@ -4,7 +4,8 @@ import { Action, useExecuteActions, useStore } from 'input-actions';
 import type { AppStore, Project } from '../store';
 
 function ProjectManagement() {
-  const state = useStore<AppStore>();
+  // Reads only the projects slice — user/ui changes don't re-render.
+  const projects = useStore<AppStore, AppStore['projects']>((s) => s.projects);
   const exec = useExecuteActions();
   const actions = (list: Action[]) => () => exec(list);
 
@@ -39,7 +40,7 @@ function ProjectManagement() {
   const updateProjectStatus = (projectId: string, newStatus: Project['status']) => {
     actions([
       ['action/save', ['projects', 'items'],
-        state.projects.items.map((project: Project) =>
+        projects.items.map((project: Project) =>
           project.id === projectId
             ? { ...project, status: newStatus, updatedAt: new Date().toISOString() }
             : project
@@ -49,11 +50,11 @@ function ProjectManagement() {
   };
 
   const deleteProject = (projectId: string) => {
-    const project = state.projects.items.find((p: Project) => p.id === projectId);
+    const project = projects.items.find((p: Project) => p.id === projectId);
     actions([
       ['action/batch', [
         ['action/save', ['projects', 'items'],
-          state.projects.items.filter((p: Project) => p.id !== projectId)
+          projects.items.filter((p: Project) => p.id !== projectId)
         ],
         ['action/push', ['ui', 'notifications'], {
           id: Date.now().toString(),
@@ -69,7 +70,7 @@ function ProjectManagement() {
   const updateProgress = (projectId: string, progress: number) => {
     actions([
       ['action/save', ['projects', 'items'],
-        state.projects.items.map((project: Project) =>
+        projects.items.map((project: Project) =>
           project.id === projectId
             ? { ...project, progress, updatedAt: new Date().toISOString() }
             : project
@@ -79,13 +80,13 @@ function ProjectManagement() {
   };
 
   // Filter and sort projects
-  const filteredProjects = state.projects.items
+  const filteredProjects = projects.items
     .filter((project: Project) => {
-      if (state.projects.filter !== 'all' && project.status !== state.projects.filter) {
+      if (projects.filter !== 'all' && project.status !== projects.filter) {
         return false;
       }
-      if (state.projects.searchQuery) {
-        const query = state.projects.searchQuery.toLowerCase();
+      if (projects.searchQuery) {
+        const query = projects.searchQuery.toLowerCase();
         return (
           project.name.toLowerCase().includes(query) ||
           project.description.toLowerCase().includes(query) ||
@@ -95,7 +96,7 @@ function ProjectManagement() {
       return true;
     })
     .sort((a: Project, b: Project) => {
-      switch (state.projects.sortBy) {
+      switch (projects.sortBy) {
         case 'name':
           return a.name.localeCompare(b.name);
         case 'createdAt':
@@ -111,11 +112,11 @@ function ProjectManagement() {
     });
 
   const statusOptions = [
-    { value: 'all', label: 'All Projects', count: state.projects.items.length, color: 'gray' },
-    { value: 'planning', label: 'Planning', count: state.projects.items.filter((p: Project) => p.status === 'planning').length, color: 'yellow' },
-    { value: 'active', label: 'Active', count: state.projects.items.filter((p: Project) => p.status === 'active').length, color: 'green' },
-    { value: 'completed', label: 'Completed', count: state.projects.items.filter((p: Project) => p.status === 'completed').length, color: 'blue' },
-    { value: 'archived', label: 'Archived', count: state.projects.items.filter((p: Project) => p.status === 'archived').length, color: 'gray' }
+    { value: 'all', label: 'All Projects', count: projects.items.length, color: 'gray' },
+    { value: 'planning', label: 'Planning', count: projects.items.filter((p: Project) => p.status === 'planning').length, color: 'yellow' },
+    { value: 'active', label: 'Active', count: projects.items.filter((p: Project) => p.status === 'active').length, color: 'green' },
+    { value: 'completed', label: 'Completed', count: projects.items.filter((p: Project) => p.status === 'completed').length, color: 'blue' },
+    { value: 'archived', label: 'Archived', count: projects.items.filter((p: Project) => p.status === 'archived').length, color: 'gray' }
   ] as const;
 
   return (
@@ -131,7 +132,7 @@ function ProjectManagement() {
           <Box>
             <Text as="label" size="2" weight="medium" mb="2" >📋 Filter by Status</Text>
             <Select.Root
-              value={state.projects.filter}
+              value={projects.filter}
               onValueChange={(value) => actions([
                 ['action/save', ['projects', 'filter'], value]
               ])()}
@@ -150,7 +151,7 @@ function ProjectManagement() {
           <Box>
             <Text as="label" size="2" weight="medium" mb="2">🔄 Sort by</Text>
             <Select.Root
-              value={state.projects.sortBy}
+              value={projects.sortBy}
               onValueChange={(value) => actions([
                 ['action/save', ['projects', 'sortBy'], value]
               ])()}
@@ -191,7 +192,7 @@ function ProjectManagement() {
         <Card size="4" style={{ textAlign: 'center' }}>
           <Heading size="6" mb="2">📭 No Projects Found</Heading>
           <Text size="3" color="gray" mb="4">
-            {state.projects.items.length === 0
+            {projects.items.length === 0
               ? 'Create your first project to get started!'
               : 'Try adjusting your filters or search query.'
             }
@@ -215,14 +216,14 @@ function ProjectManagement() {
       )}
 
       {/* Bulk Actions */}
-      {state.projects.items.length > 0 && (
+      {projects.items.length > 0 && (
         <Card size="3">
           <Heading size="4" mb="4">🔧 Bulk Actions</Heading>
           <Flex gap="3" wrap="wrap">
             <Button
               onClick={actions([
                 ['action/save', ['projects', 'items'],
-                  state.projects.items.map((project: Project) => ({
+                  projects.items.map((project: Project) => ({
                     ...project,
                     status: 'active' as const,
                     updatedAt: new Date().toISOString()
@@ -238,7 +239,7 @@ function ProjectManagement() {
             <Button
               onClick={actions([
                 ['action/save', ['projects', 'items'],
-                  state.projects.items.map((project: Project) => ({
+                  projects.items.map((project: Project) => ({
                     ...project,
                     status: 'completed' as const,
                     progress: 100,

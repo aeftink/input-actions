@@ -2,6 +2,8 @@ import { useStore } from 'input-actions';
 import React, { useState } from 'react';
 
 function StateInspector() {
+  // Intentionally subscribes to the full state — this component's job is to
+  // display every change. Other components in this app narrow to their slice.
   const state = useStore();
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedPath, setSelectedPath] = useState<string[]>([]);

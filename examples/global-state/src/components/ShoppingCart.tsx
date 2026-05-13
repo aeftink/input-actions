@@ -16,10 +16,9 @@ const SAMPLE_PRODUCTS = [
 ];
 
 function ShoppingCart() {
-  const state = useStore();
+  // Subscribe only to the cart slice.
+  const cart = useStore<any, any>((s) => s.cart);
   const dispatch = useDispatch();
-
-  const { cart } = state;
 
   // Calculate totals
   const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
