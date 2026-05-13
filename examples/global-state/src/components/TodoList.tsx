@@ -14,7 +14,7 @@ function TodoList() {
   const dispatch = useDispatch();
 
   // Filter todos based on current filter
-  const filteredTodos = todos.items.filter(todo => {
+  const filteredTodos = todos.items.filter((todo: Todo) => {
     switch (todos.filter) {
       case 'active':
         return !todo.completed;
@@ -45,7 +45,7 @@ function TodoList() {
 
   const toggleTodo = (todoId: string) => {
     executeActions([
-      ['action/save', ['todos', 'items'], todos.items.map(todo =>
+      ['action/save', ['todos', 'items'], todos.items.map((todo: Todo) =>
         todo.id === todoId ? { ...todo, completed: !todo.completed } : todo
       )]
     ], dispatch);
@@ -53,18 +53,18 @@ function TodoList() {
 
   const deleteTodo = (todoId: string) => {
     executeActions([
-      ['action/save', ['todos', 'items'], todos.items.filter(todo => todo.id !== todoId)]
+      ['action/save', ['todos', 'items'], todos.items.filter((todo: Todo) => todo.id !== todoId)]
     ], dispatch);
   };
 
   const clearCompleted = () => {
     executeActions([
-      ['action/save', ['todos', 'items'], todos.items.filter(todo => !todo.completed)]
+      ['action/save', ['todos', 'items'], todos.items.filter((todo: Todo) => !todo.completed)]
     ], dispatch);
   };
 
-  const completedCount = todos.items.filter(todo => todo.completed).length;
-  const activeCount = todos.items.filter(todo => !todo.completed).length;
+  const completedCount = todos.items.filter((todo: Todo) => todo.completed).length;
+  const activeCount = todos.items.filter((todo: Todo) => !todo.completed).length;
 
   return (
     <div className="todo-container">
@@ -149,7 +149,7 @@ function TodoList() {
             </p>
           </div>
         ) : (
-          filteredTodos.map(todo => (
+          filteredTodos.map((todo: Todo) => (
             <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
               <label className="todo-checkbox">
                 <input
@@ -192,7 +192,7 @@ function TodoList() {
       <div className="bulk-actions">
         <button
           onClick={() => executeActions([
-            ['action/save', ['todos', 'items'], todos.items.map(todo => ({
+            ['action/save', ['todos', 'items'], todos.items.map((todo: Todo) => ({
               ...todo,
               completed: true
             }))]
@@ -205,7 +205,7 @@ function TodoList() {
 
         <button
           onClick={() => executeActions([
-            ['action/save', ['todos', 'items'], todos.items.map(todo => ({
+            ['action/save', ['todos', 'items'], todos.items.map((todo: Todo) => ({
               ...todo,
               completed: false
             }))]

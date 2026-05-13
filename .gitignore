@@ -56,3 +56,6 @@ logs
 *.tsbuildinfo
 
 overview.md
+
+# Turbo
+.turbo

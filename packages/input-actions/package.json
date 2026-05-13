@@ -1,0 +1,77 @@
+{
+  "name": "input-actions",
+  "version": "1.0.0",
+  "description": "Stateless, data-driven form management with declarative actions for React",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "clean": "rimraf dist",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "oxlint src",
+    "format": "prettier --write src/**/*.{ts,tsx}"
+  },
+  "keywords": [
+    "react",
+    "forms",
+    "state-management",
+    "declarative",
+    "actions",
+    "typescript",
+    "hooks",
+    "stateless"
+  ],
+  "author": "aeftink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeftink/input-actions.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aeftink/input-actions/issues"
+  },
+  "homepage": "https://github.com/aeftink/input-actions#readme",
+  "peerDependencies": {
+    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
+    "react": ">=16.8.0",
+    "zustand": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@reduxjs/toolkit": {
+      "optional": true
+    },
+    "zustand": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^25.6.2",
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.3.7",
+    "@types/use-sync-external-store": "^1.5.0",
+    "jsdom": "^29.1.1",
+    "oxlint": "^1.63.0",
+    "prettier": "^3.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "rimraf": "^5.0.1",
+    "typescript": "^5.1.6",
+    "vite": "^6.4.2",
+    "vitest": "^4.1.5",
+    "zustand": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "use-sync-external-store": "^1.6.0"
+  }
+}

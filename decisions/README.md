@@ -18,3 +18,4 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0011](0011-logger-gating-in-executeActions.md) | Logger gating in executeActions with explicit level mapping | accepted | 2026-05-12 | observability, logging |
 | [0012](0012-sequence-fires-onenter-onexit-hooks.md) | machine/sequence fires onEnter and onExit hooks per step | accepted | 2026-05-13 | machines, semantics |
 | [0013](0013-selector-based-subscriptions.md) | Selector-based subscriptions via useSyncExternalStoreWithSelector | accepted | 2026-05-13 | hooks, performance, react |
+| [0014](0014-pnpm-turbo-monorepo.md) | pnpm + turbo monorepo with lib in packages/ | accepted | 2026-05-13 | tooling, monorepo, structure |
