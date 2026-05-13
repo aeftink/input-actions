@@ -2,40 +2,69 @@
 
 React state library where every state change is a data tuple (`['action/save', path, value]`) rather than a callback. Same action syntax for component-local state (`useLocalActions`) and global stores (`StoreProvider` + Simple/Redux/Zustand adapters). Includes async with concurrency control and built-in finite state machines.
 
+This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`; examples and docs are workspace packages.
+
 ## Layout
 
 ```
-src/
-  core/
-    executeActions.ts    Action executor; routes sync/async/machine.
-    asyncExecutor.ts     Shared async machinery (refs-based concurrency).
-    eventExtraction.ts   Resolves 'event/target.value' style placeholders.
-    fsm.ts               StateMachineValidator class.
-  hooks/useLocalActions.ts
-  store/
-    StoreProvider.tsx    Provider + useStore/useDispatch/useExecuteActions/useAsyncOperations/useAsyncOperation/useStateMachine
-    types.ts             Store interface
-    adapters/{SimpleAdapter,ReduxAdapter,ZustandAdapter}.ts
-  actions/helpers.ts     Tuple-building helpers (save(), toggle(), ...).
-  form/validation.ts     Sync field validators.
-  utils/{logger,path.utils}.ts
-  types.ts               Action tuple union, AsyncOptions, FSM types.
-  index.ts               Public API.
-examples/{basic-form,global-state,redux,chat-cart}/
+/                                ← workspace root (private, not publishable)
+├── packages/
+│   └── input-actions/           ← the library (npm: input-actions)
+│       └── src/
+│           ├── core/
+│           │   ├── executeActions.ts    Action executor; routes sync/async/machine.
+│           │   ├── asyncExecutor.ts     Shared async machinery (refs-based concurrency).
+│           │   ├── eventExtraction.ts   Resolves 'event/target.value' placeholders.
+│           │   └── fsm.ts               StateMachineValidator class.
+│           ├── hooks/useLocalActions.ts
+│           ├── store/
+│           │   ├── StoreProvider.tsx    Provider + useStore/useDispatch/useExecuteActions/useAsyncOperations/useAsyncOperation/useStateMachine
+│           │   ├── types.ts             Store interface
+│           │   └── adapters/{SimpleAdapter,ReduxAdapter,ZustandAdapter}.ts
+│           ├── actions/helpers.ts       Tuple-building helpers.
+│           ├── form/validation.ts       Sync field validators.
+│           ├── utils/{logger,path.utils}.ts
+│           ├── types.ts                 Action tuple union, AsyncOptions, FSM types.
+│           └── index.ts                 Public API.
+├── examples/{basic-form, global-state, redux, chat-cart}/   ← workspace packages
+├── docs/                        ← placeholder workspace (framework TBD)
+├── decisions/                   ← ADRs (see decisions/README.md)
+├── CLAUDE.md                    ← this file
+├── package.json                 ← workspace root
+├── pnpm-workspace.yaml
+└── turbo.json
 ```
+
+Examples consume the library via `"input-actions": "workspace:*"` — pnpm symlinks them to `packages/input-actions/`. Changes in the lib are picked up on the next build.
 
 ## Commands
 
 ```sh
-npm run build       # tsc -> dist/
-npm run clean       # rimraf dist (run before build if files were deleted)
-npm run prepare     # clean + build (runs automatically on install/publish)
-npm test            # vitest run
-npm run test:watch  # vitest watch
-npm run lint        # oxlint src
+corepack enable                  # one-time, enables pnpm via Node's bundled corepack
+pnpm install                     # install all workspace deps
+
+# From the workspace root (orchestrated by turbo):
+pnpm build                       # builds lib → then examples (dependency-ordered)
+pnpm test                        # vitest in the lib package
+pnpm lint                        # oxlint across packages
+pnpm dev                         # turbo dev (persistent, e.g. vite dev servers)
+
+# Filter to a single package:
+pnpm --filter input-actions test
+pnpm --filter input-actions-chat-cart-example dev
+pnpm --filter input-actions build
 ```
 
-Examples are Vite apps with their own `package.json`. From the example dir: `npm install && npm run dev`.
+Turbo's `dependsOn: ["^build"]` for build/test means example builds wait for the lib to build first.
+
+### Working inside a package
+
+```sh
+cd packages/input-actions
+pnpm test          # same vitest run, scoped to this package
+pnpm build         # tsc → dist/
+pnpm clean         # rimraf dist (if files were deleted from src)
+```
 
 ## Decision log
 

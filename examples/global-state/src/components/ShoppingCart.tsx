@@ -21,17 +21,17 @@ function ShoppingCart() {
   const dispatch = useDispatch();
 
   // Calculate totals
-  const subtotal = cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const subtotal = cart.items.reduce((sum: number, item: CartItem) => sum + (item.price * item.quantity), 0);
   const discountAmount = subtotal * (cart.discount / 100);
   const total = subtotal - discountAmount;
 
   const addToCart = (product: typeof SAMPLE_PRODUCTS[0]) => {
-    const existingItem = cart.items.find(item => item.id === product.id);
+    const existingItem = cart.items.find((item: CartItem) => item.id === product.id);
 
     if (existingItem) {
       // Increment quantity if item already exists
       executeActions([
-        ['action/save', ['cart', 'items'], cart.items.map(item =>
+        ['action/save', ['cart', 'items'], cart.items.map((item: CartItem) =>
           item.id === product.id
             ? { ...item, quantity: item.quantity + 1 }
             : item
@@ -57,7 +57,7 @@ function ShoppingCart() {
     }
 
     executeActions([
-      ['action/save', ['cart', 'items'], cart.items.map(item =>
+      ['action/save', ['cart', 'items'], cart.items.map((item: CartItem) =>
         item.id === itemId
           ? { ...item, quantity: newQuantity }
           : item
@@ -67,7 +67,7 @@ function ShoppingCart() {
 
   const removeFromCart = (itemId: string) => {
     executeActions([
-      ['action/save', ['cart', 'items'], cart.items.filter(item => item.id !== itemId)]
+      ['action/save', ['cart', 'items'], cart.items.filter((item: CartItem) => item.id !== itemId)]
     ], dispatch);
   };
 
@@ -124,7 +124,7 @@ function ShoppingCart() {
           ) : (
             <>
               <div className="cart-items">
-                {cart.items.map(item => (
+                {cart.items.map((item: CartItem) => (
                   <div key={item.id} className="cart-item">
                     <div className="item-info">
                       <h4>{item.name}</h4>

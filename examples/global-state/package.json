@@ -13,7 +13,7 @@
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "input-actions": "file:../../",
+    "input-actions": "workspace:*",
     "@reduxjs/toolkit": "^1.9.5",
     "zustand": "^4.4.0"
   },
