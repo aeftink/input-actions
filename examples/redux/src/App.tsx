@@ -102,11 +102,12 @@ function App() {
   );
 }
 
-// Header — reads state via useStore, dispatches via the local `actions` thunk
-// factory (a thin wrapper over useExecuteActions to preserve the existing
-// call-site shape `onClick={actions([...])}`).
+// Header reads across three slices — split into selector calls per slice so
+// e.g. a tab change doesn't re-render the search input.
 function Header() {
-  const state = useStore<AppStore>();
+  const projects = useStore<AppStore, AppStore['projects']>((s) => s.projects);
+  const user = useStore<AppStore, AppStore['user']>((s) => s.user);
+  const sidebarOpen = useStore<AppStore, boolean>((s) => s.ui.sidebarOpen);
   const exec = useExecuteActions();
   const actions = (list: Action[]) => () => exec(list);
 
@@ -130,7 +131,7 @@ function Header() {
         <Box style={{ flex: 1, maxWidth: '400px' }}>
           <TextField.Root
             placeholder="Search projects..."
-            value={state.projects.searchQuery}
+            value={projects.searchQuery}
             onChange={(e) => actions([
               ['action/save', ['projects', 'searchQuery'], e.target.value]
             ])()}
@@ -144,14 +145,14 @@ function Header() {
         <Flex align="center" gap="4">
           <Box style={{ textAlign: 'right' }}>
             <Text size="3" weight="medium">
-              {state.user.profile.name || 'Anonymous User'}
+              {user.profile.name || 'Anonymous User'}
             </Text>
             <Flex gap="3" mt="1">
               <Badge variant="soft" color="blue">
-                🏗️ {state.projects.items.length} projects
+                🏗️ {projects.items.length} projects
               </Badge>
               <Badge variant="soft" color="green">
-                ✅ {state.user.stats.tasksCompleted} tasks done
+                ✅ {user.stats.tasksCompleted} tasks done
               </Badge>
             </Flex>
           </Box>
@@ -161,7 +162,7 @@ function Header() {
             onClick={actions([
               ['action/toggle', ['ui', 'sidebarOpen']]
             ])}
-            title={state.ui.sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+            title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
           >
             <HamburgerMenuIcon />
           </IconButton>
@@ -173,11 +174,14 @@ function Header() {
 
 // Sidebar navigation
 function Sidebar() {
-  const state = useStore<AppStore>();
+  const ui = useStore<AppStore, AppStore['ui']>((s) => s.ui);
+  const theme = useStore<AppStore, string>(
+    (s) => s.user.profile.preferences.theme,
+  );
   const exec = useExecuteActions();
   const actions = (list: Action[]) => () => exec(list);
 
-  if (!state.ui.sidebarOpen) {
+  if (!ui.sidebarOpen) {
     return null;
   }
 
@@ -202,7 +206,7 @@ function Sidebar() {
           {tabs.map(tab => (
             <Button
               key={tab.id}
-              variant={state.ui.activeTab === tab.id ? "solid" : "ghost"}
+              variant={ui.activeTab === tab.id ? "solid" : "ghost"}
               onClick={actions([
                 ['action/save', ['ui', 'activeTab'], tab.id]
               ])}
@@ -218,7 +222,7 @@ function Sidebar() {
       <Box>
         <Heading size="3" mb="3">🎨 Theme</Heading>
         <select
-          value={state.user.profile.preferences.theme}
+          value={theme}
           onChange={(e) => actions([
             ['action/save', ['user', 'profile', 'preferences', 'theme'], e.target.value]
           ])()}
@@ -242,10 +246,12 @@ function Sidebar() {
 
 // Main content area with routing
 function Content() {
-  const state = useStore<AppStore>();
+  const activeTab = useStore<AppStore, AppStore['ui']['activeTab']>(
+    (s) => s.ui.activeTab,
+  );
 
   const renderContent = () => {
-    switch (state.ui.activeTab) {
+    switch (activeTab) {
       case 'dashboard':
         return <UserDashboard />;
       case 'projects':

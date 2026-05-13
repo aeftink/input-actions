@@ -5,7 +5,15 @@ import { useState } from 'react';
 import type { AppStore } from '../store';
 
 function DevTools() {
-  const state = useStore<AppStore>();
+  // Each readout narrows to its own slice — adding a project doesn't
+  // re-render the tasks count and vice versa. The action-execution UI
+  // doesn't read state at all; it just dispatches.
+  const projectCount = useStore<AppStore, number>((s) => s.projects.items.length);
+  const taskCount = useStore<AppStore, number>((s) => s.tasks.items.length);
+  const notificationCount = useStore<AppStore, number>(
+    (s) => s.ui.notifications.length,
+  );
+  const loginCount = useStore<AppStore, number>((s) => s.user.stats.loginCount);
   const exec = useExecuteActions();
   const actions = (list: Action[]) => () => exec(list);
   const [actionHistory, setActionHistory] = useState<string[]>([]);
@@ -259,10 +267,10 @@ or
             <Box>
               <Heading size="3" mb="2">📊 Current State Size</Heading>
               <Flex direction="column" gap="1">
-                <Text size="2">Projects: <Badge variant="soft">{state.projects.items.length}</Badge></Text>
-                <Text size="2">Tasks: <Badge variant="soft">{state.tasks.items.length}</Badge></Text>
-                <Text size="2">Notifications: <Badge variant="soft">{state.ui.notifications.length}</Badge></Text>
-                <Text size="2">User Login Count: <Badge variant="soft">{state.user.stats.loginCount}</Badge></Text>
+                <Text size="2">Projects: <Badge variant="soft">{projectCount}</Badge></Text>
+                <Text size="2">Tasks: <Badge variant="soft">{taskCount}</Badge></Text>
+                <Text size="2">Notifications: <Badge variant="soft">{notificationCount}</Badge></Text>
+                <Text size="2">User Login Count: <Badge variant="soft">{loginCount}</Badge></Text>
               </Flex>
             </Box>
 

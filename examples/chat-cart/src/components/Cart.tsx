@@ -4,7 +4,7 @@ import {
   useStateMachine,
   useStore,
 } from 'input-actions';
-import type { AppState, Product } from '../store';
+import type { AppState, CartItem, Order, Product } from '../store';
 
 /**
  * Cart drives its UI off the machine mode. Each subview is the rendering
@@ -32,16 +32,19 @@ export default function Cart() {
 }
 
 function Browsing() {
-  const state = useStore<AppState>();
+  // Narrow subscriptions per slice — products and cart items are
+  // independent, so re-renders are scoped to what changed.
+  const products = useStore<AppState, Product[]>((s) => s.products);
+  const items = useStore<AppState, CartItem[]>((s) => s.cart.items);
   const dispatch = useDispatch();
 
   const addToCart = (product: Product) => {
-    const existing = state.cart.items.find((i) => i.id === product.id);
+    const existing = items.find((i) => i.id === product.id);
     if (existing) {
       // Increment quantity. `action/save` replaces the whole array — the
       // alternative would be a per-item path, but the array shape is small
       // and replacement keeps this readable.
-      const nextItems = state.cart.items.map((i) =>
+      const nextItems = items.map((i) =>
         i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i,
       );
       dispatch(['action/save', ['cart', 'items'], nextItems]);
@@ -50,12 +53,12 @@ function Browsing() {
     }
   };
 
-  const itemCount = state.cart.items.reduce((sum, i) => sum + i.quantity, 0);
+  const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
     <>
       <ul className="products">
-        {state.products.map((p) => (
+        {products.map((p) => (
           <li key={p.id} className="product">
             <span className="product-name">{p.name}</span>
             <span className="product-price">${p.price}</span>
@@ -66,7 +69,7 @@ function Browsing() {
       <div className="cart-summary">
         <span>{itemCount} item{itemCount === 1 ? '' : 's'} in cart</span>
         <button
-          disabled={state.cart.items.length === 0}
+          disabled={items.length === 0}
           onClick={() => dispatch(['machine/transition', 'cart', 'reviewing'])}
         >
           Review Cart →
@@ -77,18 +80,15 @@ function Browsing() {
 }
 
 function Reviewing() {
-  const state = useStore<AppState>();
+  const items = useStore<AppState, CartItem[]>((s) => s.cart.items);
   const dispatch = useDispatch();
 
-  const total = state.cart.items.reduce(
-    (sum, i) => sum + i.price * i.quantity,
-    0,
-  );
+  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   return (
     <>
       <ul className="cart-items">
-        {state.cart.items.map((i) => (
+        {items.map((i) => (
           <li key={i.id}>
             <span>{i.name}</span>
             <span>×{i.quantity}</span>
@@ -110,7 +110,7 @@ function Reviewing() {
 }
 
 function Checkout() {
-  const state = useStore<AppState>();
+  const items = useStore<AppState, CartItem[]>((s) => s.cart.items);
   const dispatch = useDispatch();
   // Singular hook — auto-clears the slot when this subview unmounts (which
   // happens on every machine transition out of `checkout`).
@@ -126,7 +126,7 @@ function Checkout() {
         strategy: 'prevent',
         onError: [['machine/transition', 'cart', 'checkout']],
       },
-      state.cart.items,
+      items,
     ]);
   };
 
@@ -134,7 +134,7 @@ function Checkout() {
     <>
       <p>Ready to place your order?</p>
       <ul className="cart-items">
-        {state.cart.items.map((i) => (
+        {items.map((i) => (
           <li key={i.id}>
             <span>{i.name}</span>
             <span>×{i.quantity}</span>
@@ -164,14 +164,14 @@ function Processing() {
 }
 
 function Confirmation() {
-  const state = useStore<AppState>();
+  const order = useStore<AppState, Order | null>((s) => s.order);
   const dispatch = useDispatch();
 
   return (
     <>
       <h3>Order confirmed</h3>
-      <p className="order-id">#{state.order?.id.slice(0, 8)}</p>
-      <p>Total: ${state.order?.total}</p>
+      <p className="order-id">#{order?.id.slice(0, 8)}</p>
+      <p>Total: ${order?.total}</p>
       <button onClick={() => dispatch(['machine/transition', 'cart', 'browsing'])}>
         Continue Shopping
       </button>

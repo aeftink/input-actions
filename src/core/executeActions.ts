@@ -302,8 +302,12 @@ function executeSequenceTransition(
 
   log.debug(`Starting sequence transition in ${machineName}`);
 
-  // Validate the whole sequence first.
+  // Pre-validate the whole sequence, collecting each step's sideEffects
+  // (onExit + onEnter) so we can fire them during execution. Without this,
+  // entering a state via sequence would silently skip its onEnter hooks —
+  // surprising and inconsistent with regular `machine/transition`.
   let currentMode = getCurrentState!()[machineName]?.mode;
+  const stepSideEffects: Array<Action[] | undefined> = [];
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
@@ -327,14 +331,21 @@ function executeSequenceTransition(
       return;
     }
 
+    stepSideEffects.push(result.sideEffects);
     currentMode = step.mode;
   }
 
-  // Then run them.
+  // Then run them. Each step fires its FSM sideEffects (onExit/onEnter),
+  // then any user-provided `step.actions`. Matches `machine/transition`'s
+  // dispatch order.
   steps.forEach((step, index) => {
     log.debug(`Sequence step ${index + 1}: transitioning to ${step.mode}`);
 
     dispatch(["action/save", [machineName, "mode"], step.mode]);
+
+    stepSideEffects[index]?.forEach((sideEffect) =>
+      dispatchSideEffect(sideEffect, dispatch, machineContext),
+    );
 
     step.actions?.forEach((action) =>
       dispatchSideEffect(action, dispatch, machineContext),

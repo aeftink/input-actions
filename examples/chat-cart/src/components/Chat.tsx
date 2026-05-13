@@ -1,9 +1,11 @@
 import { useStateMachine, useStore } from 'input-actions';
-import type { AppState } from '../store';
+import type { AppState, Message } from '../store';
 import MessageComposer from './MessageComposer';
 
 export default function Chat() {
-  const state = useStore<AppState>();
+  // Narrow subscription: re-render only when messages or the chat machine
+  // mode changes — not when, say, the cart updates on the other panel.
+  const messages = useStore<AppState, Message[]>((s) => s.messages);
   const machine = useStateMachine('chat');
 
   return (
@@ -16,10 +18,10 @@ export default function Chat() {
       </header>
 
       <ul className="messages">
-        {state.messages.length === 0 && (
+        {messages.length === 0 && (
           <li className="empty">No messages yet — say hi.</li>
         )}
-        {state.messages.map((m) => (
+        {messages.map((m) => (
           <li key={m.id} className="message">
             <time>{new Date(m.sentAt).toLocaleTimeString()}</time>
             <span>{m.text}</span>

@@ -97,17 +97,29 @@ function App() {
 }
 
 function Counter() {
-  const state = useStore<typeof store>();
+  // Narrow subscription: re-renders only when state.count changes, not on
+  // every dispatch. Pass no selector to subscribe to all state changes.
+  const count = useStore<typeof store, number>(s => s.count);
   const dispatch = useDispatch();
 
   return (
     <>
-      <span>{state.count}</span>
+      <span>{count}</span>
       <button onClick={() => dispatch(['action/increment', ['count'], 1])}>+</button>
     </>
   );
 }
 ```
+
+`useStore` accepts an optional selector and an `isEqual` function:
+
+```tsx
+const state = useStore<AppState>();                      // full state, re-render on any change
+const name  = useStore<AppState, string>(s => s.user.name); // narrowed; Object.is equality
+const items = useStore<AppState, CartItem[]>(s => s.cart.items, shallowEqual);
+```
+
+Default equality is `Object.is`, matching `useSelector` from react-redux. Use a custom `isEqual` (e.g., shallow equal) when the selector returns derived objects or arrays that need value-equality semantics.
 
 The `_async: {}` slice in initial state holds async operation metadata. Required for Redux/Zustand adapters that pre-allocate state shape; SimpleStore creates it lazily but the explicit form is clearer.
 

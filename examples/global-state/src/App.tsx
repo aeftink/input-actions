@@ -250,7 +250,8 @@ function App() {
 
 // Helper components
 function TabButton({ tab }: { tab: string }) {
-  const state = useStore();
+  // Narrow subscription — these only care about activeTab.
+  const currentTab = useStore<any, string>((s) => s.ui.activeTab);
   const dispatch = useDispatch();
 
   const tabLabels = {
@@ -258,8 +259,6 @@ function TabButton({ tab }: { tab: string }) {
     cart: 'Shopping Cart',
     todos: 'Todo List'
   };
-
-  const currentTab = state.ui.activeTab;
 
   return (
     <button
@@ -274,9 +273,9 @@ function TabButton({ tab }: { tab: string }) {
 }
 
 function TabContent({ tab, children }: { tab: string, children: React.ReactNode }) {
-  const state = useStore();
+  const activeTab = useStore<any, string>((s) => s.ui.activeTab);
 
-  if (state.ui.activeTab !== tab) {
+  if (activeTab !== tab) {
     return null;
   }
 

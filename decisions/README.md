@@ -16,3 +16,5 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0009](0009-actiontype-derived-from-action-union.md) | ActionType derived from Action[0] | accepted | 2026-05-12 | types, api |
 | [0010](0010-state-machine-validator-in-core-fsm.md) | StateMachineValidator lives in core/fsm.ts, not types.ts | accepted | 2026-05-12 | structure, types |
 | [0011](0011-logger-gating-in-executeActions.md) | Logger gating in executeActions with explicit level mapping | accepted | 2026-05-12 | observability, logging |
+| [0012](0012-sequence-fires-onenter-onexit-hooks.md) | machine/sequence fires onEnter and onExit hooks per step | accepted | 2026-05-13 | machines, semantics |
+| [0013](0013-selector-based-subscriptions.md) | Selector-based subscriptions via useSyncExternalStoreWithSelector | accepted | 2026-05-13 | hooks, performance, react |

@@ -5,6 +5,9 @@ import { useState } from 'react';
 import type { AppStore } from '../store';
 
 function StateInspector() {
+  // Intentionally subscribes to the full state — this component's job is to
+  // display every change. Every other component in the example narrows via
+  // a selector.
   const state = useStore<AppStore>();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['user']));
   const [searchQuery, setSearchQuery] = useState('');

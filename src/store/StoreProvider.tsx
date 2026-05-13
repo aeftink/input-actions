@@ -5,15 +5,14 @@ import React, {
   useEffect,
   useMemo,
   useRef,
-  useSyncExternalStore,
 } from "react";
+import { useSyncExternalStoreWithSelector } from "use-sync-external-store/shim/with-selector";
 import { executeActions } from "../core/executeActions";
 import {
   ASYNC_STATE_KEY,
   createAsyncExecutor,
   createAsyncExecutorRefs,
   disposeAsyncExecutorRefs,
-  getAsyncOpFromState,
 } from "../core/asyncExecutor";
 import {
   Action,
@@ -139,19 +138,36 @@ export const StoreProvider: React.FC<{
   );
 };
 
+const identitySelector = <T,>(s: T): T => s;
+
 /**
- * Hook to access the current state.
+ * Subscribe to store state. With no selector, behaves like
+ * `useSyncExternalStore(getState)` — re-renders on every store change.
+ * With a selector, re-renders only when the selected slice changes by
+ * `isEqual` (defaults to `Object.is`, matching `useSelector` from
+ * react-redux).
+ *
+ * ```ts
+ * const state = useStore<AppState>();                       // full state
+ * const name = useStore<AppState, string>(s => s.user.name); // narrowed
+ * const items = useStore(s => s.cart.items, shallowEqual);   // custom equality
+ * ```
  */
-export const useStore = <TState = any,>(): TState => {
+export const useStore = <TState = any, Selected = TState>(
+  selector?: (state: TState) => Selected,
+  isEqual?: (a: Selected, b: Selected) => boolean,
+): Selected => {
   const context = useContext(StoreReactContext);
   if (!context) {
     throw new Error("useStore must be used within a StoreProvider");
   }
 
-  return useSyncExternalStore(
+  return useSyncExternalStoreWithSelector<TState, Selected>(
     context.store.subscribe,
     context.store.getState,
     context.store.getState,
+    selector ?? (identitySelector as (state: TState) => Selected),
+    isEqual,
   );
 };
 
@@ -199,10 +215,12 @@ export const useAsyncOperations = () => {
     throw new Error("useAsyncOperations must be used within a StoreProvider");
   }
 
-  const state = useStore<any>();
+  // Subscribe only to the `_async` slice — unrelated state changes don't
+  // re-render observers of async ops.
+  const asyncOps = useStore<any, Record<string, AsyncOperation> | undefined>(
+    (state) => state?.[ASYNC_STATE_KEY],
+  );
   const dispatch = context.dispatch;
-  const asyncOps: Record<string, AsyncOperation> =
-    state?.[ASYNC_STATE_KEY] || {};
 
   const clear = useCallback(
     (operationId: string) => {
@@ -216,17 +234,14 @@ export const useAsyncOperations = () => {
   }, [dispatch]);
 
   return {
-    asyncOps,
+    asyncOps: asyncOps ?? {},
     isLoading: (operationId: string) =>
-      getAsyncOpFromState(state, operationId)?.status === "loading",
+      asyncOps?.[operationId]?.status === "loading",
     hasError: (operationId: string) =>
-      getAsyncOpFromState(state, operationId)?.status === "error",
-    getError: (operationId: string) =>
-      getAsyncOpFromState(state, operationId)?.error,
-    getData: (operationId: string) =>
-      getAsyncOpFromState(state, operationId)?.data,
-    getAsyncOp: (operationId: string) =>
-      getAsyncOpFromState(state, operationId),
+      asyncOps?.[operationId]?.status === "error",
+    getError: (operationId: string) => asyncOps?.[operationId]?.error,
+    getData: (operationId: string) => asyncOps?.[operationId]?.data,
+    getAsyncOp: (operationId: string) => asyncOps?.[operationId],
     clear,
     clearAll,
   };
@@ -251,9 +266,12 @@ export const useAsyncOperation = (
     throw new Error("useAsyncOperation must be used within a StoreProvider");
   }
 
-  const state = useStore<any>();
+  // Subscribe only to this op's slot — changes to siblings or unrelated
+  // state don't re-render.
+  const op = useStore<any, AsyncOperation | undefined>(
+    (state) => state?.[ASYNC_STATE_KEY]?.[operationId],
+  );
   const dispatch = context.dispatch;
-  const op = getAsyncOpFromState(state, operationId);
 
   const clear = useCallback(() => {
     dispatch(['action/save', [ASYNC_STATE_KEY, operationId], undefined]);
@@ -285,14 +303,19 @@ export const useAsyncOperation = (
  */
 export const useStateMachine = (machineName: string) => {
   const context = useContext(StoreReactContext);
-  const state = useStore<any>();
-
   if (!context) {
     throw new Error("useStateMachine must be used within a StoreProvider");
   }
+  const store = context.store;
+
+  // Subscribe only to this machine's slice. The validator methods read full
+  // state on-demand via `store.getState()` — invariants may reference any
+  // part of state, but introspection is computed at call time, not via
+  // subscription.
+  const machineSlice = useStore<any, any>((state) => state[machineName]);
+  const currentMode = machineSlice?.mode;
 
   const { fsmValidator } = context.machineContext;
-  const currentMode = state[machineName]?.mode;
 
   if (!fsmValidator) {
     console.warn(
@@ -300,7 +323,7 @@ export const useStateMachine = (machineName: string) => {
     );
     return {
       currentMode,
-      allowedTransitions: [],
+      allowedTransitions: [] as string[],
       canTransitionTo: () => false,
       validateTransition: () => ({
         allowed: false,
@@ -317,14 +340,14 @@ export const useStateMachine = (machineName: string) => {
     canTransitionTo: (targetMode: string) =>
       fsmValidator.canTransition?.(
         machineName,
-        state,
+        store.getState(),
         currentMode,
         targetMode,
       ) || false,
     validateTransition: (targetMode: string) =>
       fsmValidator.validateTransition(
         machineName,
-        state,
+        store.getState(),
         currentMode,
         targetMode,
       ),

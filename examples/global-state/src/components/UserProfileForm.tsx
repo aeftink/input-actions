@@ -1,10 +1,10 @@
 import { executeActions, useDispatch, useStore } from 'input-actions';
 
 function UserProfileForm() {
-  const state = useStore();
+  // Subscribe only to the user slice — cart/todo dispatches won't re-render
+  // this form.
+  const user = useStore<any, any>((s) => s.user);
   const dispatch = useDispatch();
-
-  const { user } = state;
 
   return (
     <div className="form-container">

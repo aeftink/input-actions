@@ -4,7 +4,11 @@ import { Action, useExecuteActions, useStore } from 'input-actions';
 import type { AppStore, Notification } from '../store';
 
 function UserDashboard() {
-  const state = useStore<AppStore>();
+  // Dashboard reads two slices — split so project-only or notification-only
+  // updates don't re-render the user profile section.
+  const user = useStore<AppStore, AppStore['user']>((s) => s.user);
+  const ui = useStore<AppStore, AppStore['ui']>((s) => s.ui);
+  const projectCount = useStore<AppStore, number>((s) => s.projects.items.length);
   const exec = useExecuteActions();
   const actions = (list: Action[]) => () => exec(list);
 
@@ -68,7 +72,7 @@ function UserDashboard() {
             <Box>
               <Text as="label" size="2" weight="medium" mb="2">Name</Text>
               <TextField.Root
-                value={state.user.profile.name}
+                value={user.profile.name}
                 placeholder="Enter your name"
                 onChange={(e) => actions([
                   ['action/save', ['user', 'profile', 'name'], e.target.value]
@@ -80,7 +84,7 @@ function UserDashboard() {
               <Text as="label" size="2" weight="medium" mb="2">Email</Text>
               <TextField.Root
                 type="email"
-                value={state.user.profile.email}
+                value={user.profile.email}
                 placeholder="Enter your email"
                 onChange={(e) => actions([
                   ['action/save', ['user', 'profile', 'email'], e.target.value]
@@ -91,7 +95,7 @@ function UserDashboard() {
             <Box>
               <Text as="label" size="2" weight="medium" mb="2">Role</Text>
               <Select.Root
-                value={state.user.profile.role}
+                value={user.profile.role}
                 onValueChange={(value) => actions([
                   ['action/save', ['user', 'profile', 'role'], value]
                 ])()}
@@ -112,7 +116,7 @@ function UserDashboard() {
                 <Text as="label" size="2">
                   <Flex align="center" gap="2">
                     <Checkbox
-                      checked={state.user.profile.preferences.notifications}
+                      checked={user.profile.preferences.notifications}
                       onCheckedChange={() => actions([
                         ['action/toggle', ['user', 'profile', 'preferences', 'notifications']]
                       ])()}
@@ -124,7 +128,7 @@ function UserDashboard() {
                 <Box>
                   <Text as="label" size="2" weight="medium" mb="2">Language</Text>
                   <Select.Root
-                    value={state.user.profile.preferences.language}
+                    value={user.profile.preferences.language}
                     onValueChange={(value) => actions([
                       ['action/save', ['user', 'profile', 'preferences', 'language'], value]
                     ])()}
@@ -154,7 +158,7 @@ function UserDashboard() {
           <Grid columns="2" gap="4">
             <Card variant="surface">
               <Flex direction="column" align="center" gap="2">
-                <Text size="6" weight="bold" color="violet">{state.user.stats.loginCount}</Text>
+                <Text size="6" weight="bold" color="violet">{user.stats.loginCount}</Text>
                 <Text size="2" color="gray">Logins</Text>
                 <Button
                   size="1"
@@ -170,14 +174,14 @@ function UserDashboard() {
 
             <Card variant="surface">
               <Flex direction="column" align="center" gap="2">
-                <Text size="6" weight="bold" color="blue">{state.projects.items.length}</Text>
+                <Text size="6" weight="bold" color="blue">{projectCount}</Text>
                 <Text size="2" color="gray">Projects</Text>
               </Flex>
             </Card>
 
             <Card variant="surface">
               <Flex direction="column" align="center" gap="2">
-                <Text size="6" weight="bold" color="green">{state.user.stats.tasksCompleted}</Text>
+                <Text size="6" weight="bold" color="green">{user.stats.tasksCompleted}</Text>
                 <Text size="2" color="gray">Tasks Done</Text>
                 <Button
                   size="1"
@@ -194,8 +198,8 @@ function UserDashboard() {
             <Card variant="surface">
               <Flex direction="column" align="center" gap="2">
                 <Text size="3" weight="bold" color="gray">
-                  {state.user.stats.lastLogin ?
-                    new Date(state.user.stats.lastLogin).toLocaleDateString() : 'Never'
+                  {user.stats.lastLogin ?
+                    new Date(user.stats.lastLogin).toLocaleDateString() : 'Never'
                   }
                 </Text>
                 <Text size="2" color="gray">Last Login</Text>
@@ -233,20 +237,20 @@ function UserDashboard() {
               onClick={actions([
                 ['action/save', ['ui', 'notifications'], []]
               ])}
-              disabled={state.ui.notifications.length === 0}
+              disabled={ui.notifications.length === 0}
             >
               🗑️ Clear All
             </Button>
           </Flex>
 
           <Box style={{ maxHeight: '300px', overflowY: 'auto' }}>
-            {state.ui.notifications.length === 0 ? (
+            {ui.notifications.length === 0 ? (
               <Text size="2" color="gray" style={{ fontStyle: 'italic' }}>
                 No notifications yet
               </Text>
             ) : (
               <Flex direction="column" gap="2">
-                {state.ui.notifications
+                {ui.notifications
                   .slice(-5)
                   .reverse()
                   .map((notification: Notification) => (
@@ -279,7 +283,7 @@ function UserDashboard() {
                             variant="ghost"
                             onClick={actions([
                               ['action/save', ['ui', 'notifications'],
-                                state.ui.notifications.map((n: Notification) =>
+                                ui.notifications.map((n: Notification) =>
                                   n.id === notification.id ? { ...n, read: true } : n
                                 )
                               ]
