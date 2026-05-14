@@ -12,6 +12,7 @@ import {
   useStore,
 } from '@input-actions/core';
 import { createJotaiStore, ensureJotaiLoaded } from '@input-actions/jotai';
+import { createMobxStore, ensureMobxLoaded } from '@input-actions/mobx';
 import { createReduxStore, ensureReduxToolkitLoaded } from '@input-actions/redux';
 import { createThingStore, ensureThingAtomLoaded } from '@input-actions/thi-ng';
 import { createZustandStore, ensureZustandLoaded } from '@input-actions/zustand';
@@ -56,6 +57,13 @@ const adapters = [
     create: async () => {
       await ensureThingAtomLoaded();
       return createThingStore({ count: 0, user: { name: 'Alex' } });
+    },
+  },
+  {
+    name: 'MobxAdapter',
+    create: async () => {
+      await ensureMobxLoaded();
+      return createMobxStore({ count: 0, user: { name: 'Alex' } });
     },
   },
 ] as const;

@@ -177,6 +177,40 @@ importers:
         specifier: ^5.4.0
         version: 5.4.21(@types/node@25.7.0)
 
+  examples/mobx:
+    dependencies:
+      '@input-actions/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@input-actions/mobx':
+        specifier: workspace:*
+        version: link:../../packages/mobx
+      mobx:
+        specifier: ^6.13.7
+        version: 6.15.3
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^18.2.15
+        version: 18.3.28
+      '@types/react-dom':
+        specifier: ^18.2.7
+        version: 18.3.7(@types/react@18.3.28)
+      '@vitejs/plugin-react':
+        specifier: ^4.0.3
+        version: 4.7.0(vite@5.4.21(@types/node@25.7.0))
+      typescript:
+        specifier: ^5.0.2
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.0
+        version: 5.4.21(@types/node@25.7.0)
+
   examples/redux:
     dependencies:
       '@input-actions/core':
@@ -323,6 +357,9 @@ importers:
       '@input-actions/jotai':
         specifier: workspace:*
         version: link:../jotai
+      '@input-actions/mobx':
+        specifier: workspace:*
+        version: link:../mobx
       '@input-actions/redux':
         specifier: workspace:*
         version: link:../redux
@@ -353,6 +390,9 @@ importers:
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1
+      mobx:
+        specifier: ^6.13.7
+        version: 6.15.3
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -380,6 +420,24 @@ importers:
       jotai:
         specifier: ^2.20.0
         version: 2.20.0(@babel/core@7.29.0)(@babel/template@7.28.6)(@types/react@18.3.28)(react@18.3.1)
+      oxlint:
+        specifier: ^1.63.0
+        version: 1.64.0
+      rimraf:
+        specifier: ^5.0.1
+        version: 5.0.10
+      typescript:
+        specifier: ^5.1.6
+        version: 5.9.3
+
+  packages/mobx:
+    devDependencies:
+      '@input-actions/core':
+        specifier: workspace:*
+        version: link:../core
+      mobx:
+        specifier: ^6.13.7
+        version: 6.15.3
       oxlint:
         specifier: ^1.63.0
         version: 1.64.0
@@ -2829,6 +2887,9 @@ packages:
   minipass@7.1.3:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
+
+  mobx@6.15.3:
+    resolution: {integrity: sha512-6+ZSYDs5zgH5CdGfEU2q2Lsa5PztVryL1ys7kAImTU25n2A9LAMj/yneVsQpd03MfwMLDQF+7kakJR9Z+cQxSw==}
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
@@ -5643,6 +5704,8 @@ snapshots:
       brace-expansion: 2.1.0
 
   minipass@7.1.3: {}
+
+  mobx@6.15.3: {}
 
   ms@2.1.3: {}
 

@@ -1,0 +1,26 @@
+{
+  "name": "input-actions-mobx-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MobX example — input-actions actions drive state; MobX autorun/reaction observe it outside React.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "mobx": "^6.13.7",
+    "@input-actions/core": "workspace:*",
+    "@input-actions/mobx": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@vitejs/plugin-react": "^4.0.3",
+    "typescript": "^5.0.2",
+    "vite": "^5.4.0"
+  }
+}

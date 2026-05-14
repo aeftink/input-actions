@@ -1,0 +1,38 @@
+{
+  "name": "@input-actions/mobx",
+  "version": "0.0.0",
+  "description": "MobX adapter for @input-actions/core — wraps state in observable.box; exposes the box for autorun/reaction.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "lint": "oxlint src"
+  },
+  "keywords": ["input-actions", "mobx", "observable", "adapter"],
+  "author": "aeftink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeftink/input-actions.git",
+    "directory": "packages/mobx"
+  },
+  "peerDependencies": {
+    "@input-actions/core": "workspace:*",
+    "mobx": "^6.0.0"
+  },
+  "devDependencies": {
+    "@input-actions/core": "workspace:*",
+    "mobx": "^6.13.7",
+    "oxlint": "^1.63.0",
+    "rimraf": "^5.0.1",
+    "typescript": "^5.1.6"
+  }
+}
