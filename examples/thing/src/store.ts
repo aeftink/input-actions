@@ -2,7 +2,7 @@ import {
   createThingStoreSync,
   ensureThingAtomLoaded,
   ThingAdapter,
-} from 'input-actions';
+} from '@input-actions/thi-ng';
 
 /* ---------- Domain types ---------- */
 

@@ -1,4 +1,4 @@
-import { StoreProvider } from 'input-actions';
+import { StoreProvider } from '@input-actions/core';
 import Chat from './components/Chat';
 import Cart from './components/Cart';
 import { asyncHandlers, cartMachine, chatMachine, store } from './store';

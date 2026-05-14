@@ -1,4 +1,4 @@
-import { useStore } from 'input-actions';
+import { useStore } from '@input-actions/core';
 import { store } from '../store';
 
 /**

@@ -1,4 +1,4 @@
-import { executeActions, useDispatch, useStore } from 'input-actions';
+import { executeActions, useDispatch, useStore } from '@input-actions/core';
 
 interface CartItem {
   id: string;

@@ -1,8 +1,5 @@
-// src/store/adapters/ReduxAdapter.ts
-import { Action } from '../../types';
-import { createStoreLogger } from '../../utils/logger';
-import { applyAction } from '../applyAction';
-import { Store } from '../types';
+import type { Action, Store } from '@input-actions/core';
+import { applyAction, createStoreLogger } from '@input-actions/core';
 
 // Dynamic import for Redux Toolkit (web-only)
 let createSlice: any = null;

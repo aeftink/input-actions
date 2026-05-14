@@ -1,5 +1,5 @@
 import { Provider as JotaiProvider, useAtomValue } from 'jotai';
-import { StoreProvider } from 'input-actions';
+import { StoreProvider } from '@input-actions/core';
 import Preferences from './components/Preferences';
 import ProfileForm from './components/ProfileForm';
 import { asyncHandlers, jotaiStore, store, themeAtom } from './store';

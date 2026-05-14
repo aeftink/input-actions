@@ -1,4 +1,4 @@
-import { useStateMachine, useStore } from 'input-actions';
+import { useStateMachine, useStore } from '@input-actions/core';
 import type { AppState, Message } from '../store';
 import MessageComposer from './MessageComposer';
 

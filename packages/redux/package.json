@@ -1,0 +1,39 @@
+{
+  "name": "@input-actions/redux",
+  "version": "0.0.0",
+  "description": "Redux Toolkit adapter for @input-actions/core.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "lint": "oxlint src"
+  },
+  "keywords": ["input-actions", "redux", "redux-toolkit", "adapter"],
+  "author": "aeftink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeftink/input-actions.git",
+    "directory": "packages/redux"
+  },
+  "peerDependencies": {
+    "@input-actions/core": "workspace:*",
+    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0"
+  },
+  "devDependencies": {
+    "@input-actions/core": "workspace:*",
+    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
+    "@types/node": "^25.6.2",
+    "oxlint": "^1.63.0",
+    "rimraf": "^5.0.1",
+    "typescript": "^5.1.6"
+  }
+}

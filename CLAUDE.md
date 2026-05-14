@@ -9,24 +9,21 @@ This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`;
 ```
 /                                ← workspace root (private, not publishable)
 ├── packages/
-│   └── input-actions/           ← the library (npm: input-actions)
-│       └── src/
-│           ├── core/
-│           │   ├── executeActions.ts    Action executor; routes sync/async/machine.
-│           │   ├── asyncExecutor.ts     Shared async machinery (refs-based concurrency).
-│           │   ├── eventExtraction.ts   Resolves 'event/target.value' placeholders.
-│           │   └── fsm.ts               StateMachineValidator class.
-│           ├── hooks/useLocalActions.ts
-│           ├── store/
-│           │   ├── StoreProvider.tsx    Provider + useStore/useDispatch/useExecuteActions/useAsyncOperations/useAsyncOperation/useStateMachine
-│           │   ├── types.ts             Store interface
-│           │   ├── applyAction.ts       Pure sync-action reducer shared by every adapter
-│           │   └── adapters/{Simple,Redux,Zustand,Jotai,Thing}Adapter.ts
-│           ├── actions/helpers.ts       Tuple-building helpers.
-│           ├── form/validation.ts       Sync field validators.
-│           ├── utils/{logger,path.utils}.ts
-│           ├── types.ts                 Action tuple union, AsyncOptions, FSM types.
-│           └── index.ts                 Public API.
+│   ├── core/                    ← @input-actions/core — hooks, executor, machines, SimpleStore, applyAction
+│   │   └── src/
+│   │       ├── core/{executeActions,asyncExecutor,eventExtraction,fsm}.ts
+│   │       ├── hooks/useLocalActions.ts
+│   │       ├── store/{StoreProvider.tsx,types.ts,applyAction.ts,adapters/SimpleAdapter.ts}
+│   │       ├── actions/helpers.ts       Tuple-building helpers.
+│   │       ├── form/validation.ts       Sync field validators.
+│   │       ├── utils/{logger,path.utils}.ts
+│   │       ├── types.ts                 Action tuple union, AsyncOptions, FSM types.
+│   │       └── index.ts                 Public API.
+│   ├── redux/                   ← @input-actions/redux  — adapter; peerDep @reduxjs/toolkit
+│   ├── zustand/                 ← @input-actions/zustand — adapter; peerDep zustand
+│   ├── jotai/                   ← @input-actions/jotai   — adapter; peerDep jotai
+│   ├── thi-ng/                  ← @input-actions/thi-ng  — adapter; peerDep @thi.ng/atom
+│   └── integration-tests/       ← @input-actions/integration-tests — private; cross-adapter test suite
 ├── examples/{basic-form, global-state, redux, chat-cart, jotai, thing}/   ← workspace packages
 ├── docs/                        ← placeholder workspace (framework TBD)
 ├── decisions/                   ← ADRs (see decisions/README.md)
@@ -36,7 +33,9 @@ This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`;
 └── turbo.json
 ```
 
-Examples consume the library via `"input-actions": "workspace:*"` — pnpm symlinks them to `packages/input-actions/`. Changes in the lib are picked up on the next build.
+Examples consume scoped packages via `"@input-actions/core": "workspace:*"` plus whichever adapter they need (`@input-actions/redux`, etc.). pnpm symlinks each. Changes in any package are picked up on the next build, in dep order (core first via turbo's `^build`).
+
+Cross-package integration tests (parametrized over every adapter) live in `packages/integration-tests/` — a private workspace that devDeps on core + every adapter. This setup avoids the dependency cycle that would exist if core devDeps on adapter packages and adapters peerDep on core.
 
 ## Commands
 
@@ -51,21 +50,24 @@ pnpm lint                        # oxlint across packages
 pnpm dev                         # turbo dev (persistent, e.g. vite dev servers)
 
 # Filter to a single package:
-pnpm --filter input-actions test
+pnpm --filter @input-actions/core test
+pnpm --filter @input-actions/integration-tests test
 pnpm --filter input-actions-chat-cart-example dev
-pnpm --filter input-actions build
+pnpm --filter @input-actions/redux build
 ```
 
-Turbo's `dependsOn: ["^build"]` for build/test means example builds wait for the lib to build first.
+Turbo's `dependsOn: ["^build"]` for build/test means adapter packages build after core, and examples build after their adapter deps. Dependency order is automatic.
 
 ### Working inside a package
 
 ```sh
-cd packages/input-actions
-pnpm test          # same vitest run, scoped to this package
+cd packages/core
+pnpm test          # vitest scoped to core's test suite
 pnpm build         # tsc → dist/
-pnpm clean         # rimraf dist (if files were deleted from src)
+pnpm clean         # rimraf dist
 ```
+
+Adapter packages (`packages/{redux,zustand,jotai,thi-ng}/`) have `build`, `clean`, and `lint` only — they have no unit tests of their own; the parametrized integration suite in `packages/integration-tests/` covers them.
 
 ## Decision log
 

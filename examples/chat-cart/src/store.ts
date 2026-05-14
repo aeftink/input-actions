@@ -2,7 +2,7 @@ import {
   AsyncHandlers,
   createSimpleStore,
   StateMachineDefinition,
-} from 'input-actions';
+} from '@input-actions/core';
 
 /* ---------- Domain types ---------- */
 

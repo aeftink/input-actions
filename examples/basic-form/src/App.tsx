@@ -1,4 +1,4 @@
-import { useLocalActions } from 'input-actions';
+import { useLocalActions } from '@input-actions/core';
 import './App.css';
 
 // Mock async handlers for demonstration

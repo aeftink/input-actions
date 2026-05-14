@@ -1,6 +1,7 @@
 // store/index.ts - Redux Store Creation and Setup
 
-import { createReduxStore, Store } from 'input-actions';
+import { Store } from '@input-actions/core';
+import { createReduxStore } from '@input-actions/redux';
 import { initialState } from './initialState';
 import { AppState } from './types';
 

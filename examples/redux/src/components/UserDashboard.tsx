@@ -1,6 +1,6 @@
 import { PlusIcon } from '@radix-ui/react-icons';
 import { Box, Button, Card, Checkbox, Flex, Grid, Heading, Select, Text, TextField } from '@radix-ui/themes';
-import { Action, useExecuteActions, useStore } from 'input-actions';
+import { Action, useExecuteActions, useStore } from '@input-actions/core';
 import type { AppStore, Notification } from '../store';
 
 function UserDashboard() {

@@ -13,7 +13,8 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "jotai": "^2.20.0",
-    "input-actions": "workspace:*"
+    "@input-actions/core": "workspace:*",
+    "@input-actions/jotai": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^18.2.15",

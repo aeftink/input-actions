@@ -1,6 +1,6 @@
 import { PlayIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Card, Code, Flex, Grid, Heading, ScrollArea, Text, TextArea } from '@radix-ui/themes';
-import { Action, useExecuteActions, useStore } from 'input-actions';
+import { Action, useExecuteActions, useStore } from '@input-actions/core';
 import { useState } from 'react';
 import type { AppStore } from '../store';
 

@@ -1,0 +1,38 @@
+{
+  "name": "@input-actions/thi-ng",
+  "version": "0.0.0",
+  "description": "@thi.ng/atom adapter for @input-actions/core with built-in undo/redo via History.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "lint": "oxlint src"
+  },
+  "keywords": ["input-actions", "thi.ng", "atom", "undo", "redo", "adapter"],
+  "author": "aeftink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeftink/input-actions.git",
+    "directory": "packages/thi-ng"
+  },
+  "peerDependencies": {
+    "@input-actions/core": "workspace:*",
+    "@thi.ng/atom": "^5.0.0"
+  },
+  "devDependencies": {
+    "@input-actions/core": "workspace:*",
+    "@thi.ng/atom": "^5.3.63",
+    "oxlint": "^1.63.0",
+    "rimraf": "^5.0.1",
+    "typescript": "^5.1.6"
+  }
+}

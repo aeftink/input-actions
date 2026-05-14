@@ -1,4 +1,4 @@
-import { executeActions, useDispatch, useStore } from 'input-actions';
+import { executeActions, useDispatch, useStore } from '@input-actions/core';
 
 function UserProfileForm() {
   // Subscribe only to the user slice — cart/todo dispatches won't re-render
