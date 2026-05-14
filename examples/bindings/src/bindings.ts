@@ -32,6 +32,27 @@ export const appBindings = defineBindings({
       ['action/save', ['todos', p.id], undefined],
     ],
   },
+
+  // Phase 2: machine-rooted entry. The handler set returned by
+  // `useBoundActions('wizard.controls')` changes shape across modes —
+  // `editing` exposes onPrimary+onCancel, `reviewing` swaps to onPrimary
+  // (with different action), `submitted` exposes onReset only.
+  'wizard.controls': {
+    machine: 'wizard',
+    modes: {
+      editing: {
+        onPrimary: [['machine/transition', 'wizard', 'reviewing']],
+        onCancel: [['action/reset']],
+      },
+      reviewing: {
+        onPrimary: [['machine/transition', 'wizard', 'submitted']],
+        onBack: [['machine/transition', 'wizard', 'editing']],
+      },
+      submitted: {
+        onReset: [['action/reset']],
+      },
+    },
+  },
 });
 
 export type AppBindings = typeof appBindings;

@@ -9,11 +9,15 @@ export interface Todo {
 export interface AppState {
   draft: string;
   todos: Record<string, Todo | undefined>;
+  wizard: { mode: WizardMode };
 }
+
+export type WizardMode = 'editing' | 'reviewing' | 'submitted';
 
 export const initialState: AppState = {
   draft: '',
   todos: {},
+  wizard: { mode: 'editing' },
 };
 
 // Pure derivation: state → props. Same shape consumed by both the inline

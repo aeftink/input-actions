@@ -90,14 +90,27 @@ export interface AsyncHandlers {
   [key: string]: AsyncHandler;
 }
 
-// Action bindings — see ADR 0021.
+// Action bindings — see ADR 0021 (Phase 1) and ADR 0022 (Phase 2).
 // A binding is either a static action list or a factory that receives
 // per-instance `params` and returns one. The factory form covers parameterised
 // cases (e.g. delete-todo by id) without exploding the bindings record into
 // one entry per instance.
 export type ActionBinding<P = any> = Action[] | ((params: P) => Action[]);
-// Per-id event map. Keys are event names ('onChange', 'onClick', ...).
-export type BindingEntry = Record<string, ActionBinding>;
+// Per-event map. Keys are event names ('onChange', 'onClick', ...).
+export type EventBindingMap = Record<string, ActionBinding>;
+// Machine-rooted entry: behaviour grouped by current machine mode. Reads
+// like the FSM definition itself. `default` covers modes not enumerated in
+// `modes`. Discriminator is the presence of `machine` at the entry root.
+export interface MachineRootedBindingEntry {
+  machine: string;
+  modes: Record<string, EventBindingMap>;
+  default?: EventBindingMap;
+}
+// A bindings entry is either a flat event map (Phase 1) or a machine-rooted
+// shape (Phase 2). Components consume both transparently via `useBoundActions`.
+// Machine-rooted goes first in the union so TS narrows via the `machine`
+// discriminator before falling through to the index-signature event map.
+export type BindingEntry = MachineRootedBindingEntry | EventBindingMap;
 // Full bindings record, keyed by component-or-action id.
 export type BindingsRecord = Record<string, BindingEntry>;
 

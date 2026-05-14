@@ -48,6 +48,31 @@ function BoundTodoView({ todo }: { todo: Todo }) {
 
 Static bindings ignore the `params` argument; factory bindings receive it and run at click time (so `Date.now()`, `Math.random()`, or state-derived params are fresh per dispatch).
 
+## Machine-rooted bindings (Phase 2)
+
+The page also includes a wizard panel below the columns. Its single bindings entry expresses behaviour per mode:
+
+```ts
+'wizard.controls': {
+  machine: 'wizard',
+  modes: {
+    editing: {
+      onPrimary: [['machine/transition', 'wizard', 'reviewing']],
+      onCancel: [['action/reset']],
+    },
+    reviewing: {
+      onPrimary: [['machine/transition', 'wizard', 'submitted']],
+      onBack: [['machine/transition', 'wizard', 'editing']],
+    },
+    submitted: { onReset: [['action/reset']] },
+  },
+}
+```
+
+`useBoundActions('wizard.controls')` returns *different handler sets per mode* — `editing` exposes `onPrimary` and `onCancel`, `reviewing` swaps to `onPrimary` and `onBack`, `submitted` exposes `onReset` only. The component conditionally renders whichever buttons exist for the current mode.
+
+See [ADR 0022](../../decisions/0022-machine-rooted-bindings.md) for the design rationale.
+
 ## When to reach for either
 
 | | Inline | Bindings |

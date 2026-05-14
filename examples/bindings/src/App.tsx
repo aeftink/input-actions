@@ -4,15 +4,36 @@ import {
   useBoundActions,
   useDispatch,
   useStore,
+  type StateMachineDefinition,
 } from '@input-actions/core';
 import { appBindings } from './bindings';
-import { initialState, prepareUIData, type AppState, type Todo } from './prepare';
+import {
+  initialState,
+  prepareUIData,
+  type AppState,
+  type Todo,
+  type WizardMode,
+} from './prepare';
 
 const store = createSimpleStore(initialState);
 
+const wizardMachine: StateMachineDefinition = {
+  name: 'wizard',
+  initialState: 'editing',
+  states: {
+    editing: { allowedTransitions: ['reviewing'] },
+    reviewing: { allowedTransitions: ['editing', 'submitted'] },
+    submitted: { allowedTransitions: [] },
+  },
+};
+
 export default function App() {
   return (
-    <StoreProvider store={store} bindings={appBindings}>
+    <StoreProvider
+      store={store}
+      bindings={appBindings}
+      stateMachines={[wizardMachine]}
+    >
       <div className="page">
         <header>
           <h1>Action bindings</h1>
@@ -28,6 +49,7 @@ export default function App() {
           <InlineColumn />
           <BindingsColumn />
         </main>
+        <WizardSection />
       </div>
     </StoreProvider>
   );
@@ -185,6 +207,50 @@ function Composer({
 
 function TodoList({ children }: { children: React.ReactNode }) {
   return <ul className="todo-list">{children}</ul>;
+}
+
+/* ---------- Phase 2: machine-rooted bindings ---------- */
+
+function WizardSection() {
+  const mode = useStore<AppState, WizardMode>((s) => s.wizard.mode);
+  // The handler set this returns *changes shape* across modes — that's the
+  // whole point of the machine-rooted bindings entry. JSX below renders
+  // whichever buttons exist for the current mode.
+  const handlers = useBoundActions('wizard.controls');
+
+  return (
+    <section className="wizard">
+      <h2>
+        Machine-rooted bindings <small>handlers change with mode</small>
+      </h2>
+      <p className="hint">
+        Current mode: <code>{mode}</code>. The bindings entry for{' '}
+        <code>wizard.controls</code> declares a different event map per mode;
+        clicking a button transitions the machine and the rendered controls
+        update accordingly.
+      </p>
+      <div className="wizard-controls">
+        {handlers.onCancel && (
+          <button className="ghost" onClick={() => handlers.onCancel?.()}>
+            Cancel
+          </button>
+        )}
+        {handlers.onBack && (
+          <button className="ghost" onClick={() => handlers.onBack?.()}>
+            Back
+          </button>
+        )}
+        {handlers.onPrimary && (
+          <button onClick={() => handlers.onPrimary?.()}>
+            {mode === 'editing' ? 'Review' : 'Submit'}
+          </button>
+        )}
+        {handlers.onReset && (
+          <button onClick={() => handlers.onReset?.()}>Start over</button>
+        )}
+      </div>
+    </section>
+  );
 }
 
 /* ---------- Selector equality ---------- */

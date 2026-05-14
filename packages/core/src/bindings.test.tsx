@@ -10,7 +10,7 @@ import {
   useStore,
 } from './store/StoreProvider';
 import { createSimpleStore } from './store/adapters/SimpleAdapter';
-import type { BindingsRecord } from './types';
+import type { BindingsRecord, StateMachineDefinition } from './types';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -19,13 +19,28 @@ afterEach(() => {
 function wrap(
   store: ReturnType<typeof createSimpleStore>,
   bindings: BindingsRecord,
+  stateMachines: StateMachineDefinition[] = [],
 ) {
   return ({ children }: { children: React.ReactNode }) => (
-    <StoreProvider store={store} bindings={bindings}>
+    <StoreProvider
+      store={store}
+      bindings={bindings}
+      stateMachines={stateMachines}
+    >
       {children}
     </StoreProvider>
   );
 }
+
+const wizardMachine: StateMachineDefinition = {
+  name: 'wizard',
+  initialState: 'editing',
+  states: {
+    editing: { allowedTransitions: ['reviewing'] },
+    reviewing: { allowedTransitions: ['editing', 'submitted'] },
+    submitted: { allowedTransitions: [] },
+  },
+};
 
 describe('defineBindings — type inference helper', () => {
   test('returns the input unchanged', () => {
@@ -204,5 +219,194 @@ describe('useLocalActions — getBoundActions', () => {
     );
     expect(result.current.getBoundActions('nope')).toEqual({});
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('nope'));
+  });
+});
+
+describe('Phase 2 — machine-rooted bindings (global)', () => {
+  test('handlers reflect current machine mode', () => {
+    const store = createSimpleStore({ wizard: { mode: 'editing' } });
+    const bindings = defineBindings({
+      'wizard.next': {
+        machine: 'wizard',
+        modes: {
+          editing: {
+            onClick: [['machine/transition', 'wizard', 'reviewing']],
+          },
+          reviewing: {
+            onClick: [['machine/transition', 'wizard', 'submitted']],
+          },
+        },
+      },
+    });
+
+    const { result } = renderHook(
+      () => ({
+        handlers: useBoundActions('wizard.next'),
+        state: useStore<any>(),
+      }),
+      { wrapper: wrap(store, bindings, [wizardMachine]) },
+    );
+
+    // Initial mode → first transition.
+    act(() => {
+      result.current.handlers.onClick?.();
+    });
+    expect(result.current.state.wizard.mode).toBe('reviewing');
+
+    // Mode changed; subsequent click uses the reviewing branch.
+    act(() => {
+      result.current.handlers.onClick?.();
+    });
+    expect(result.current.state.wizard.mode).toBe('submitted');
+  });
+
+  test('returned handler set changes shape across mode transitions', () => {
+    const store = createSimpleStore({ wizard: { mode: 'editing' } });
+    const bindings = defineBindings({
+      'wizard.controls': {
+        machine: 'wizard',
+        modes: {
+          editing: {
+            onSubmit: [['machine/transition', 'wizard', 'reviewing']],
+            onSave: [['action/save', ['saved'], true]],
+          },
+          reviewing: {
+            // Only one event exposed in this mode.
+            onConfirm: [['machine/transition', 'wizard', 'submitted']],
+          },
+        },
+      },
+    });
+
+    const { result } = renderHook(
+      () => ({
+        handlers: useBoundActions('wizard.controls'),
+        dispatch: useDispatch(),
+      }),
+      { wrapper: wrap(store, bindings, [wizardMachine]) },
+    );
+
+    expect(Object.keys(result.current.handlers).sort()).toEqual([
+      'onSave',
+      'onSubmit',
+    ]);
+
+    act(() => {
+      result.current.dispatch(['machine/transition', 'wizard', 'reviewing']);
+    });
+
+    expect(Object.keys(result.current.handlers)).toEqual(['onConfirm']);
+  });
+
+  test('default fires for unenumerated modes', () => {
+    const store = createSimpleStore({ wizard: { mode: 'submitted' } });
+    const bindings = defineBindings({
+      'wizard.next': {
+        machine: 'wizard',
+        modes: {
+          editing: { onClick: [['action/save', ['from'], 'editing']] },
+        },
+        default: { onClick: [['action/save', ['from'], 'default']] },
+      },
+    });
+
+    const { result } = renderHook(
+      () => ({
+        handlers: useBoundActions('wizard.next'),
+        state: useStore<any>(),
+      }),
+      { wrapper: wrap(store, bindings, [wizardMachine]) },
+    );
+
+    act(() => {
+      result.current.handlers.onClick?.();
+    });
+    expect(result.current.state.from).toBe('default');
+  });
+
+  test('no matching mode and no default → empty handlers', () => {
+    const store = createSimpleStore({ wizard: { mode: 'submitted' } });
+    const bindings = defineBindings({
+      'wizard.next': {
+        machine: 'wizard',
+        modes: {
+          editing: { onClick: [['action/save', ['x'], 1]] },
+        },
+      },
+    });
+
+    const { result } = renderHook(() => useBoundActions('wizard.next'), {
+      wrapper: wrap(store, bindings, [wizardMachine]),
+    });
+    expect(result.current).toEqual({});
+  });
+
+  test('factory escape hatch: pure factory with caller-passed params', () => {
+    const store = createSimpleStore({ user: { role: 'guest' } });
+    const bindings = defineBindings({
+      'admin.danger': {
+        onClick: (p: { role: string }) =>
+          p.role === 'admin' ? [['action/save', ['danger'], true]] : [],
+      },
+    });
+
+    const { result, rerender } = renderHook(
+      ({ role }: { role: string }) => ({
+        handlers: useBoundActions('admin.danger', { role }),
+        state: useStore<any>(),
+      }),
+      {
+        wrapper: wrap(store, bindings),
+        initialProps: { role: 'guest' },
+      },
+    );
+
+    // Guest: click is a no-op.
+    act(() => {
+      result.current.handlers.onClick?.();
+    });
+    expect(result.current.state.danger).toBeUndefined();
+
+    // Caller threads admin role through params; click now fires.
+    rerender({ role: 'admin' });
+    act(() => {
+      result.current.handlers.onClick?.();
+    });
+    expect(result.current.state.danger).toBe(true);
+  });
+});
+
+describe('Phase 2 — machine-rooted bindings (local)', () => {
+  test('getBoundActions resolves mode from local state', () => {
+    const bindings = defineBindings({
+      'wizard.next': {
+        machine: 'wizard',
+        modes: {
+          editing: { onClick: [['machine/transition', 'wizard', 'reviewing']] },
+          reviewing: {
+            onClick: [['machine/transition', 'wizard', 'submitted']],
+          },
+        },
+      },
+    });
+
+    const { result } = renderHook(() =>
+      useLocalActions(
+        { wizard: { mode: 'editing' } },
+        {},
+        [wizardMachine],
+        bindings,
+      ),
+    );
+
+    act(() => {
+      result.current.getBoundActions('wizard.next').onClick?.();
+    });
+    expect(result.current.state.wizard.mode).toBe('reviewing');
+
+    act(() => {
+      result.current.getBoundActions('wizard.next').onClick?.();
+    });
+    expect(result.current.state.wizard.mode).toBe('submitted');
   });
 });
