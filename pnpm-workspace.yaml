@@ -4,3 +4,5 @@ packages:
   - docs
 allowBuilds:
   esbuild: true
+  # Astro uses sharp for image optimization; needs its native binary built.
+  sharp: true
