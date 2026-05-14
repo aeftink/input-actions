@@ -1,0 +1,83 @@
+.ia-counter {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  background: var(--sl-color-bg-nav);
+  margin: 1.5rem 0;
+}
+
+.ia-counter__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ia-counter__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ia-counter__controls button {
+  font: inherit;
+  font-size: 1.125rem;
+  padding: 0.4rem 0.9rem;
+  min-width: 2.5rem;
+  border: 1px solid var(--sl-color-gray-5);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.ia-counter__controls button:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.ia-counter__controls .ia-counter__reset {
+  font-size: 0.875rem;
+  margin-left: 0.5rem;
+  opacity: 0.75;
+}
+
+.ia-counter__value {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 3rem;
+  text-align: center;
+  color: var(--sl-color-white);
+}
+
+.ia-counter__caption {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sl-color-gray-3);
+}
+
+.ia-counter__log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ia-counter__log-empty {
+  color: var(--sl-color-gray-3);
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.ia-counter__log-item code {
+  display: block;
+  font-size: 0.8125rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.25rem;
+  background: var(--sl-color-bg);
+  border: 1px solid var(--sl-color-gray-5);
+  color: var(--sl-color-text);
+  overflow-x: auto;
+}

@@ -1,0 +1,69 @@
+---
+title: input-actions
+description: Stateless, data-driven state management for React. Every state change is a tuple, not a callback.
+template: splash
+hero:
+  tagline: Stateless, data-driven state management for React. Every state change is a tuple, not a callback.
+  actions:
+    - text: Get started
+      link: /getting-started/
+      icon: right-arrow
+      variant: primary
+    - text: See it in action
+      link: /concepts/actions-as-data/
+      icon: external
+      variant: secondary
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## What is this?
+
+If you've read either of these articles and wondered what a TypeScript-React take looks like, this library is it:
+
+- Abhinav Omprakash, [*What makes frontend development tricky*](https://www.abhinavomprakash.com/posts/what-makes-frontend-development-tricky/) — the failure modes that motivated the design.
+- Christian Johansen, [*Stateless, data-driven UIs*](https://cjohansen.no/stateless-data-driven-uis/) — the approach this library implements.
+
+Components are visual building blocks that take data and render. State lives in one place. Every state change is a tuple a small executor interprets. UI props are pure derivations from state.
+
+<CardGrid>
+  <Card title="Actions as data" icon="document">
+    `['action/save', ['user', 'name'], 'Alex']` — a value, not a callback. Inspect, log, replay, batch.
+  </Card>
+  <Card title="Five adapters" icon="puzzle">
+    Simple, Redux, Zustand, Jotai, thi.ng, MobX. Same action vocabulary, five backing stores. Pick what fits.
+  </Card>
+  <Card title="Async with strategies" icon="rocket">
+    `prevent`, `cancel`, `queue`, `debounce`, `allow` — concurrency control as part of the action data.
+  </Card>
+  <Card title="Built-in state machines" icon="setting">
+    Finite state machines with validated transitions, `onEnter`/`onExit` hooks, and sequence/retry primitives.
+  </Card>
+  <Card title="Action bindings" icon="bars">
+    Hoist behaviour out of JSX into a typed registry. Optional. Components freely mix inline and bindings.
+  </Card>
+  <Card title="Local + global parity" icon="approve-check">
+    `useLocalActions` is component-scoped. `StoreProvider` is global. Same action vocabulary, swap freely.
+  </Card>
+</CardGrid>
+
+## A 30-second look
+
+```tsx
+import { useLocalActions } from '@input-actions/core';
+
+function Counter() {
+  const { state, dispatch } = useLocalActions({ count: 0 });
+  return (
+    <>
+      <button onClick={() => dispatch(['action/decrement', ['count']])}>−</button>
+      <span>{state.count}</span>
+      <button onClick={() => dispatch(['action/increment', ['count']])}>+</button>
+    </>
+  );
+}
+```
+
+The `dispatch` wrapper exists because React event handlers must be functions. The interesting thing is what goes *into* it — a data tuple a small executor interprets.
+
+[See the live, inspectable demo →](/concepts/actions-as-data/)

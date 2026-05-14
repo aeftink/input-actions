@@ -1,0 +1,12 @@
+/* Project accent — Starlight reads from these CSS custom properties. */
+:root {
+  --sl-color-accent-low: #0f1d4d;
+  --sl-color-accent: #3454e0;
+  --sl-color-accent-high: #c5d2f1;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e3eaff;
+  --sl-color-accent: #2a44b8;
+  --sl-color-accent-high: #102063;
+}

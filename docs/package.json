@@ -1,10 +1,27 @@
 {
   "name": "@input-actions/docs",
+  "type": "module",
   "version": "0.0.0",
   "private": true,
-  "description": "Documentation site for input-actions (framework TBD).",
+  "description": "Documentation site for input-actions — built with Astro Starlight.",
   "scripts": {
-    "build": "echo 'docs build not yet wired — pick a framework first (vitepress / astro-starlight / etc.)' && exit 0",
-    "dev": "echo 'docs dev not yet wired' && exit 0"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/react": "^4.2.0",
+    "@astrojs/starlight": "^0.32.0",
+    "@input-actions/core": "workspace:*",
+    "astro": "^5.5.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "sharp": "^0.33.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.6.0"
   }
 }

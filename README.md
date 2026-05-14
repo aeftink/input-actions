@@ -38,8 +38,9 @@ The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actio
 │   ├── thing/                ← @input-actions/{core,thi-ng} — built-in undo/redo
 │   ├── mobx/                 ← @input-actions/{core,mobx} — autorun/reaction outside React
 │   ├── date-form/            ← Johansen/Omprakash article example — pure prepareUIData + actions-as-data
-│   └── bindings/             ← inline vs. `defineBindings` side-by-side over one shared store
-├── docs/                     ← documentation site (framework TBD)
+│   ├── bindings/             ← inline vs. `defineBindings` side-by-side over one shared store
+│   └── chat/                 ← comprehensive: FSM + all 5 async strategies + machine-rooted bindings + local/global mix on RTK
+├── docs/                     ← documentation site (Astro Starlight)
 ├── decisions/                ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                 ← operational hand-off for AI sessions
 └── turbo.json                ← monorepo build pipeline

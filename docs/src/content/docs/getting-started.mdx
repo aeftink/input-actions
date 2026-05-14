@@ -1,0 +1,118 @@
+---
+title: Getting started
+description: Install @input-actions/core and write your first action-driven component.
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+`input-actions` is a small TypeScript-React library distributed as the scoped package `@input-actions/core`. Adapter packages (Redux, Zustand, Jotai, thi.ng, MobX) ship separately and are optional.
+
+## Install
+
+<Tabs>
+  <TabItem label="pnpm">
+    ```sh
+    pnpm add @input-actions/core
+    ```
+  </TabItem>
+  <TabItem label="npm">
+    ```sh
+    npm install @input-actions/core
+    ```
+  </TabItem>
+  <TabItem label="yarn">
+    ```sh
+    yarn add @input-actions/core
+    ```
+  </TabItem>
+</Tabs>
+
+You only need an adapter when you want to share state across the React tree. Component-local state works out of the box with `useLocalActions`.
+
+## Your first component
+
+<Steps>
+
+1. **Import the local hook.**
+
+   ```tsx
+   import { useLocalActions } from '@input-actions/core';
+   ```
+
+2. **Call it with an initial state.**
+
+   ```tsx
+   const { state, dispatch } = useLocalActions({ name: '', email: '' });
+   ```
+
+   `state` is the current value. `dispatch` accepts action tuples — see below.
+
+3. **Dispatch action tuples in your event handlers.**
+
+   ```tsx
+   <input
+     value={state.name}
+     onChange={(e) => dispatch(['action/save', ['name'], e.target.value])}
+   />
+   ```
+
+   The tuple `['action/save', ['name'], e.target.value]` is the description of what should happen. The library's executor interprets it. The dispatch wrapper exists because React event handlers must be callbacks; the data inside is what matters.
+
+4. **Use event placeholders to skip the wrapper closure entirely.**
+
+   ```tsx
+   <input
+     value={state.name}
+     onChange={(e) =>
+       dispatch(['action/save', ['name'], 'event/target.value'])
+     }
+   />
+   ```
+
+   `'event/target.value'` is resolved by the executor at dispatch time. The action tuple no longer captures `e.target.value`; it just describes the recipe.
+
+</Steps>
+
+## Beyond local state
+
+When several components need to share state, swap `useLocalActions` for `<StoreProvider>` and one of the five adapters:
+
+```tsx
+import { StoreProvider, createSimpleStore, useStore, useDispatch } from '@input-actions/core';
+
+const store = createSimpleStore({ user: { name: '' } });
+
+function App() {
+  return (
+    <StoreProvider store={store}>
+      <NameField />
+      <NameDisplay />
+    </StoreProvider>
+  );
+}
+
+function NameField() {
+  const name = useStore((s) => s.user.name);
+  const dispatch = useDispatch();
+  return (
+    <input
+      value={name}
+      onChange={(e) =>
+        dispatch(['action/save', ['user', 'name'], 'event/target.value'])
+      }
+    />
+  );
+}
+
+function NameDisplay() {
+  const name = useStore((s) => s.user.name);
+  return <p>Hello, {name || 'stranger'}!</p>;
+}
+```
+
+The action vocabulary is identical between local and global. Same tuples, different backing.
+
+## Next steps
+
+- **[Actions as data](/concepts/actions-as-data/)** — the core idea, with a live inspectable demo.
+- More concepts pages — state machines, async strategies, bindings — will land as the site fills in.
