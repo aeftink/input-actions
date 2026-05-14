@@ -1,0 +1,24 @@
+{
+  "name": "input-actions-date-form-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Date form — the same problem as the Johansen and Omprakash articles, solved with input-actions.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@input-actions/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@vitejs/plugin-react": "^4.0.3",
+    "typescript": "^5.0.2",
+    "vite": "^5.4.0"
+  }
+}

@@ -2,6 +2,17 @@
 
 Stateless, data-driven state management for React. Every state change is a tuple, not a callback.
 
+## Why it exists
+
+If you've read either of these articles and wondered what a TypeScript-React take looks like, this is it:
+
+- Abhinav Omprakash, [*What makes frontend development tricky*](https://www.abhinavomprakash.com/posts/what-makes-frontend-development-tricky/) — the failure modes that motivated the design.
+- Christian Johansen, [*Stateless, data-driven UIs*](https://cjohansen.no/stateless-data-driven-uis/) — the approach this library implements.
+
+Components are visual building blocks that take data and render. State lives in one place. Every state change is a tuple a small executor interprets. UI props are pure derivations from state. Five adapters (Simple, Redux, Zustand, Jotai, thi.ng, MobX), async with concurrency strategies, and built-in state machines — all expressing the same underlying model.
+
+See [ADR 0020](decisions/0020-design-philosophy-stateless-data-driven-uis.md) for the full design rationale. The [`examples/date-form/`](examples/date-form/) example rebuilds the validation form from both articles using `input-actions` — the closest mirror of Christian's solution, in TypeScript-React.
+
 ## Library docs
 
 The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actions/core`). See its [README](packages/core/README.md) for the full API, action reference, and integration patterns. Each adapter is its own package alongside.
@@ -25,7 +36,8 @@ The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actio
 │   ├── jotai/                ← @input-actions/{core,jotai} + Jotai atomWithStorage on a shared store
 │   ├── redux/                ← @input-actions/{core,redux} — DevTools dashboard
 │   ├── thing/                ← @input-actions/{core,thi-ng} — built-in undo/redo
-│   └── mobx/                 ← @input-actions/{core,mobx} — autorun/reaction outside React
+│   ├── mobx/                 ← @input-actions/{core,mobx} — autorun/reaction outside React
+│   └── date-form/            ← Johansen/Omprakash article example — pure prepareUIData + actions-as-data
 ├── docs/                     ← documentation site (framework TBD)
 ├── decisions/                ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                 ← operational hand-off for AI sessions
