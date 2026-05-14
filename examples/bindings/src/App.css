@@ -139,3 +139,53 @@ header h1 {
   background: #ffe1e1;
   color: #c1322d;
 }
+
+.wizard {
+  margin-top: 28px;
+  background: white;
+  border: 1px solid #e1e4ec;
+  border-radius: 10px;
+  padding: 18px 18px 20px;
+}
+
+.wizard h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.wizard h2 small {
+  color: #8089a0;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.wizard code {
+  background: #eef0f4;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.wizard-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.wizard-controls button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #2960e3;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.wizard-controls button.ghost {
+  background: transparent;
+  color: #2960e3;
+  border: 1px solid #c5d2f1;
+}

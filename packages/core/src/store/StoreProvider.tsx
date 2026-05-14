@@ -23,7 +23,7 @@ import {
   StateMachineDefinition,
   StateMachineValidator,
 } from "../types";
-import { buildBoundHandlers } from "../bindings";
+import { buildBoundHandlers, isMachineRooted } from "../bindings";
 import { Store, StoreContext } from "./types";
 
 interface EnhancedStoreContext<TState = any> extends StoreContext<TState> {
@@ -325,13 +325,22 @@ export const useBoundActions = <P = unknown>(id: string, params?: P) => {
   const execute = useExecuteActions();
   const entry = context.bindings[id];
 
+  // Machine-rooted entries (ADR 0022) gate handlers on the current machine
+  // mode. Subscribe via useStore so the returned handler set re-renders when
+  // the machine transitions. Flat entries select undefined (no-op selector).
+  const machineName =
+    entry && isMachineRooted(entry) ? entry.machine : undefined;
+  const currentMode = useStore<any, string | undefined>((state) =>
+    machineName ? state?.[machineName]?.mode : undefined,
+  );
+
   return useMemo(() => {
     if (!entry) {
       console.warn(`useBoundActions: no binding registered for id "${id}"`);
       return {};
     }
-    return buildBoundHandlers(entry, params, execute);
-  }, [entry, params, execute, id]);
+    return buildBoundHandlers(entry, params, execute, currentMode);
+  }, [entry, params, execute, id, currentMode]);
 };
 
 /**

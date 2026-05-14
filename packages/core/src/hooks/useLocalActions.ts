@@ -16,7 +16,7 @@ import {
   StateMachineDefinition,
   StateMachineValidator,
 } from '../types';
-import { buildBoundHandlers } from '../bindings';
+import { buildBoundHandlers, isMachineRooted } from '../bindings';
 import {
   getInitialValueAtPath,
   getValueAtPath,
@@ -250,14 +250,18 @@ export function useLocalActions<T extends Record<string, any>>(
 
   // Symmetry with `useBoundActions`: same shape, different access. Returned
   // as a function (not a hook) so callers can resolve any id during render
-  // without violating rules-of-hooks.
+  // without violating rules-of-hooks. For machine-rooted entries (ADR 0022)
+  // the current mode is read from `state[machine].mode` at call time.
   const getBoundActions = <P = unknown>(id: string, params?: P) => {
     const entry = bindings[id];
     if (!entry) {
       console.warn(`getBoundActions: no binding registered for id "${id}"`);
       return {};
     }
-    return buildBoundHandlers(entry, params, executeActions);
+    const currentMode = isMachineRooted(entry)
+      ? state[entry.machine]?.mode
+      : undefined;
+    return buildBoundHandlers(entry, params, executeActions, currentMode);
   };
 
   const getMachine = (machineName: string) => {
