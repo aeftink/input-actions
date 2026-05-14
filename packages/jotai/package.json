@@ -1,0 +1,38 @@
+{
+  "name": "@input-actions/jotai",
+  "version": "0.0.0",
+  "description": "Jotai adapter for @input-actions/core.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "lint": "oxlint src"
+  },
+  "keywords": ["input-actions", "jotai", "adapter"],
+  "author": "aeftink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeftink/input-actions.git",
+    "directory": "packages/jotai"
+  },
+  "peerDependencies": {
+    "@input-actions/core": "workspace:*",
+    "jotai": "^2.0.0"
+  },
+  "devDependencies": {
+    "@input-actions/core": "workspace:*",
+    "jotai": "^2.20.0",
+    "oxlint": "^1.63.0",
+    "rimraf": "^5.0.1",
+    "typescript": "^5.1.6"
+  }
+}

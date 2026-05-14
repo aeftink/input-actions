@@ -7,7 +7,7 @@ import {
     StoreProvider,
     useExecuteActions,
     useStore
-} from 'input-actions';
+} from '@input-actions/core';
 import { useEffect, useRef, useState } from 'react';
 import DevTools from './components/DevTools';
 import ProjectManagement from './components/ProjectManagement';

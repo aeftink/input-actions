@@ -1,12 +1,20 @@
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, test } from 'vitest';
-import { StoreProvider, useDispatch, useStore } from '../StoreProvider';
-import { createJotaiStore, ensureJotaiLoaded } from './JotaiAdapter';
-import { createReduxStore, ensureReduxToolkitLoaded } from './ReduxAdapter';
-import { createSimpleStore } from './SimpleAdapter';
-import { createThingStore, ensureThingAtomLoaded } from './ThingAdapter';
-import { createZustandStore, ensureZustandLoaded } from './ZustandAdapter';
+// Integration test: imports each scoped adapter package and runs the same
+// useStore contract against all five. Lives in its own workspace package
+// to break the test-only dependency cycle that would otherwise exist if
+// core devDeps on the adapters (and adapters peerDep on core).
+import {
+  createSimpleStore,
+  StoreProvider,
+  useDispatch,
+  useStore,
+} from '@input-actions/core';
+import { createJotaiStore, ensureJotaiLoaded } from '@input-actions/jotai';
+import { createReduxStore, ensureReduxToolkitLoaded } from '@input-actions/redux';
+import { createThingStore, ensureThingAtomLoaded } from '@input-actions/thi-ng';
+import { createZustandStore, ensureZustandLoaded } from '@input-actions/zustand';
 
 // Parametrized: run the same `useStore` / `useSyncExternalStore` integration
 // assertions against every adapter. The Zustand getSnapshot-stability bug

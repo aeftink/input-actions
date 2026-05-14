@@ -1,6 +1,8 @@
-# input-actions
+# @input-actions/core
 
 Stateless, data-driven state management for React. Every state change is a tuple, not a callback.
+
+This package holds the executor, hooks, state machines, `SimpleStore`, and the action vocabulary. Each adapter lives in its own scoped package — `@input-actions/redux`, `@input-actions/zustand`, `@input-actions/jotai`, `@input-actions/thi-ng`.
 
 ## Why
 
@@ -29,16 +31,16 @@ The same action syntax works for local component state, global stores (Redux/Zus
 ## Install
 
 ```sh
-npm install input-actions
+npm install @input-actions/core
 ```
 
-Optional adapters:
+Adapter packages — install each alongside its underlying library:
 
 ```sh
-npm install @reduxjs/toolkit   # for createReduxStore
-npm install zustand            # for createZustandStore
-npm install jotai              # for createJotaiStore
-npm install @thi.ng/atom       # for createThingStore (built-in undo/redo)
+npm install @input-actions/redux  @reduxjs/toolkit
+npm install @input-actions/zustand zustand
+npm install @input-actions/jotai   jotai
+npm install @input-actions/thi-ng  @thi.ng/atom    # built-in undo/redo
 ```
 
 ## Local state — `useLocalActions`

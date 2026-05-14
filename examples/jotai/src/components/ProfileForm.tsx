@@ -1,4 +1,4 @@
-import { useAsyncOperation, useDispatch, useStore } from 'input-actions';
+import { useAsyncOperation, useDispatch, useStore } from '@input-actions/core';
 import type { AppState } from '../store';
 
 /**

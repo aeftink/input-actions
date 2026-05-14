@@ -1,10 +1,7 @@
 import { createStore } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
-import {
-  AsyncHandlers,
-  createJotaiStoreSync,
-  ensureJotaiLoaded,
-} from 'input-actions';
+import { AsyncHandlers } from '@input-actions/core';
+import { createJotaiStoreSync, ensureJotaiLoaded } from '@input-actions/jotai';
 
 /* ---------- one Jotai store, two consumers ---------- */
 

@@ -1,6 +1,6 @@
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Card, Flex, Grid, Heading, Progress, Select, Slider, Text } from '@radix-ui/themes';
-import { Action, useExecuteActions, useStore } from 'input-actions';
+import { Action, useExecuteActions, useStore } from '@input-actions/core';
 import type { AppStore, Project } from '../store';
 
 function ProjectManagement() {

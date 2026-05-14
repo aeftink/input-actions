@@ -1,0 +1,60 @@
+// @input-actions/core public API.
+
+// Core Types (Action, AsyncOptions, FSM types, ...).
+export * from './types';
+
+// Local Actions Hook.
+export { useLocalActions } from './hooks/useLocalActions';
+
+// Store abstraction + hooks.
+export {
+    StoreProvider,
+    useAsyncOperation,
+    useAsyncOperations,
+    useDispatch,
+    useExecuteActions,
+    useStateMachine,
+    useStore,
+} from './store/StoreProvider';
+export * from './store/types';
+
+// Built-in SimpleStore (only adapter shipped with core; others are
+// `@input-actions/<name>` packages).
+export { createSimpleStore, SimpleStore } from './store/adapters/SimpleAdapter';
+
+// Shared applyAction reducer — exported for adapter authors.
+export { applyAction } from './store/applyAction';
+
+// Core utilities.
+export { extractEventData } from './core/eventExtraction';
+export { executeActions } from './core/executeActions';
+
+// Form Utilities.
+export * from './form/validation';
+export {
+    getInitialValueAtPath, getValueAtPath, setValueAtPath
+} from './utils/path.utils';
+
+// Action Helpers.
+export * from './actions/helpers';
+
+// Logger System.
+export {
+    createComponentLogger,
+    createStoreLogger,
+    debug,
+    disableLogging,
+    enableDebugLogging,
+    enableVerboseLogging,
+    error,
+    info,
+    Logger,
+    logger,
+    LogLevel,
+    setDevelopmentLogging,
+    setProductionLogging,
+    warn,
+} from './utils/logger';
+
+// Re-export React types for convenience.
+export type { ComponentType, ReactNode } from 'react';

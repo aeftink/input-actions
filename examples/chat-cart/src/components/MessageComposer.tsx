@@ -3,7 +3,7 @@ import {
   useDispatch,
   useLocalActions,
   useStateMachine,
-} from 'input-actions';
+} from '@input-actions/core';
 
 /**
  * MessageComposer demonstrates the LOCAL form / GLOBAL action seam:

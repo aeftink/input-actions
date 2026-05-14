@@ -1,4 +1,4 @@
-import { StoreProvider } from 'input-actions';
+import { StoreProvider } from '@input-actions/core';
 import HistoryBar from './components/HistoryBar';
 import TodoComposer from './components/TodoComposer';
 import TodoList from './components/TodoList';

@@ -1,4 +1,4 @@
-import { useDispatch, useStore } from 'input-actions';
+import { useDispatch, useStore } from '@input-actions/core';
 import type { AppState, Todo } from '../store';
 
 export default function TodoList() {

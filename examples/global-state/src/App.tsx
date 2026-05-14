@@ -1,17 +1,21 @@
 import {
-    createReduxStore,
     createSimpleStore,
-    createZustandStore,
-    ensureReduxToolkitLoaded,
-    ensureZustandLoaded,
     executeActions as executeActionsCore,
     Logger,
     LogLevel,
     Store,
     StoreProvider,
     useDispatch,
-    useStore
-} from 'input-actions';
+    useStore,
+} from '@input-actions/core';
+import {
+    createReduxStore,
+    ensureReduxToolkitLoaded,
+} from '@input-actions/redux';
+import {
+    createZustandStore,
+    ensureZustandLoaded,
+} from '@input-actions/zustand';
 import React, { useState } from 'react';
 import './App.css';
 import ShoppingCart from './components/ShoppingCart.tsx';

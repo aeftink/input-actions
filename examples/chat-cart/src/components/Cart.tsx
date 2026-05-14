@@ -3,7 +3,7 @@ import {
   useDispatch,
   useStateMachine,
   useStore,
-} from 'input-actions';
+} from '@input-actions/core';
 import type { AppState, CartItem, Order, Product } from '../store';
 
 /**

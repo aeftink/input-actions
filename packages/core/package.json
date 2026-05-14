@@ -1,13 +1,16 @@
 {
-  "name": "input-actions",
-  "version": "1.0.0",
-  "description": "Stateless, data-driven form management with declarative actions for React",
+  "name": "@input-actions/core",
+  "version": "0.0.0",
+  "description": "Core of the input-actions library — executor, hooks, state machines, async, SimpleStore.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
     "dist",
     "README.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
@@ -31,42 +34,25 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aeftink/input-actions.git"
+    "url": "https://github.com/aeftink/input-actions.git",
+    "directory": "packages/core"
   },
   "bugs": {
     "url": "https://github.com/aeftink/input-actions/issues"
   },
   "homepage": "https://github.com/aeftink/input-actions#readme",
   "peerDependencies": {
-    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
-    "@thi.ng/atom": "^5.0.0",
-    "jotai": "^2.0.0",
-    "react": ">=16.8.0",
-    "zustand": "^4.0.0"
+    "react": ">=16.8.0"
   },
-  "peerDependenciesMeta": {
-    "@reduxjs/toolkit": {
-      "optional": true
-    },
-    "@thi.ng/atom": {
-      "optional": true
-    },
-    "jotai": {
-      "optional": true
-    },
-    "zustand": {
-      "optional": true
-    }
+  "dependencies": {
+    "use-sync-external-store": "^1.6.0"
   },
   "devDependencies": {
-    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
     "@testing-library/react": "^16.3.2",
-    "@thi.ng/atom": "^5.3.63",
     "@types/node": "^25.6.2",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.3.7",
     "@types/use-sync-external-store": "^1.5.0",
-    "jotai": "^2.20.0",
     "jsdom": "^29.1.1",
     "oxlint": "^1.63.0",
     "prettier": "^3.0.0",
@@ -75,13 +61,9 @@
     "rimraf": "^5.0.1",
     "typescript": "^5.1.6",
     "vite": "^6.4.2",
-    "vitest": "^4.1.5",
-    "zustand": "^4.0.0"
+    "vitest": "^4.1.5"
   },
   "engines": {
     "node": ">=14.0.0"
-  },
-  "dependencies": {
-    "use-sync-external-store": "^1.6.0"
   }
 }
