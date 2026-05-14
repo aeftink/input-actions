@@ -25,3 +25,4 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0018](0018-scoped-packages.md) | Scoped packages — @input-actions/<name> | accepted | 2026-05-14 | packaging, structure, monorepo |
 | [0019](0019-mobx-adapter.md) | MobX adapter — observable.box with getBox() escape hatch | accepted | 2026-05-14 | adapters, mobx |
 | [0020](0020-design-philosophy-stateless-data-driven-uis.md) | Design philosophy — stateless, data-driven UIs | accepted | 2026-05-14 | philosophy, design, meta |
+| [0021](0021-action-bindings.md) | Action bindings — defineBindings + useBoundActions | accepted | 2026-05-14 | api, philosophy, ergonomics |

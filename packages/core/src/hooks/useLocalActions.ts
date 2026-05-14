@@ -11,10 +11,12 @@ import {
   Action,
   AsyncHandlers,
   AsyncOperation,
+  BindingsRecord,
   MachineExecutionContext,
   StateMachineDefinition,
   StateMachineValidator,
 } from '../types';
+import { buildBoundHandlers } from '../bindings';
 import {
   getInitialValueAtPath,
   getValueAtPath,
@@ -35,6 +37,7 @@ export function useLocalActions<T extends Record<string, any>>(
   initialState: T,
   asyncHandlers: AsyncHandlers = {},
   stateMachines: StateMachineDefinition[] = [],
+  bindings: BindingsRecord = {},
 ) {
   const [state, setState] = useState<T>(initialState);
 
@@ -245,6 +248,18 @@ export function useLocalActions<T extends Record<string, any>>(
   const asyncOps: Record<string, AsyncOperation> =
     state[ASYNC_STATE_KEY] || {};
 
+  // Symmetry with `useBoundActions`: same shape, different access. Returned
+  // as a function (not a hook) so callers can resolve any id during render
+  // without violating rules-of-hooks.
+  const getBoundActions = <P = unknown>(id: string, params?: P) => {
+    const entry = bindings[id];
+    if (!entry) {
+      console.warn(`getBoundActions: no binding registered for id "${id}"`);
+      return {};
+    }
+    return buildBoundHandlers(entry, params, executeActions);
+  };
+
   const getMachine = (machineName: string) => {
     const currentMode = state[machineName]?.mode;
     if (!fsmValidator) {
@@ -293,5 +308,6 @@ export function useLocalActions<T extends Record<string, any>>(
     getAsyncOp: (operationId: string) =>
       getAsyncOpFromState(state, operationId),
     getMachine,
+    getBoundActions,
   };
 }

@@ -11,11 +11,15 @@ export {
     StoreProvider,
     useAsyncOperation,
     useAsyncOperations,
+    useBoundActions,
     useDispatch,
     useExecuteActions,
     useStateMachine,
     useStore,
 } from './store/StoreProvider';
+
+// Action bindings — see ADR 0021.
+export { defineBindings } from './bindings';
 export * from './store/types';
 
 // Built-in SimpleStore (only adapter shipped with core; others are
