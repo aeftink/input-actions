@@ -24,3 +24,4 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0017](0017-thing-adapter-built-in-undo-redo.md) | thi.ng/atom adapter with built-in undo/redo via History | accepted | 2026-05-14 | adapters, thi.ng, undo-redo |
 | [0018](0018-scoped-packages.md) | Scoped packages — @input-actions/<name> | accepted | 2026-05-14 | packaging, structure, monorepo |
 | [0019](0019-mobx-adapter.md) | MobX adapter — observable.box with getBox() escape hatch | accepted | 2026-05-14 | adapters, mobx |
+| [0020](0020-design-philosophy-stateless-data-driven-uis.md) | Design philosophy — stateless, data-driven UIs | accepted | 2026-05-14 | philosophy, design, meta |
