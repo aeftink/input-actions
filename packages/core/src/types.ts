@@ -90,6 +90,17 @@ export interface AsyncHandlers {
   [key: string]: AsyncHandler;
 }
 
+// Action bindings — see ADR 0021.
+// A binding is either a static action list or a factory that receives
+// per-instance `params` and returns one. The factory form covers parameterised
+// cases (e.g. delete-todo by id) without exploding the bindings record into
+// one entry per instance.
+export type ActionBinding<P = any> = Action[] | ((params: P) => Action[]);
+// Per-id event map. Keys are event names ('onChange', 'onClick', ...).
+export type BindingEntry = Record<string, ActionBinding>;
+// Full bindings record, keyed by component-or-action id.
+export type BindingsRecord = Record<string, BindingEntry>;
+
 // FSM Types
 export interface StateDefinition {
   allowedTransitions: string[];

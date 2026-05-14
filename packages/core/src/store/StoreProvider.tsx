@@ -18,15 +18,18 @@ import {
   Action,
   AsyncHandlers,
   AsyncOperation,
+  BindingsRecord,
   MachineExecutionContext,
   StateMachineDefinition,
   StateMachineValidator,
 } from "../types";
+import { buildBoundHandlers } from "../bindings";
 import { Store, StoreContext } from "./types";
 
 interface EnhancedStoreContext<TState = any> extends StoreContext<TState> {
   asyncHandlers: AsyncHandlers;
   machineContext: MachineExecutionContext;
+  bindings: BindingsRecord;
   dispatch: (action: Action) => void;
 }
 
@@ -43,8 +46,15 @@ export const StoreProvider: React.FC<{
   store: Store;
   asyncHandlers?: AsyncHandlers;
   stateMachines?: StateMachineDefinition[];
+  bindings?: BindingsRecord;
   children: React.ReactNode;
-}> = ({ store, asyncHandlers = {}, stateMachines = [], children }) => {
+}> = ({
+  store,
+  asyncHandlers = {},
+  stateMachines = [],
+  bindings = {},
+  children,
+}) => {
   const refsRef = useRef(createAsyncExecutorRefs());
   const retryTracker = useRef<Map<string, number>>(new Map());
   const delayedActions = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -126,9 +136,10 @@ export const StoreProvider: React.FC<{
       store,
       asyncHandlers,
       machineContext,
+      bindings,
       dispatch,
     }),
-    [store, asyncHandlers, machineContext, dispatch],
+    [store, asyncHandlers, machineContext, bindings, dispatch],
   );
 
   return (
@@ -296,6 +307,31 @@ export const useAsyncOperation = (
     hasError: op?.status === 'error',
     clear,
   };
+};
+
+/**
+ * Resolve a binding id to a `{ eventName: handler }` object. Static bindings
+ * ignore `params`; factory bindings receive it. Components freely mix this
+ * with inline dispatch — both route through the same `executeActions` path.
+ *
+ * Returns an empty object (with a console warning) when the id has no entry,
+ * so consumers can spread the result unconditionally without crashing UI.
+ */
+export const useBoundActions = <P = unknown>(id: string, params?: P) => {
+  const context = useContext(StoreReactContext);
+  if (!context) {
+    throw new Error("useBoundActions must be used within a StoreProvider");
+  }
+  const execute = useExecuteActions();
+  const entry = context.bindings[id];
+
+  return useMemo(() => {
+    if (!entry) {
+      console.warn(`useBoundActions: no binding registered for id "${id}"`);
+      return {};
+    }
+    return buildBoundHandlers(entry, params, execute);
+  }, [entry, params, execute, id]);
 };
 
 /**
