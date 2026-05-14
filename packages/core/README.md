@@ -41,6 +41,7 @@ npm install @input-actions/redux  @reduxjs/toolkit
 npm install @input-actions/zustand zustand
 npm install @input-actions/jotai   jotai
 npm install @input-actions/thi-ng  @thi.ng/atom    # built-in undo/redo
+npm install @input-actions/mobx    mobx            # autorun/reaction outside React
 ```
 
 ## Local state — `useLocalActions`
@@ -328,6 +329,7 @@ const thing = await createThingStore({ count: 0, _async: {} }, { history: true }
 | Zustand | `zustand` | Lightweight runtime |
 | Jotai | `jotai` | Sharing a Jotai store with other app code, Jotai-ecosystem add-ons |
 | thi.ng | `@thi.ng/atom` | Built-in undo/redo via `History`; functional Atom/Cursor/View ecosystem |
+| MobX | `mobx` | `autorun` / `reaction` / `computed` observing state outside React |
 
 `StoreProvider` accepts any of them — adapters share the action surface (`applyAction`), so application code doesn't change. The Jotai adapter wraps state in a single root atom; it does not decompose paths into per-field atoms (the action protocol is path-based, not atom-based). The thi.ng adapter exposes `undo()` / `redo()` / `canUndo()` / `canRedo()` / `clearHistory()` as extension methods when constructed with `{ history: true }`.
 
@@ -396,6 +398,7 @@ Four runnable examples in `examples/`:
 | `chat-cart/` | Two machines + a local form; the FSM/normalize pattern |
 | `jotai/` | input-actions sharing a Jotai store with `atomWithStorage` for free persistence |
 | `thing/` | thi.ng adapter with built-in undo/redo via `History` |
+| `mobx/` | MobX adapter with `autorun` / `reaction` observing state outside React |
 
 Each is a Vite app:
 

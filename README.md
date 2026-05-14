@@ -16,6 +16,7 @@ The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actio
 │   ├── zustand/              ← @input-actions/zustand — peerDep zustand
 │   ├── jotai/                ← @input-actions/jotai   — peerDep jotai
 │   ├── thi-ng/               ← @input-actions/thi-ng  — peerDep @thi.ng/atom (built-in undo/redo)
+│   ├── mobx/                 ← @input-actions/mobx    — peerDep mobx (autorun/reaction outside React)
 │   └── integration-tests/    ← @input-actions/integration-tests (private; cross-adapter parametrized tests)
 ├── examples/
 │   ├── basic-form/           ← @input-actions/core + useLocalActions
@@ -23,7 +24,8 @@ The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actio
 │   ├── global-state/         ← @input-actions/{core,redux,zustand} — multi-backend dashboard
 │   ├── jotai/                ← @input-actions/{core,jotai} + Jotai atomWithStorage on a shared store
 │   ├── redux/                ← @input-actions/{core,redux} — DevTools dashboard
-│   └── thing/                ← @input-actions/{core,thi-ng} — built-in undo/redo
+│   ├── thing/                ← @input-actions/{core,thi-ng} — built-in undo/redo
+│   └── mobx/                 ← @input-actions/{core,mobx} — autorun/reaction outside React
 ├── docs/                     ← documentation site (framework TBD)
 ├── decisions/                ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                 ← operational hand-off for AI sessions
@@ -60,6 +62,7 @@ pnpm --filter input-actions-chat-cart-example dev
 - [`@input-actions/zustand`](packages/zustand/README.md)
 - [`@input-actions/jotai`](packages/jotai/README.md)
 - [`@input-actions/thi-ng`](packages/thi-ng/README.md)
+- [`@input-actions/mobx`](packages/mobx/README.md)
 
 ## License
 

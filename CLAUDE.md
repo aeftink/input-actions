@@ -23,6 +23,7 @@ This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`;
 │   ├── zustand/                 ← @input-actions/zustand — adapter; peerDep zustand
 │   ├── jotai/                   ← @input-actions/jotai   — adapter; peerDep jotai
 │   ├── thi-ng/                  ← @input-actions/thi-ng  — adapter; peerDep @thi.ng/atom
+│   ├── mobx/                    ← @input-actions/mobx    — adapter; peerDep mobx
 │   └── integration-tests/       ← @input-actions/integration-tests — private; cross-adapter test suite
 ├── examples/{basic-form, global-state, redux, chat-cart, jotai, thing}/   ← workspace packages
 ├── docs/                        ← placeholder workspace (framework TBD)
