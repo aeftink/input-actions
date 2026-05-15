@@ -1,0 +1,266 @@
+---
+title: Machine actions
+description: Finite-state machines as data — validated transitions, lifecycle hooks, invariants.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import TrafficLightDemo from '../../../components/TrafficLightDemo.tsx';
+
+State machines are built in. You declare modes, allowed transitions, and optional `onEnter` / `onExit` hooks; the library validates every transition and stamps a `state[machineName].mode` field. Every transition is dispatched as an action tuple — same dispatch path as everything else.
+
+## Try it
+
+A classic traffic light: three modes, strict ordering. Each control dispatches a `machine/...` tuple — recorded below.
+
+<TrafficLightDemo client:load />
+
+Things to notice:
+- **Valid transitions only.** `red → green → yellow → red` is allowed; the buttons for the other directions are disabled because `useStateMachine` exposes `allowedTransitions`.
+- **`force` bypasses the validator.** Sometimes you need to jump modes for recovery or testing.
+- **`sequence` is a single tuple** that walks the machine through multiple modes, firing `onEnter` per step.
+
+## Define a machine
+
+A machine is plain data — a `StateMachineDefinition` object. Drop it on the provider.
+
+```ts
+import type { StateMachineDefinition } from '@input-actions/core';
+
+const trafficLight: StateMachineDefinition = {
+  name: 'light',
+  initialState: 'red',
+  states: {
+    red:    { allowedTransitions: ['green'] },
+    green:  { allowedTransitions: ['yellow'] },
+    yellow: { allowedTransitions: ['red'] },
+  },
+};
+```
+
+```tsx
+import { StoreProvider, createSimpleStore } from '@input-actions/core';
+
+const store = createSimpleStore({ light: { mode: 'red' } });
+
+<StoreProvider store={store} stateMachines={[trafficLight]}>
+  <App />
+</StoreProvider>
+```
+
+Machine state lives at `state[machineName].mode`. The initial state must include the slice — the FSM validator reads from it on every transition.
+
+## `machine/transition`
+
+```ts
+['machine/transition', machineName, targetMode, ...sideEffects: Action[]]
+```
+
+The default. Validates the transition against `allowedTransitions`; if allowed, dispatches `['action/save', [machineName, 'mode'], targetMode]` plus any `onEnter` / `onExit` actions plus the inline `sideEffects`. If denied, writes the error to `state[machineName].error` and leaves the mode alone.
+
+```tsx
+const actions = useActions();
+
+<button onClick={actions(['machine/transition', 'light', 'green'])}>
+  Go
+</button>
+```
+
+Inline side effects fire as part of the same transition:
+
+```ts
+[
+  'machine/transition',
+  'wizard',
+  'reviewing',
+  ['action/save', ['lastReviewedAt'], Date.now()],
+]
+```
+
+## `machine/transition-if`
+
+```ts
+['machine/transition-if', machineName, targetMode,
+  successActions: Action[], fallbackActions: Action[]]
+```
+
+Conditional dispatch. Fires `successActions` if the transition is allowed, `fallbackActions` otherwise. Use it when downstream behaviour should differ on the validator's answer.
+
+```ts
+[
+  'machine/transition-if',
+  'checkout',
+  'paid',
+  [['action/save', ['notice'], 'Order placed!']],   // on success
+  [['action/save', ['notice'], 'Please complete payment first.']],
+]
+```
+
+## `machine/force`
+
+```ts
+['machine/force', machineName, targetMode, ...sideEffects: Action[]]
+```
+
+Bypass the validator. Useful for:
+- Recovery flows (jump back to `idle` from any error state).
+- Test setups (skip past a long path).
+- Devtools wiring.
+
+Use sparingly. The point of an FSM is that transitions are constrained; reaching for `force` is opting out of that contract.
+
+```ts
+['machine/force', 'wizard', 'editing']
+```
+
+## `machine/sequence`
+
+```ts
+['machine/sequence', machineName, steps: Array<{mode: string, actions?: Action[]}>]
+```
+
+Walk the machine through multiple modes in one tuple. Each step:
+- Validates the transition from the current mode.
+- Fires `onExit` for the leaving mode, then `onEnter` for the entering mode ([ADR 0012](https://github.com/your-org/input-actions/blob/main/decisions/0012-sequence-fires-onenter-onexit-hooks.md)).
+- Dispatches the step's optional `actions` array.
+
+```ts
+[
+  'machine/sequence',
+  'wizard',
+  [
+    { mode: 'reviewing' },
+    { mode: 'submitted', actions: [['action/save', ['submittedAt'], Date.now()]] },
+  ],
+]
+```
+
+If any step is invalid, the sequence stops at that step and writes the error to the machine slice.
+
+## `machine/retry`
+
+```ts
+['machine/retry', machineName, targetMode, maxRetries: number, retryActions: Action[]]
+```
+
+Try the transition up to `maxRetries` times. Between attempts, dispatches `retryActions` — typically the cleanup that needs to happen before the next try. Useful when transitions depend on async state that should be invalidated and refreshed on failure.
+
+```ts
+[
+  'machine/retry',
+  'connection',
+  'connected',
+  3,                                                  // up to 3 attempts
+  [['action/save', ['_async', 'connect'], undefined]] // clear stale lifecycle metadata
+]
+```
+
+The retry counter lives in `state[machineName].retryCount` (or similar — see the FSM source for the exact key). The validator's invariants run on every attempt, so you can gate retries on derived state.
+
+## `machine/delay`
+
+```ts
+['machine/delay', machineName, targetMode, delayMs: number, delayedActions: Action[]]
+```
+
+Schedule the transition + follow-ups after `delayMs`. Returns synchronously; the actual transition fires from a `setTimeout` that the provider tracks and clears on unmount.
+
+```ts
+[
+  'machine/delay',
+  'toast',
+  'hidden',
+  3000,
+  [['action/save', ['ui', 'lastDismissed'], 'auto']],
+]
+```
+
+Useful for auto-dismissing notifications, timed transitions, and "after N ms idle, do X" patterns. No `useEffect` cleanup to write — the provider handles the timer.
+
+## `onEnter` / `onExit` hooks
+
+Each mode can declare action arrays that fire when entering or leaving it. The library dispatches them as part of any transition into / out of that mode (including from `sequence`, `force`, etc.).
+
+```ts
+const checkout: StateMachineDefinition = {
+  name: 'checkout',
+  initialState: 'cart',
+  states: {
+    cart: { allowedTransitions: ['shipping'] },
+    shipping: {
+      allowedTransitions: ['payment'],
+      onEnter: [['action/async', 'fetch-rates', 'fetchShippingRates']],
+      onExit:  [['action/save', ['shipping', 'committed'], true]],
+    },
+    payment:  { allowedTransitions: ['confirmed'] },
+    confirmed: {
+      allowedTransitions: [],
+      onEnter: [['action/async', 'flush-cart', 'submitOrder', { strategy: 'prevent' }]],
+    },
+  },
+};
+```
+
+Hooks fire as part of the transition — same dispatch tick. The chat example uses `onEnter('connected')` to drain its offline outbox:
+
+```ts
+connected: {
+  allowedTransitions: ['disconnected', 'reconnecting'],
+  onEnter: [
+    ['action/async', 'flush-outbox', 'flushOutbox', { strategy: 'allow' }],
+  ],
+},
+```
+
+## Invariants
+
+Per-state predicates that gate entry. The transition is denied if the invariant returns a non-null string (which becomes the error message).
+
+```ts
+states: {
+  payment: {
+    allowedTransitions: ['confirmed'],
+    invariants: (state) =>
+      state.payment?.token ? null : 'Payment token required',
+  },
+},
+```
+
+Useful when "you can only enter mode X if the state already satisfies Y" — order is filled before payment, cart is non-empty before checkout. Keeps that rule next to the mode that depends on it instead of scattered around dispatch sites.
+
+## `useStateMachine`
+
+Read-side hook. Returns the current mode plus the validator's view of what's allowed next.
+
+```tsx
+import { useStateMachine } from '@input-actions/core';
+
+function Controls() {
+  const { currentMode, allowedTransitions, canTransitionTo, validateTransition } =
+    useStateMachine('light');
+  // ...
+}
+```
+
+Use `canTransitionTo` to disable buttons. Use `validateTransition` if you need the validator's error message ahead of dispatching.
+
+## Machines and bindings
+
+The bindings layer has a machine-aware variant. `useBoundActions(id)` can return different event maps based on `currentMode`, so JSX renders mode-appropriate controls without per-mode conditionals. See the [bindings quickstart](/quickstart/bindings/) and [ADR 0022](https://github.com/your-org/input-actions/blob/main/decisions/0022-machine-rooted-bindings.md).
+
+## Local machines
+
+`useLocalActions` accepts machines too — same shape, third argument:
+
+```tsx
+const { state, actions, getMachine } = useLocalActions(
+  { wizard: { mode: 'editing' } },
+  {},                  // asyncHandlers
+  [wizardMachine],     // stateMachines
+);
+```
+
+The local `getMachine(name)` function mirrors the global `useStateMachine` hook. Test machine logic in isolation; promote to a global store when it needs to be shared.
+
+## See it in action
+
+The [chat example](https://github.com/your-org/input-actions/tree/main/examples/chat) drives its connection lifecycle through a machine, including `onEnter('connected')` outbox flushing. The [bindings example](https://github.com/your-org/input-actions/tree/main/examples/bindings) includes a small wizard that pairs the FSM with machine-rooted bindings.

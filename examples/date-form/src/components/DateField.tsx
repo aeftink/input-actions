@@ -3,16 +3,15 @@ import type { DateFieldProps } from '../prepare';
 
 /**
  * Pure visual component. Receives every piece of behavior as data via
- * props — including the action arrays to dispatch on input/blur — and a
- * single generic `execute(actions, event?)` function for actually
- * dispatching them. Knows nothing about validation rules, error states,
- * or when to dispatch what.
+ * props — including the action arrays to dispatch on input/blur — and the
+ * shared `actions(...)` function for binding them to event handlers. Knows
+ * nothing about validation rules, error states, or when to dispatch what.
  *
  * Reusable by definition: any consumer can wire this up by passing
  * different action arrays.
  */
 interface Props extends DateFieldProps {
-  execute: (actions: Action[], event?: React.SyntheticEvent) => void;
+  actions: (input: Action | Action[]) => (event?: React.SyntheticEvent) => void;
 }
 
 export default function DateField({
@@ -23,7 +22,7 @@ export default function DateField({
   error,
   inputActions,
   blurActions,
-  execute,
+  actions,
 }: Props) {
   return (
     <div className="field">
@@ -34,8 +33,8 @@ export default function DateField({
           value={value}
           placeholder={placeholder}
           className={error ? 'input error' : 'input'}
-          onInput={(e) => execute(inputActions, e)}
-          onBlur={() => execute(blurActions)}
+          onInput={actions(inputActions)}
+          onBlur={actions(blurActions)}
         />
       </label>
       {message && (

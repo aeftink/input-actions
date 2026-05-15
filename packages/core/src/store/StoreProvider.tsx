@@ -214,6 +214,40 @@ export const useExecuteActions = () => {
 };
 
 /**
+ * The canonical dispatch API for event handlers. Accepts either a single
+ * action tuple or an array of tuples and returns a React event handler that
+ * fires them through the shared executor (event placeholders, async, machine
+ * actions all flow through unchanged).
+ *
+ * ```tsx
+ * const actions = useActions();
+ * // single action — argument is the tuple
+ * <input onChange={actions(['action/save', ['name'], 'event/target.value'])} />
+ * // multiple actions — argument is an array of tuples
+ * <button onClick={actions([
+ *   ['event/preventDefault'],
+ *   ['action/async-prevent', 'submit', 'submit'],
+ * ])} />
+ * ```
+ *
+ * The discriminator is the first element: a string means "single action,"
+ * an array means "list of actions." See ADR 0023.
+ *
+ * For state-derived payloads or conditional dispatch, fall back to
+ * `useDispatch` + an inline closure, or register a factory binding.
+ */
+export const useActions = () => {
+  const execute = useExecuteActions();
+  return (input: Action | Action[]) =>
+    (event?: React.SyntheticEvent) => {
+      const list: Action[] = Array.isArray(input[0])
+        ? (input as Action[])
+        : [input as Action];
+      execute(list, event);
+    };
+};
+
+/**
  * Hook to access async operation state across all ops. Reads from
  * `state[_async]` so it subscribes to the same store everything else does.
  *

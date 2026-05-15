@@ -1,0 +1,87 @@
+---
+title: Redux Toolkit
+description: Time-travel debugging and the Redux DevTools experience, with the input-actions vocabulary on top.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@input-actions/redux` wraps a Redux Toolkit store. Every action you dispatch flows through a single Redux slice as `inputActions/executeAction`, so the Redux DevTools browser extension lights up — with the *original action tuple* visible as the payload.
+
+## Install
+
+```sh
+pnpm add @input-actions/redux @reduxjs/toolkit
+```
+
+## Setup
+
+<Tabs>
+  <TabItem label="Async (recommended)">
+    ```ts
+    import { createReduxStore } from '@input-actions/redux';
+
+    export const store = await createReduxStore({
+      user: { name: '' },
+      count: 0,
+      _async: {},
+    });
+    ```
+    Top-level `await` requires Vite's `target: 'esnext'` (or equivalent). Awaits the dynamic `@reduxjs/toolkit` import internally.
+  </TabItem>
+  <TabItem label="Sync">
+    ```ts
+    import {
+      ensureReduxToolkitLoaded,
+      createReduxStoreSync,
+    } from '@input-actions/redux';
+
+    await ensureReduxToolkitLoaded();
+    export const store = createReduxStoreSync({
+      user: { name: '' },
+      count: 0,
+      _async: {},
+    });
+    ```
+    Equivalent — useful when you want to manage the loader call site yourself.
+  </TabItem>
+</Tabs>
+
+Hand the store to the provider exactly like the built-in `SimpleStore`:
+
+```tsx
+import { StoreProvider } from '@input-actions/core';
+import { store } from './store';
+
+<StoreProvider store={store}>
+  <App />
+</StoreProvider>
+```
+
+<Aside type="note" title="_async slice">
+  RTK reducers don't pre-allocate keys. Include `_async: {}` in your initial state so async-action lifecycle metadata has a place to live. (SimpleStore creates the slice lazily; RTK doesn't.)
+</Aside>
+
+## Unique benefit — Redux DevTools
+
+The adapter calls `configureStore({ reducer, devTools: process.env.NODE_ENV !== 'production' })` under the hood. With the [Redux DevTools browser extension](https://github.com/reduxjs/redux-devtools/tree/main/extension) installed, you get:
+
+- **Time-travel debugging** — step backwards and forwards through every dispatched action. State is replayed by re-running the input-actions executor for each step.
+- **Action history with payloads** — every entry shows `inputActions/executeAction` with the literal action tuple (`['action/save', ['user', 'name'], 'Alex']`) as the payload. Searchable, copy-paste-able.
+- **Diff view** — see exactly which paths in state changed between two actions.
+- **State export/import** — pin a state snapshot, share it in a bug report.
+
+This works because every input-actions dispatch funnels through one Redux action type with the tuple as the payload. The tuple-as-data design means *the entire description of the state change is visible in the DevTools timeline* — not opaque thunk names.
+
+## Native Redux tooling
+
+The adapter doesn't expose a public getter for the underlying Redux store today (the field is private). If you need extra Redux middleware (logger, sentry, custom), the path is to extend the adapter or fork the small setup in `packages/redux/src/index.ts`. The configurator there is ~25 lines.
+
+For most apps, DevTools alone is the win.
+
+## Async actions
+
+Every async strategy (`prevent`, `cancel`, `queue`, `debounce`, `allow`) works unchanged. The adapter's `dispatch` warns and short-circuits when it sees an `action/async*` directly — those go through the executor in `StoreProvider`, which then dispatches the sync follow-ups (`['action/save', ['_async', opId, 'status'], 'success']`, etc.) into Redux normally. From the DevTools perspective: you see one entry per state mutation, which is exactly what you want.
+
+## See it in action
+
+The [redux example](https://github.com/your-org/input-actions/tree/main/examples/redux) wires this all together — open it, open Redux DevTools, click around. Every state change is a tuple you can read.

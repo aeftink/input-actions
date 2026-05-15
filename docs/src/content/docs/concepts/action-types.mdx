@@ -1,0 +1,331 @@
+---
+title: Action types
+description: Every action tuple the library understands, organised by family.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every state change in `input-actions` is a tuple whose first element names what the action does. The full set divides into three families: **sync state**, **async**, and **state machine**. Plus event placeholders, which are values you can put inside any action that get resolved at dispatch time.
+
+The full union is `Action` in `@input-actions/core` ([source](https://github.com/your-org/input-actions/blob/main/packages/core/src/types.ts)) — single source of truth. New variants are added there; everything downstream derives.
+
+## Sync state actions
+
+These mutate state via the shared `applyAction` reducer. Same effect across every adapter ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)).
+
+### `action/save`
+
+```ts
+['action/save', path: string[], value: any]
+```
+
+Set the value at `path`. Creates intermediate objects as needed.
+
+```ts
+['action/save', ['user', 'name'], 'Ada']
+['action/save', ['todos', todoId, 'done'], true]
+['action/save', ['count'], 0]  // overwrite primitives too
+```
+
+### `action/toggle`
+
+```ts
+['action/toggle', path: string[]]
+```
+
+Flip the boolean at `path`. Sets to `true` if the current value is falsy.
+
+```ts
+['action/toggle', ['ui', 'sidebarOpen']]
+['action/toggle', ['todos', todoId, 'done']]
+```
+
+### `action/increment`
+
+```ts
+['action/increment', path: string[], by?: number]
+```
+
+Add `by` (default `1`) to the number at `path`. Treats missing/undefined as `0`.
+
+```ts
+['action/increment', ['count']]
+['action/increment', ['count'], 10]
+```
+
+### `action/decrement`
+
+```ts
+['action/decrement', path: string[], by?: number]
+```
+
+Symmetric to `action/increment`.
+
+```ts
+['action/decrement', ['lives']]
+['action/decrement', ['retries'], 1]
+```
+
+### `action/push`
+
+```ts
+['action/push', path: string[], item: any]
+```
+
+Append `item` to the array at `path`. Treats missing as `[]`.
+
+```ts
+['action/push', ['todos'], { id: '1', text: 'Ship', done: false }]
+['action/push', ['log'], 'connected']
+```
+
+### `action/remove`
+
+```ts
+['action/remove', path: string[], item: any]
+```
+
+Filter `item` out of the array at `path` by strict equality. For object arrays where you need predicate-based removal, model state as a keyed map and use `action/save` with `undefined` to drop a slot.
+
+```ts
+['action/remove', ['tags'], 'urgent']
+```
+
+### `action/merge`
+
+```ts
+['action/merge', path: string[], patch: Record<string, any>]
+```
+
+Shallow-merge `patch` into the object at `path`. Treats missing as `{}`.
+
+```ts
+['action/merge', ['user', 'profile'], { bio: 'New bio', updatedAt: Date.now() }]
+```
+
+### `action/reset`
+
+```ts
+['action/reset']                  // whole-state reset
+['action/reset', path: string[]]  // slice reset
+```
+
+Restores the slice (or the entire state) to its `initialState`. With a path, sibling state is preserved.
+
+```ts
+['action/reset']                            // full wipe
+['action/reset', ['user']]                  // reset just user slice
+['action/reset', ['form', 'errors']]        // reset nested slice
+```
+
+### `action/batch`
+
+```ts
+['action/batch', actions: Action[]]
+```
+
+Dispatch the nested actions in order. Lets you express multi-step updates as a single composable tuple.
+
+```ts
+[
+  'action/batch',
+  [
+    ['action/save', ['form', 'submitted'], true],
+    ['action/reset', ['form', 'errors']],
+    ['action/save', ['ui', 'modalOpen'], false],
+  ],
+]
+```
+
+### `action/event`
+
+```ts
+['action/event', 'event/preventDefault']
+['action/event', 'event/stopPropagation']
+```
+
+Imperative event-side effects you'd otherwise reach for in a callback. Lets `actions(...)` cover form submissions and links without dropping back to closures.
+
+```tsx
+<form onSubmit={actions([
+  ['action/event', 'event/preventDefault'],
+  ['action/async-prevent', 'submit', 'submitForm'],
+])}>
+```
+
+## Event placeholders
+
+Strings that appear in an action's value slot and get **resolved from the React event at dispatch time**. The action tuple stays pure data; the value is filled in when the handler fires.
+
+| Placeholder | Resolves to |
+|---|---|
+| `'event/target.value'` | `event.target.value` — text inputs, selects, textareas |
+| `'event/target.checked'` | `event.target.checked` — checkboxes, radio buttons |
+| `'event/target.selectedIndex'` | `event.target.selectedIndex` — selects |
+| `'event/target.files'` | `event.target.files` — file inputs |
+| `'event/target.dataset'` | `event.target.dataset` — custom `data-*` attributes |
+| `'event/key'` | `event.key` — keyboard event |
+| `'event/keyCode'` | `event.keyCode` — keyboard event (legacy) |
+| `'event/clientX'` | `event.clientX` — mouse event |
+| `'event/clientY'` | `event.clientY` — mouse event |
+| `'event/timestamp'` | `event.timeStamp` — milliseconds since page load |
+| `'event/type'` | `event.type` — `'click'`, `'change'`, … |
+
+Used inside any action's value slot:
+
+```tsx
+<input
+  onChange={actions(['action/save', ['user', 'name'], 'event/target.value'])}
+/>
+<input
+  type="checkbox"
+  onChange={actions(['action/save', ['agreed'], 'event/target.checked'])}
+/>
+```
+
+<Aside type="note" title="Why placeholders?">
+  Without them, you'd capture the event in a closure: `(e) => dispatch(['action/save', path, e.target.value])`. That works but the closure is opaque — devtools see a wrapper, not the action. Placeholders keep the tuple itself pure data, inspectable and replayable.
+</Aside>
+
+## Async actions
+
+Async actions are calls to a named `asyncHandler`. The library tracks lifecycle metadata under `state._async[opId]` ([ADR 0008](https://github.com/your-org/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md)). Handlers receive `{signal: AbortSignal}` as their last argument so cancellation flows through.
+
+### `action/async`
+
+```ts
+['action/async', opId: string, handlerName: string,
+  options?: AsyncConcurrencyStrategy | AsyncOptions,
+  ...args: any[]]
+```
+
+The general form. `options` can be a strategy string (`'allow'`, `'prevent'`, `'cancel'`, `'queue'`, `'debounce'`) or an `AsyncOptions` object with optional `strategy`, `onSuccess`, `onError`, and `delay`. Default strategy is `allow`.
+
+```ts
+['action/async', 'submit', 'submitForm', { strategy: 'prevent', onSuccess: [['action/save', ['submitted'], true]] }, formData]
+['action/async', 'load', 'loadHistory', 'allow', channelId]
+['action/async', 'fetch', 'fetchUser']  // defaults to 'allow'
+```
+
+### `action/async-prevent`
+
+```ts
+['action/async-prevent', opId, handlerName, ...args]
+```
+
+Shorthand for the `prevent` strategy. While an op with `opId` is in flight, duplicate dispatches are ignored.
+
+```ts
+['action/async-prevent', 'connect', 'connect']
+```
+
+### `action/async-cancel`
+
+```ts
+['action/async-cancel', opId, handlerName, ...args]
+```
+
+Shorthand for `cancel`. Aborts the in-flight op via its `AbortSignal` and starts a new one with the same `opId`. Older responses can no longer overwrite newer state.
+
+```ts
+['action/async-cancel', 'search', 'searchMessages', query]
+```
+
+### `action/async-queue`
+
+```ts
+['action/async-queue', opId, handlerName, ...args]
+```
+
+Shorthand for `queue`. Subsequent dispatches with the same `opId` are appended to a per-op queue and drained one at a time.
+
+```ts
+['action/async-queue', 'send-message', 'sendMessage', channelId, text]
+```
+
+### `action/async-debounce`
+
+```ts
+['action/async-debounce', opId, handlerName, delayMs: number, ...args]
+```
+
+Shorthand for `debounce`. Coalesces rapid dispatches; only the latest fires after `delayMs` of silence.
+
+```ts
+['action/async-debounce', 'search', 'searchMessages', 200, query]
+```
+
+<Aside type="tip" title="AsyncOptions">
+  The `onSuccess` / `onError` fields on `AsyncOptions` carry follow-up actions as data. The connection FSM in the chat example uses this to close the connect lifecycle:
+
+  ```ts
+  ['action/async', 'connect', 'connect', {
+    strategy: 'prevent',
+    onSuccess: [['machine/transition', 'connection', 'connected']],
+    onError: [['machine/transition', 'connection', 'disconnected']],
+  }]
+  ```
+
+  No `useEffect` watching the op — the action graph closes the loop.
+</Aside>
+
+## Machine actions
+
+State-machine transitions are dispatched as tuples too. The full showcase, including FSM definition and `onEnter`/`onExit` hooks, is on the [machine actions page](/concepts/machine-actions/). Quick reference here:
+
+### `machine/transition`
+
+```ts
+['machine/transition', machineName, targetMode, ...sideEffects: Action[]]
+```
+
+Validated transition. Falls through with a warning if not allowed.
+
+### `machine/transition-if`
+
+```ts
+['machine/transition-if', machineName, targetMode,
+  successActions: Action[], fallbackActions: Action[]]
+```
+
+Conditional dispatch — fires `successActions` if the transition is allowed, `fallbackActions` otherwise.
+
+### `machine/force`
+
+```ts
+['machine/force', machineName, targetMode, ...sideEffects: Action[]]
+```
+
+Bypasses the validator. Use sparingly — for recovery / debug.
+
+### `machine/sequence`
+
+```ts
+['machine/sequence', machineName, steps: Array<{mode: string, actions?: Action[]}>]
+```
+
+Step the machine through multiple modes, each step optionally dispatching follow-ups. Fires `onEnter`/`onExit` per step.
+
+### `machine/retry`
+
+```ts
+['machine/retry', machineName, targetMode, maxRetries: number, retryActions: Action[]]
+```
+
+Try the transition up to `maxRetries` times, dispatching `retryActions` between attempts.
+
+### `machine/delay`
+
+```ts
+['machine/delay', machineName, targetMode, delayMs: number, delayedActions: Action[]]
+```
+
+Schedule the transition + follow-ups to fire after `delayMs`.
+
+## How are these dispatched?
+
+The [Actions as data](/concepts/actions-as-data/) page covers the underlying idea. The recommended call shape for event handlers is `actions(input)` from `useActions()` (or from `useLocalActions`'s return), where `input` is a single action tuple or an array of them. For programmatic dispatches (inside async handlers, in effects), reach for `useDispatch()` directly.
+
+## How are new action types added?
+
+Edit `Action` in `packages/core/src/types.ts`, then update `applyAction.ts` (sync actions) or the async/machine executors (async + machine actions). Every adapter inherits the new type automatically — that's the [ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md) payoff. Add a test in `packages/core/src/store/StoreProvider.test.tsx` or `useLocalActions.test.ts`.

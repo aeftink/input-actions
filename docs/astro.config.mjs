@@ -18,13 +18,40 @@ export default defineConfig({
           label: 'Start here',
           items: [
             { label: 'Introduction', link: '/' },
-            { label: 'Getting started', link: '/getting-started/' },
+            { label: 'Install', link: '/getting-started/' },
+          ],
+        },
+        {
+          label: 'Quickstart',
+          items: [
+            { label: 'Local state', link: '/quickstart/local-state/' },
+            { label: 'Global state', link: '/quickstart/global-state/' },
+            { label: 'Action bindings', link: '/quickstart/bindings/' },
+          ],
+        },
+        {
+          label: 'Adapters',
+          items: [
+            { label: 'Overview', link: '/adapters/' },
+            { label: 'Redux Toolkit', link: '/adapters/redux/' },
+            { label: 'Zustand', link: '/adapters/zustand/' },
+            { label: 'Jotai', link: '/adapters/jotai/' },
+            { label: 'thi.ng/atom', link: '/adapters/thi-ng/' },
+            { label: 'MobX', link: '/adapters/mobx/' },
           ],
         },
         {
           label: 'Concepts',
           items: [
             { label: 'Actions as data', link: '/concepts/actions-as-data/' },
+            { label: 'Action types', link: '/concepts/action-types/' },
+            { label: 'Machine actions', link: '/concepts/machine-actions/' },
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            { label: 'Building a checkout flow', link: '/guides/checkout/' },
           ],
         },
       ],

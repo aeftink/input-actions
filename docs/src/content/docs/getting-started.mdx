@@ -1,11 +1,11 @@
 ---
-title: Getting started
-description: Install @input-actions/core and write your first action-driven component.
+title: Install
+description: Add @input-actions/core to a React project and pick your starting pattern.
 ---
 
-import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
 
-`input-actions` is a small TypeScript-React library distributed as the scoped package `@input-actions/core`. Adapter packages (Redux, Zustand, Jotai, thi.ng, MobX) ship separately and are optional.
+`@input-actions/core` works in any React 18+ project. Adapter packages (Redux, Zustand, Jotai, thi.ng, MobX) ship separately and are optional — only needed for sharing state across the React tree.
 
 ## Install
 
@@ -27,92 +27,28 @@ import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
   </TabItem>
 </Tabs>
 
-You only need an adapter when you want to share state across the React tree. Component-local state works out of the box with `useLocalActions`.
+That's it for the local-state path. For global state, also install an adapter — see the [Global state quickstart](/quickstart/global-state/).
 
-## Your first component
+## Pick a starting pattern
 
-<Steps>
+Three doors. Pick the one that matches your situation; you can mix them later without rework.
 
-1. **Import the local hook.**
+<CardGrid>
+  <LinkCard
+    title="Local state"
+    description="Component-scoped state via useLocalActions. No setup, no provider. Same action vocabulary as global."
+    href="/quickstart/local-state/"
+  />
+  <LinkCard
+    title="Global state"
+    description="Shared state across components via StoreProvider. Five backing adapters; same vocabulary everywhere."
+    href="/quickstart/global-state/"
+  />
+  <LinkCard
+    title="Action bindings"
+    description="Hoist behaviour out of JSX into a typed registry. Optional. Mix freely with inline actions."
+    href="/quickstart/bindings/"
+  />
+</CardGrid>
 
-   ```tsx
-   import { useLocalActions } from '@input-actions/core';
-   ```
-
-2. **Call it with an initial state.**
-
-   ```tsx
-   const { state, dispatch } = useLocalActions({ name: '', email: '' });
-   ```
-
-   `state` is the current value. `dispatch` accepts action tuples — see below.
-
-3. **Dispatch action tuples in your event handlers.**
-
-   ```tsx
-   <input
-     value={state.name}
-     onChange={(e) => dispatch(['action/save', ['name'], e.target.value])}
-   />
-   ```
-
-   The tuple `['action/save', ['name'], e.target.value]` is the description of what should happen. The library's executor interprets it. The dispatch wrapper exists because React event handlers must be callbacks; the data inside is what matters.
-
-4. **Use event placeholders to skip the wrapper closure entirely.**
-
-   ```tsx
-   <input
-     value={state.name}
-     onChange={(e) =>
-       dispatch(['action/save', ['name'], 'event/target.value'])
-     }
-   />
-   ```
-
-   `'event/target.value'` is resolved by the executor at dispatch time. The action tuple no longer captures `e.target.value`; it just describes the recipe.
-
-</Steps>
-
-## Beyond local state
-
-When several components need to share state, swap `useLocalActions` for `<StoreProvider>` and one of the five adapters:
-
-```tsx
-import { StoreProvider, createSimpleStore, useStore, useDispatch } from '@input-actions/core';
-
-const store = createSimpleStore({ user: { name: '' } });
-
-function App() {
-  return (
-    <StoreProvider store={store}>
-      <NameField />
-      <NameDisplay />
-    </StoreProvider>
-  );
-}
-
-function NameField() {
-  const name = useStore((s) => s.user.name);
-  const dispatch = useDispatch();
-  return (
-    <input
-      value={name}
-      onChange={(e) =>
-        dispatch(['action/save', ['user', 'name'], 'event/target.value'])
-      }
-    />
-  );
-}
-
-function NameDisplay() {
-  const name = useStore((s) => s.user.name);
-  return <p>Hello, {name || 'stranger'}!</p>;
-}
-```
-
-The action vocabulary is identical between local and global. Same tuples, different backing.
-
-## Next steps
-
-- **[Actions as data](/concepts/actions-as-data/)** — the core idea, with a live inspectable demo.
-- More concepts pages — state machines, async strategies, bindings — will land as the site fills in.
+After any of those, the [Actions as data](/concepts/actions-as-data/) concept page explains the underlying idea — why every state change is a tuple instead of a callback.

@@ -1,0 +1,26 @@
+{
+  "name": "input-actions-checkout-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-step checkout flow driven by a global state chart on @input-actions/redux.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@input-actions/core": "workspace:*",
+    "@input-actions/redux": "workspace:*",
+    "@reduxjs/toolkit": "^1.9.5",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@vitejs/plugin-react": "^4.0.3",
+    "typescript": "^5.0.2",
+    "vite": "^5.0.0"
+  }
+}

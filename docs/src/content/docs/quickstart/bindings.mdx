@@ -1,0 +1,141 @@
+---
+title: Action bindings — defineBindings
+description: Hoist behaviour out of JSX into a typed registry. Components reference handlers by id.
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import BindingsDemo from '../../../components/BindingsDemo.tsx';
+
+A central place for every behaviour your app dispatches. Components reach for handlers by id with `useBoundActions(id)` and don't construct action tuples inline. Optional — bindings coexist with the inline `actions(...)` pattern, mix freely.
+
+The two panels below share one store. The counter uses a *static* binding; each todo row uses a *factory* binding that receives its own `id` as a param.
+
+<BindingsDemo client:load />
+
+## The whole thing
+
+```tsx
+import {
+  createSimpleStore,
+  defineBindings,
+  StoreProvider,
+  useBoundActions,
+  useStore,
+} from '@input-actions/core';
+
+const store = createSimpleStore({
+  count: 0,
+  todos: {
+    a: { id: 'a', text: 'Ship docs', done: true },
+    b: { id: 'b', text: 'Wire bindings quickstart', done: false },
+  },
+});
+
+const bindings = defineBindings({
+  // Static — same actions every time.
+  counter: {
+    onIncrement: [['action/increment', ['count']]],
+    onDecrement: [['action/decrement', ['count']]],
+    onReset: [['action/save', ['count'], 0]],
+  },
+  // Factory — receives per-instance params at click time.
+  'todo-item': {
+    onToggle: (p: { id: string }) => [
+      ['action/toggle', ['todos', p.id, 'done']],
+    ],
+  },
+});
+
+export default function App() {
+  return (
+    <StoreProvider store={store} bindings={bindings}>
+      <Counter />
+      <TodoList />
+    </StoreProvider>
+  );
+}
+
+function Counter() {
+  const count = useStore((s) => s.count);
+  const handlers = useBoundActions('counter');
+  return (
+    <>
+      <p>Count: {count}</p>
+      <button onClick={() => handlers.onDecrement?.()}>−</button>
+      <button onClick={() => handlers.onIncrement?.()}>+</button>
+      <button onClick={() => handlers.onReset?.()}>Reset</button>
+    </>
+  );
+}
+
+function TodoRow({ todo }) {
+  const handlers = useBoundActions('todo-item', { id: todo.id });
+  return (
+    <li>
+      <input
+        type="checkbox"
+        checked={todo.done}
+        onChange={() => handlers.onToggle?.()}
+      />
+      {todo.text}
+    </li>
+  );
+}
+```
+
+## What's happening
+
+- **`defineBindings(record)`** is a TypeScript inference helper. It returns its input unchanged so you can `typeof appBindings` later for your own typing.
+- **`<StoreProvider bindings={...}>`** threads the registry through React context. Optional — providers without `bindings` work identically to before.
+- **`useBoundActions(id, params?)`** looks up the entry for `id` and returns an object of event handlers. Static entries ignore `params`; factory entries receive them at dispatch time.
+
+## Static vs. factory bindings
+
+Use whichever fits the binding:
+
+<CardGrid>
+  <Card title="Static" icon="puzzle">
+    The actions don't depend on per-instance data. Same tuples every dispatch. The binding value is an action list.
+  </Card>
+  <Card title="Factory" icon="setting">
+    The actions depend on which instance triggered them — a todo id, a row index. The binding value is a function that receives those params and returns an action list.
+  </Card>
+</CardGrid>
+
+## When to reach for bindings
+
+<Aside type="tip">
+  Bindings shine when the same behaviour fires from multiple components, or when an app is state-chart-shaped (different actions per mode). For one-off buttons and inputs, the inline `actions(...)` pattern is still the lighter choice.
+</Aside>
+
+Mixing is encouraged — the same component can call `useBoundActions` for one event and inline `actions(...)` for another. Both terminate in the same executor.
+
+## Machine-rooted bindings
+
+Bindings can also vary by current state-machine mode. The entry's `modes` field maps each mode to its own event map; the hook re-renders when the machine transitions and exposes only the handlers defined for the current mode.
+
+```ts
+defineBindings({
+  'wizard.controls': {
+    machine: 'wizard',
+    modes: {
+      editing: {
+        onPrimary: [['machine/transition', 'wizard', 'reviewing']],
+        onCancel: [['action/reset']],
+      },
+      reviewing: {
+        onPrimary: [['machine/transition', 'wizard', 'submitted']],
+        onBack: [['machine/transition', 'wizard', 'editing']],
+      },
+    },
+  },
+});
+```
+
+A concepts page on this lands soon — for now see the [bindings example](https://github.com/your-org/input-actions/tree/main/examples/bindings) and [ADR 0022](https://github.com/your-org/input-actions/blob/main/decisions/0022-machine-rooted-bindings.md).
+
+## Next
+
+- **[Actions as data](/concepts/actions-as-data/)** — the underlying idea behind all of this.
+- **[Local state quickstart](/quickstart/local-state/)** — for non-shared state.
+- **[Global state quickstart](/quickstart/global-state/)** — the plain non-bindings variant of this page.

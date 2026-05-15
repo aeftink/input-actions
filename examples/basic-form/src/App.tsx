@@ -52,6 +52,7 @@ const asyncHandlers = {
 function App() {
   const {
     state,
+    actions,
     executeActions,
     isLoading,
     hasError,
@@ -102,10 +103,10 @@ function App() {
                 type="text"
                 value={state.username}
                 placeholder="Enter username"
-                onInput={(e) => executeActions([
+                onInput={actions([
                   ['action/save', ['username'], 'event/target.value'],
                   ['action/async-debounce', 'auto-save', 'autoSave', 1000, state]
-                ], e)}
+                ])}
               />
             </label>
           </div>
@@ -117,12 +118,10 @@ function App() {
                 type="email"
                 value={state.email}
                 placeholder="Enter email"
-                onInput={(e) => executeActions([
-                  ['action/save', ['email'], 'event/target.value']
-                ], e)}
-                onBlur={(e) => executeActions([
-                  ['action/async-prevent', 'validate-email', 'validateEmail', 'event/target.value']
-                ], e)}
+                onInput={actions(['action/save', ['email'], 'event/target.value'])}
+                onBlur={actions([
+                  'action/async-prevent', 'validate-email', 'validateEmail', 'event/target.value'
+                ])}
               />
               {isLoading('validate-email') && (
                 <span className="loading">Validating email...</span>
@@ -143,9 +142,7 @@ function App() {
                 type="password"
                 value={state.password}
                 placeholder="Enter password (min 6 characters)"
-                onInput={(e) => executeActions([
-                  ['action/save', ['password'], 'event/target.value']
-                ], e)}
+                onInput={actions(['action/save', ['password'], 'event/target.value'])}
               />
               {state.password && state.password.length < 6 && (
                 <span className="error">Password must be at least 6 characters</span>
@@ -160,9 +157,7 @@ function App() {
                 type="password"
                 value={state.confirmPassword}
                 placeholder="Confirm your password"
-                onInput={(e) => executeActions([
-                  ['action/save', ['confirmPassword'], 'event/target.value']
-                ], e)}
+                onInput={actions(['action/save', ['confirmPassword'], 'event/target.value'])}
               />
               {state.confirmPassword && state.password !== state.confirmPassword && (
                 <span className="error">Passwords do not match</span>
@@ -175,9 +170,7 @@ function App() {
               Country
               <select
                 value={state.country}
-                onChange={(e) => executeActions([
-                  ['action/save', ['country'], 'event/target.value']
-                ], e)}
+                onChange={actions(['action/save', ['country'], 'event/target.value'])}
               >
                 <option value="">Select a country</option>
                 <option value="us">United States</option>
@@ -195,9 +188,7 @@ function App() {
                 value={state.bio}
                 placeholder="Tell us about yourself..."
                 rows={3}
-                onInput={(e) => executeActions([
-                  ['action/save', ['bio'], 'event/target.value']
-                ], e)}
+                onInput={actions(['action/save', ['bio'], 'event/target.value'])}
               />
               <small>{state.bio.length} characters</small>
             </label>
@@ -208,9 +199,7 @@ function App() {
               <input
                 type="checkbox"
                 checked={state.newsletter}
-                onChange={(e) => executeActions([
-                  ['action/toggle', ['newsletter']]
-                ], e)}
+                onChange={actions(['action/toggle', ['newsletter']])}
               />
               Subscribe to newsletter
             </label>
@@ -219,9 +208,7 @@ function App() {
           <div className="form-actions">
             <button
               type="button"
-              onClick={() => executeActions([
-                ['action/reset']
-              ])}
+              onClick={actions(['action/reset'])}
               className="button secondary"
             >
               Reset Form
@@ -230,7 +217,7 @@ function App() {
             <button
               type="submit"
               disabled={!isFormValid || isLoading('submit')}
-              onClick={(e) => executeActions([
+              onClick={actions([
                 ['action/event', 'event/preventDefault'],
                 ['action/async-prevent', 'submit', 'submitForm', {
                   username: state.username,
@@ -240,7 +227,7 @@ function App() {
                   bio: state.bio,
                   newsletter: state.newsletter
                 }]
-              ], e)}
+              ])}
               className="button primary"
             >
               {isLoading('submit') ? 'Submitting...' : 'Submit'}
@@ -270,33 +257,25 @@ function App() {
             <p>Click count: {state.clickCount}</p>
             <div className="button-group">
               <button
-                onClick={() => executeActions([
-                  ['action/increment', ['clickCount'], 1]
-                ])}
+                onClick={actions(['action/increment', ['clickCount'], 1])}
                 className="button small"
               >
                 +1
               </button>
               <button
-                onClick={() => executeActions([
-                  ['action/increment', ['clickCount'], 5]
-                ])}
+                onClick={actions(['action/increment', ['clickCount'], 5])}
                 className="button small"
               >
                 +5
               </button>
               <button
-                onClick={() => executeActions([
-                  ['action/decrement', ['clickCount'], 1]
-                ])}
+                onClick={actions(['action/decrement', ['clickCount'], 1])}
                 className="button small"
               >
                 -1
               </button>
               <button
-                onClick={() => executeActions([
-                  ['action/save', ['clickCount'], 0]
-                ])}
+                onClick={actions(['action/save', ['clickCount'], 0])}
                 className="button small secondary"
               >
                 Reset
@@ -312,9 +291,10 @@ function App() {
                 type="text"
                 value={state.currentTag}
                 placeholder="Enter a tag"
-                onInput={(e) => executeActions([
-                  ['action/save', ['currentTag'], 'event/target.value']
-                ], e)}
+                onInput={actions(['action/save', ['currentTag'], 'event/target.value'])}
+                // Conditional dispatch (only on Enter, only when trimmed) needs
+                // a callback — `actions(...)` is the shorthand for the
+                // unconditional case; reach for executeActions here.
                 onKeyPress={(e) => {
                   if (e.key === 'Enter' && state.currentTag.trim()) {
                     executeActions([
@@ -325,11 +305,9 @@ function App() {
                 }}
               />
               <button
-                onClick={() => executeActions([
-                  ['action/batch', [
-                    ['action/push', ['tags'], state.currentTag.trim()],
-                    ['action/save', ['currentTag'], '']
-                  ]]
+                onClick={actions([
+                  ['action/push', ['tags'], state.currentTag.trim()],
+                  ['action/save', ['currentTag'], '']
                 ])}
                 disabled={!state.currentTag.trim()}
                 className="button small"
@@ -343,9 +321,7 @@ function App() {
                 <span key={index} className="tag">
                   {tag}
                   <button
-                    onClick={() => executeActions([
-                      ['action/remove', ['tags'], tag]
-                    ])}
+                    onClick={actions(['action/remove', ['tags'], tag])}
                     className="tag-remove"
                   >
                     ×
@@ -356,9 +332,7 @@ function App() {
 
             {state.tags.length > 0 && (
               <button
-                onClick={() => executeActions([
-                  ['action/save', ['tags'], []]
-                ])}
+                onClick={actions(['action/save', ['tags'], []])}
                 className="button small secondary"
               >
                 Clear All Tags

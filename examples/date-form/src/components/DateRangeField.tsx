@@ -8,15 +8,15 @@ import DateField from './DateField';
  * was handled in `prepareDateRange` and arrived in props as data.
  */
 interface Props extends DateRangeFieldProps {
-  execute: (actions: Action[], event?: React.SyntheticEvent) => void;
+  actions: (input: Action | Action[]) => (event?: React.SyntheticEvent) => void;
 }
 
-export default function DateRangeField({ from, to, message, error, execute }: Props) {
+export default function DateRangeField({ from, to, message, error, actions }: Props) {
   return (
     <div className="field range">
       <div className="range-row">
-        <DateField {...from} execute={execute} />
-        <DateField {...to} execute={execute} />
+        <DateField {...from} actions={actions} />
+        <DateField {...to} actions={actions} />
       </div>
       {message && (
         <p className={error ? 'message error' : 'message help'}>{message}</p>

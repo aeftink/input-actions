@@ -2,16 +2,16 @@ import type { Action } from '@input-actions/core';
 import type { SubmitButtonProps } from '../prepare';
 
 interface Props extends SubmitButtonProps {
-  execute: (actions: Action[], event?: React.SyntheticEvent) => void;
+  actions: (input: Action | Action[]) => (event?: React.SyntheticEvent) => void;
 }
 
-export default function SubmitButton({ text, enabled, clickActions, execute }: Props) {
+export default function SubmitButton({ text, enabled, clickActions, actions }: Props) {
   return (
     <button
       type="button"
       disabled={!enabled}
       className="submit"
-      onClick={() => execute(clickActions)}
+      onClick={actions(clickActions)}
     >
       {text}
     </button>
