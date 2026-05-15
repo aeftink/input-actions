@@ -40,7 +40,8 @@ The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actio
 │   ├── date-form/            ← Johansen/Omprakash article example — pure prepareUIData + actions-as-data
 │   ├── bindings/             ← inline vs. `defineBindings` side-by-side over one shared store
 │   ├── chat/                 ← comprehensive: FSM + all 5 async strategies + machine-rooted bindings + local/global mix on RTK
-│   └── checkout/             ← global state chart driving a six-step checkout wizard on RTK
+│   ├── checkout/             ← global state chart driving a six-step checkout wizard on RTK
+│   └── RWA/                  ← Cypress Real World App subset on RTK: auth FSM, multi-step new-tx FSM, paged feed, optimistic likes
 ├── docs/                     ← documentation site (Astro Starlight)
 ├── decisions/                ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                 ← operational hand-off for AI sessions

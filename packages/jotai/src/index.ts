@@ -106,7 +106,9 @@ export class JotaiAdapter<TState = any> implements Store<TState> {
       actionType.startsWith('machine/')
     ) {
       this.logger.warn(
-        `JotaiAdapter received ${actionType} — should be handled by the dispatch chain, not the adapter.`,
+        `JotaiAdapter received '${actionType}' — async and machine actions are interpreted ` +
+          `by the executor inside StoreProvider / useLocalActions, not the adapter's sync dispatch. ` +
+          `From handlers, prefer FSM onEnter or action-level onSuccess/onError for cascade effects.`,
       );
       return;
     }

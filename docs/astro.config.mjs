@@ -44,6 +44,7 @@ export default defineConfig({
           label: 'Concepts',
           items: [
             { label: 'Actions as data', link: '/concepts/actions-as-data/' },
+            { label: 'Data flow', link: '/concepts/data-flow/' },
             { label: 'Action types', link: '/concepts/action-types/' },
             { label: 'Machine actions', link: '/concepts/machine-actions/' },
           ],
@@ -52,6 +53,28 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Building a checkout flow', link: '/guides/checkout/' },
+          ],
+        },
+        {
+          label: 'Migration',
+          items: [
+            { label: 'Overview & pitfalls', link: '/migration/' },
+            { label: 'From useState', link: '/migration/from-usestate/' },
+            {
+              label: 'From useReducer + Context',
+              link: '/migration/from-usereducer/',
+            },
+          ],
+        },
+        {
+          label: 'Testing',
+          items: [
+            { label: 'Overview & philosophy', link: '/testing/' },
+            { label: 'Unit testing recipes', link: '/testing/unit/' },
+            {
+              label: 'Component testing recipes',
+              link: '/testing/components/',
+            },
           ],
         },
       ],
