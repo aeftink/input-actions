@@ -1,0 +1,368 @@
+---
+title: Data flow
+description: The end-to-end pipeline, and where to do work — modify input before it lands in the store, or derive it on the way out via selectors.
+---
+
+import { Aside, Card, CardGrid, Steps } from '@astrojs/starlight/components';
+
+`input-actions` has one direction of data flow. Every piece is pure or near-pure. Knowing *where in the pipeline* to do a given piece of work — normalize an input, compute a total, format a string — is the most consequential design decision when you build with the library.
+
+This page covers two things: the pipeline, and the rule for *before-save vs after-save* work.
+
+## The pipeline
+
+```
+Event → Action tuple → Executor → applyAction (reducer) → Store → Selector → UI
+         ↑                                                          ↓
+         bindings or actions(...)                       useStore(s => prepare...)
+```
+
+<Steps>
+
+1. **An event happens.** A click, an input change, a `setInterval` callback, an async resolution.
+2. **An action tuple is produced.** Either inline via `actions(['action/save', path, value])`, via a registered binding (`useBoundActions('id')`), or programmatically (`useDispatch()`, `store.dispatch(...)`).
+3. **The executor interprets it.** Resolves event placeholders (`'event/target.value'` → the actual value), runs async strategies, validates machine transitions, dispatches follow-up actions.
+4. **`applyAction` mutates state.** The shared pure reducer ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) computes the next state. Same function across every adapter.
+5. **The store commits.** Each adapter wires this differently (Redux dispatches a slice action, Zustand calls `set`, etc.), but consumers don't see those internals.
+6. **Selectors derive.** `useStore((s) => prepareX(s))` runs against the new state. The result is what the component sees.
+7. **The component renders.** Pure visual building blocks — they take data and render.
+
+</Steps>
+
+Two surfaces where *your code* runs in this pipeline:
+
+- **Before the store** — action factories, bindings, async handlers. The work happens between event and store commit.
+- **After the store** — selectors, `prepareUIData` functions. The work happens between store and render.
+
+## What the articles framed as data-flow problems
+
+The library is designed to solve a specific cluster of problems documented in two articles ([ADR 0020](https://github.com/your-org/input-actions/blob/main/decisions/0020-design-philosophy-stateless-data-driven-uis.md)):
+
+- **Component-local state can't coordinate.** Cross-field validation, sibling synchronization — solved by lifting to a single source of truth (the store).
+- **Callback cascades.** `onError → parent → onErrorResolved` between siblings — solved by both siblings reading the same store slice.
+- **Prop drilling.** Handlers and values passed through wrappers — solved by selector subscriptions and bindings.
+- **Imperative `useEffect` synchronization.** Effects watching state to mutate other state — solved by deriving downstream values from upstream ones via pure selectors.
+- **Continuation-passing for async.** Nested callbacks coordinating async checks — solved by action-level `onSuccess` / `onError`.
+- **Multiple sources of truth.** The same fact in two places — solved by storing once and deriving the rest.
+
+The pipeline above is the answer to all six.
+
+## Modify before save, or derive after save?
+
+The interesting decision when you sit down to write a feature. The same logical operation could often go in either place; the answer depends on what *kind* of operation it is.
+
+### Modify **before** save
+
+Use when you're at a **boundary** — converting some external shape into the app's domain shape, or capturing information that has no other source.
+
+| Case | Why |
+|---|---|
+| **Input normalization** — trim whitespace, lowercase emails, strip formatting chars from card numbers | The "raw" form value isn't worth keeping; the normalized form is what the app reasons about |
+| **Generating ids / timestamps** — `id: Date.now()` when pushing a new todo or message | The information isn't in state — it comes from the wall clock or a randomness source |
+| **Server response shaping** — async handler maps `{user_id, full_name}` → `{id, name}` before dispatching `action/save` | The wire shape is incidental; the domain shape is what the rest of the app expects |
+| **Composing a domain event from transient pieces** — `composer.send` factory reads `draft` from params, builds `{ id, text: draft, done: false }`, then clears draft | The action represents a transition; the store sees the result, not the keystrokes |
+
+```ts
+// Example: composing a domain event from transient pieces
+defineBindings({
+  'composer.send': {
+    onClick: (p: { draft: string }) => {
+      const id = String(Date.now());            // not in state — wall clock
+      const trimmed = p.draft.trim();           // normalization
+      if (!trimmed) return [];                  // skip dispatch if empty
+      return [
+        ['action/push', ['todos'], { id, text: trimmed, done: false }],
+        ['action/save', ['composer', 'draft'], ''],
+      ];
+    },
+  },
+});
+```
+
+```ts
+// Example: server response shaping inside an async handler
+async fetchUser(userId, { signal }) {
+  const raw = await api.get(`/users/${userId}`, { signal });
+  // Normalize wire shape → domain shape before the store sees it.
+  store.dispatch(['action/save', ['users', raw.user_id], {
+    id: String(raw.user_id),
+    name: raw.full_name,
+    email: raw.contact?.email ?? '',
+  }]);
+  return raw;
+}
+```
+
+### Derive **after** save
+
+Use when you're projecting **domain data to a view shape**, or computing a fact about state that's a pure function of what's already there.
+
+| Case | Why |
+|---|---|
+| **Subtotals, totals, counts** — `prepareCart(state)` derives line subtotals from `price × qty` | Storing them couples writes (every qty change has to update the total) |
+| **Formatted display strings** — `formatMoney(cents)`, relative timestamps, full-name concatenation | Pure function of state; cheap; storing means stale data |
+| **Validation flags / error messages** — `isAddressValid(state)`, `prepareWizardGate(state)` | The "is this valid?" answer is a function of the current values; storing it duplicates the source |
+| **Predicates that gate UI** — disabled-button logic, "is the form dirty?", row-highlight conditions | Selectors read narrow slices; React only re-renders when the derived value changes |
+| **Filtering / sorting of lists** — `visibleTodos(state)`, `sortedByPriority(state)` | The full list is the model; views are arbitrary projections |
+
+```ts
+// Example: subtotals and totals derived from raw lines
+export function prepareCart(state: AppState) {
+  const lines = state.cart.lines.map((line) => {
+    const item = state.catalog[line.itemId];
+    return {
+      ...line,
+      item,
+      subtotalCents: item.price * line.qty,
+    };
+  });
+  return {
+    lines,
+    subtotalCents: lines.reduce((sum, l) => sum + l.subtotalCents, 0),
+    isEmpty: lines.length === 0,
+  };
+}
+
+function CartSummary() {
+  const cart = useStore((s) => prepareCart(s), shallowEqualCart);
+  return <p>{formatMoney(cart.subtotalCents)}</p>;
+}
+```
+
+```ts
+// Example: validation as derived state
+export function isAddressValid(state: AppState): boolean {
+  const a = state.address;
+  return !!(a.name.trim() && a.line1.trim() && a.city.trim() && a.postalCode.trim());
+}
+
+function NextButton() {
+  const canAdvance = useStore(isAddressValid);
+  return <button disabled={!canAdvance}>Next →</button>;
+}
+```
+
+## The heuristic
+
+<Aside type="tip" title="One sentence">
+  **The store holds the model. Selectors derive the view.**
+</Aside>
+
+State should be the canonical domain shape — the smallest representation that lets every other piece be derived. Anything that's *already implied* by the store doesn't belong in it; compute it on read.
+
+Anything that *isn't implied* by the store — fresh ids, wall-clock times, externally-shaped responses, user-input normalizations — normalize it *before* it lands, so the store stays clean.
+
+## Where the derivation runs
+
+Once you've committed to deriving after save, there's a follow-up question: *where in the consumer side does the prepare function actually execute?* The default pattern is in the component, via a selector:
+
+```ts
+const cart = useStore((s) => prepareCart(s), shallowEqualCart);
+```
+
+That works, but it's worth understanding what it actually does, and the options when the default starts hurting.
+
+### What the default actually does
+
+`useStore` is `useSyncExternalStoreWithSelector` under the hood. When the store emits a change:
+
+1. *Every* subscriber re-runs its selector on the new state.
+2. The result is compared to the previous result via the equality function (`Object.is` by default, your custom `shallowEqualCart` here).
+3. If equal → no re-render. If different → re-render.
+
+If 10 components subscribe with `prepareCart`, `prepareCart` runs **10 times per dispatch** — once per subscriber. The library doesn't share that work across subscribers. The equality check prevents the re-renders, not the recomputes.
+
+For cheap pure functions (sub-millisecond), this is fine and matches React idiom. It starts to matter when the derivation is genuinely expensive, has many consumers, *and* the store mutates frequently.
+
+### Strategy 1 — wrap the selector in a custom hook (default style)
+
+The standard pattern, refined for ergonomics. The equality function lives *with* the prepare function instead of at every call site.
+
+```ts
+// src/selectors.ts
+export function useCart() {
+  return useStore((s: AppState) => prepareCart(s), shallowEqualCart);
+}
+```
+
+```tsx
+function CartSummary() {
+  const cart = useCart();   // no equality function to remember at the call site
+  return <p>{formatMoney(cart.subtotalCents)}</p>;
+}
+```
+
+Same performance characteristics as a direct `useStore` call, but the consumer code stays clean and the equality logic is in one place. This should be the default style — there's no downside.
+
+### Strategy 2 — memoize when subscribers share work
+
+When the derivation is expensive *and* many components want the result, a tiny memoizer eliminates duplicate work across subscribers:
+
+```ts
+// src/memo.ts — five lines, zero dependencies
+export function memoLast<S, R>(fn: (s: S) => R): (s: S) => R {
+  let last: { state: S; result: R } | undefined;
+  return (state) => {
+    if (last && last.state === state) return last.result;
+    const result = fn(state);
+    last = { state, result };
+    return result;
+  };
+}
+```
+
+```ts
+// src/selectors.ts
+import { memoLast } from './memo';
+
+const memoizedPrepareCart = memoLast(prepareCart);
+
+export function useCart() {
+  return useStore((s: AppState) => memoizedPrepareCart(s), shallowEqualCart);
+}
+```
+
+Now `prepareCart` runs **once per state change** — the other 9 subscribers hit the cache. The equality check still runs per-subscriber (to decide re-render), but the work that *produces* the candidate value is shared.
+
+The cache key is state identity. Since `applyAction` returns a new state reference on every dispatch, this is essentially "cache the last state's result." For slice-level caching (recompute only when `cart` or `catalog` change, not on any mutation), reach for [`reselect`](https://github.com/reduxjs/reselect) — it's a heavier dependency than `memoLast`, but the slice-input semantics are valuable when many derivations live downstream of stable slices.
+
+<Aside type="caution" title="Profile before memoizing">
+  The memoization itself has overhead — closure allocation, an equality check per call. For cheap derivations, that overhead can match or exceed the recompute cost. Reach for `memoLast` when profiling shows the derivation accounting for measurable time, not preemptively.
+</Aside>
+
+### Strategy 3 — one centralized `prepareUIData(state)`
+
+The maximalist form, from Christian Johansen's [article](https://cjohansen.no/stateless-data-driven-uis/). One function returns the entire prop tree for the page:
+
+```ts
+export function prepareUIData(state: AppState) {
+  return {
+    cart: prepareCart(state),
+    address: prepareAddress(state),
+    payment: preparePayment(state),
+    totals: prepareTotals(state),
+    wizardGate: prepareWizardGate(state),
+  };
+}
+```
+
+Two ways to consume:
+
+```tsx
+// (a) Narrow selector — prepareUIData runs once per subscriber per state change.
+const cart = useStore((s) => prepareUIData(s).cart, shallowEqualCart);
+
+// (b) Memoize the top-level — prepareUIData runs once per state change, shared by all.
+const memoized = memoLast(prepareUIData);
+const cart = useStore((s) => memoized(s).cart, shallowEqualCart);
+```
+
+When this shape wins:
+
+- The page is **state-chart-shaped** — one logical flow, one centralized view-derivation function reads better than many scattered prepares.
+- You want **one place to test** the whole state-to-view projection. `prepareUIData(stateLiteral)` returns the entire prop tree; assert against it.
+- You're literally implementing the article's pattern (`examples/date-form/` does this).
+
+When narrower selectors win:
+
+- The page has **independent regions** that don't share state. Each region's selector is small and easy to read on its own.
+- You want **subscription granularity** — different components subscribe to different slices, so unrelated state changes don't reach them.
+
+Both compose. You can centralize `prepareUIData` for the page chrome and use narrow selectors for hot data lists.
+
+### Strategy 4 — adapter-specific derived primitives
+
+If you're already on Jotai, derived atoms cache across consumers for free:
+
+```ts
+const cartAtom = atom((get) => prepareCart(get(rootAtom)));
+// Components: useAtom(cartAtom) — re-runs only when rootAtom changes.
+```
+
+Same idea is reachable via MobX `computed` on `store.getBox()`, or via thi.ng's `Cursor` derivatives. These give you proper shared-result caching without rolling your own `memoLast`.
+
+The trade-off: **adapter lock-in**. A component reading a derived Jotai atom won't work on the SimpleStore, RTK, or Zustand adapters. If portability across adapters matters (it usually does for shared components), keep derivations in plain functions and reach for `memoLast` instead of adapter primitives.
+
+### Choosing a strategy
+
+| Situation | Strategy |
+|---|---|
+| Default for new code | Strategy 1 — custom hook wrapper |
+| Profiling shows a derivation eating real time | Strategy 2 — wrap with `memoLast` |
+| The page is state-chart-shaped, or you want one function to test | Strategy 3 — centralized `prepareUIData` (often combined with `memoLast`) |
+| You're locked into one adapter and want native caching | Strategy 4 — derived atoms / computeds / cursors |
+| You're tempted to store a derived value in state | Re-read [Failure modes](#failure-modes-to-avoid). Try Strategy 2 first. |
+
+State should be the canonical domain shape — the smallest representation that lets every other piece be derived. If something is *already implied* by the store, don't put it there; compute it on read.
+
+If something *isn't implied* by the store — fresh ids, wall-clock times, externally-shaped responses, user-input normalizations — normalize it *before* it lands, so the store stays clean.
+
+## Failure modes to avoid
+
+### Storing derived values "for performance"
+
+```ts
+// Bad
+['action/save', ['cart', 'subtotalCents'], computeSubtotal(state)]
+```
+
+Almost always premature. Selectors are cheap — `useStore((s) => prepareCart(s), shallowEqualCart)` only re-renders consumers when the derived value actually changes. Storing means manual sync on every write that affects the underlying lines. A single missed sync site is a stale-total bug.
+
+If profiling later shows a derivation is genuinely expensive, memoize the *selector* (e.g., via `reselect` or a custom shallow-equality function), not the *state*.
+
+### Storing unnormalized input
+
+```ts
+// Bad
+['action/save', ['payment', 'cardNumber'], rawValue]    // '4242 4242 4242 4242'
+```
+
+Now every consumer has to normalize: the validation function, the display formatter, the submit handler. The normalize-on-read cost multiplies; subtle inconsistencies (one consumer trims, another doesn't) creep in.
+
+Normalize once at the boundary:
+
+```ts
+// Better
+['action/save', ['payment', 'cardNumber'], rawValue.replace(/\s/g, '')]
+```
+
+### Mirroring state-shape changes across handlers
+
+```ts
+// Bad — same shape conversion in five places
+dispatch(['action/save', ['users', String(raw.user_id)], { id: String(raw.user_id), name: raw.full_name }]);
+// elsewhere: same code, same conversion
+```
+
+If the same boundary normalization shows up in multiple handlers, extract it once. The normalization is a domain function — `normalizeUser(raw)` — that all handlers call before dispatching. The action then stays trivial.
+
+## How this maps to the library's surfaces
+
+<CardGrid>
+  <Card title="actions(...) and bindings factories" icon="document">
+    Natural spot for *before-save* normalization. The factory receives params; the tuple it returns is the normalized result. Trim, generate ids, branch on edge cases.
+  </Card>
+  <Card title="asyncHandlers" icon="rocket">
+    The boundary for server responses and other external sources. Shape there; dispatch the clean form.
+  </Card>
+  <Card title="useStore(s => prepareX(s))" icon="approve-check">
+    Natural spot for *after-save* derivation. Pure selector + pure prepare function; component re-renders only when the derived value changes.
+  </Card>
+  <Card title="prepareUIData(state)" icon="puzzle">
+    The maximalist version — one function returns the entire prop tree for a page. The date-form example uses this; see also Christian Johansen's <a href="https://cjohansen.no/stateless-data-driven-uis/">article</a>.
+  </Card>
+</CardGrid>
+
+The library makes both sides ergonomic. The discipline is yours: keep the store small and canonical; let selectors do the work between the model and the screen.
+
+## Where this shows up in the examples
+
+- **`examples/checkout/`** uses [`prepare.ts`](https://github.com/your-org/input-actions/blob/main/examples/checkout/src/prepare.ts) for *all* read-side derivations (`prepareCart`, `prepareTotals`, `prepareWizardGate`). The async handler in [`handlers.ts`](https://github.com/your-org/input-actions/blob/main/examples/checkout/src/handlers.ts) is where wire-shape → domain-shape happens for the order object.
+- **`examples/date-form/`** uses one centralized [`prepareUIData(state)`](https://github.com/your-org/input-actions/blob/main/examples/date-form/src/prepare.ts) — the maximalist form. Mirrors the Johansen article most closely.
+- **`examples/chat/`** normalizes incoming server messages in the [`sendMessage` handler](https://github.com/your-org/input-actions/blob/main/examples/chat/src/handlers.ts) before pushing into `messagesByChannel`. Derives presence, search results, and outbox views in components via selectors.
+
+## Where to go next
+
+- **[Actions as data](/concepts/actions-as-data/)** — the foundational concept beneath this page.
+- **[Action types](/concepts/action-types/)** — the operations you'll be dispatching at the *before-save* surface.
+- **[Building a checkout flow](/guides/checkout/)** — a full case study of these decisions, end-to-end.

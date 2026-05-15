@@ -1,0 +1,269 @@
+---
+title: Migration overview & common pitfalls
+description: When to migrate to input-actions, the pain points it removes, and which guide fits your starting point.
+---
+
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+This section helps you transition from common React state-management patterns to `input-actions`. It's split by starting point — pick the guide that matches what you're using today.
+
+If you're starting a new project, skip ahead to the [Quickstart](/quickstart/local-state/). This section is for code that already exists.
+
+## Common React state pitfalls
+
+A quick tour of patterns that `input-actions` is designed to remove. Each is a small, real situation; the *fix* column is the canonical `input-actions` shape.
+
+### 1. Stale closures in callbacks
+
+```tsx
+// Plain React — broken: increments stop being correct on rapid clicks
+const [count, setCount] = useState(0);
+
+<button onClick={() => setTimeout(() => setCount(count + 1), 500)}>
+  +1 in 500ms
+</button>
+```
+
+Click the button three times quickly: the count goes from 0 → 1 instead of 0 → 3. Each closure captures the `count` value at click time; later callbacks operate on stale data.
+
+```tsx
+// input-actions: action data describes the operation, not the value
+const { state, actions } = useLocalActions({ count: 0 });
+
+<button
+  onClick={() =>
+    setTimeout(() => actions(['action/increment', ['count']])(), 500)
+  }
+>
+  +1 in 500ms
+</button>
+```
+
+`['action/increment', ['count']]` says "add 1 to whatever count is at dispatch time." No value capture. Three clicks become three increments.
+
+### 2. Callback prop drilling
+
+```tsx
+// Plain React — onChange passed through three levels just to reach the field
+function App() {
+  const [user, setUser] = useState({ name: '', email: '' });
+  return <Page user={user} onUserChange={setUser} />;
+}
+function Page({ user, onUserChange }) { return <Form user={user} onUserChange={onUserChange} />; }
+function Form({ user, onUserChange }) {
+  return (
+    <input
+      value={user.name}
+      onChange={(e) =>
+        onUserChange({ ...user, name: e.target.value })
+      }
+    />
+  );
+}
+```
+
+```tsx
+// input-actions: one provider at the top, useStore + useActions where the data is read or written
+const store = createSimpleStore({ user: { name: '', email: '' } });
+
+function App() {
+  return (
+    <StoreProvider store={store}>
+      <Page />
+    </StoreProvider>
+  );
+}
+function Form() {
+  const name = useStore((s) => s.user.name);
+  const actions = useActions();
+  return (
+    <input
+      value={name}
+      onChange={actions(['action/save', ['user', 'name'], 'event/target.value'])}
+    />
+  );
+}
+```
+
+No prop drilling. `Page` doesn't have to know `Form` exists or what it edits.
+
+### 3. Forgotten `preventDefault`
+
+```tsx
+// Plain React — easy to forget; submission accidentally reloads the page
+<form onSubmit={() => dispatch(submitForm())}>
+```
+
+```tsx
+// input-actions: preventDefault is part of the action list, not the wrapper
+<form onSubmit={actions([
+  ['action/event', 'event/preventDefault'],
+  ['action/async-prevent', 'submit', 'submitForm'],
+])}>
+```
+
+The action's intent and its side effect on the DOM event are both data. Nothing to forget.
+
+### 4. `useEffect` chains coordinating async state
+
+```tsx
+// Plain React — three booleans, two effects to keep them coherent
+const [isLoading, setIsLoading] = useState(false);
+const [hasError, setHasError] = useState(false);
+const [data, setData] = useState(null);
+
+useEffect(() => {
+  if (!isLoading) return;
+  fetchUser().then(
+    (d) => { setData(d); setHasError(false); setIsLoading(false); },
+    () => { setHasError(true); setIsLoading(false); },
+  );
+}, [isLoading]);
+
+useEffect(() => {
+  if (data) trackAnalytics(data);
+}, [data]);
+```
+
+Four pieces of state, two effects, easy to make incoherent.
+
+```tsx
+// input-actions: one async action; lifecycle is in `_async`, follow-ups are data
+dispatch(['action/async-prevent', 'fetch-user', 'fetchUser', {
+  onSuccess: [['action/save', ['lastSeenUser'], 'event/target.value']],
+}]);
+
+// Read the lifecycle, no effects:
+const op = useAsyncOperation('fetch-user');
+// op.isLoading, op.hasError, op.data
+```
+
+No state synchronisation. The library normalises the async lifecycle.
+
+### 5. Re-render storms
+
+```tsx
+// Plain React — every dispatch in a parent re-renders all children
+function Parent() {
+  const [user, setUser] = useState({ name: '', email: '' });
+  const [count, setCount] = useState(0);
+  // every setCount call re-renders Children that only depend on user
+  return <>
+    <Counter count={count} onIncrement={() => setCount(count + 1)} />
+    <UserDisplay user={user} />
+  </>;
+}
+```
+
+```tsx
+// input-actions: per-component selectors via useStore
+function Counter() {
+  const count = useStore((s) => s.count);  // re-renders ONLY when count changes
+  const actions = useActions();
+  return (
+    <button onClick={actions(['action/increment', ['count']])}>
+      {count}
+    </button>
+  );
+}
+function UserDisplay() {
+  const user = useStore((s) => s.user);    // re-renders ONLY when user changes
+  return <span>{user.name}</span>;
+}
+```
+
+Sibling components don't re-render each other. The selector defines the subscription.
+
+### 6. Boolean state explosion for state machines
+
+```tsx
+// Plain React — combinatorial booleans encode states implicitly
+const [isLoading, setIsLoading] = useState(false);
+const [isError, setIsError] = useState(false);
+const [hasData, setHasData] = useState(false);
+const [isStale, setIsStale] = useState(false);
+
+// "Is the data definitely loaded and not refreshing?" → !isLoading && hasData && !isStale && !isError
+```
+
+Four booleans = 16 combinations, most nonsensical. Bugs lurk in the unrepresented cases.
+
+```tsx
+// input-actions: an explicit machine with named modes
+const dataMachine = {
+  name: 'data',
+  initialState: 'idle',
+  states: {
+    idle:    { allowedTransitions: ['loading'] },
+    loading: { allowedTransitions: ['ready', 'error'] },
+    ready:   { allowedTransitions: ['refreshing'] },
+    refreshing: { allowedTransitions: ['ready', 'error'] },
+    error:   { allowedTransitions: ['loading'] },
+  },
+};
+```
+
+Five modes. The validator prevents impossible transitions. UI conditions read `state.data.mode === 'ready'`, not a boolean salad.
+
+### 7. No replayability / no time-travel
+
+```tsx
+// Plain React — what happened that led to this bug? Good luck.
+const handleClick = () => {
+  const next = computeSomething(state);
+  setSomething(next);
+};
+```
+
+The behaviour is a closure — invisible until it runs. To repro a bug you need the user's full session.
+
+```tsx
+// input-actions: every state change is a tuple. Log it, replay it, share it.
+const handleClick = actions(['action/save', ['something'], 'computed-value']);
+```
+
+Action tuples are JSON-serialisable data. Add a logger, export a session, or — when paired with the Redux adapter — get time-travel debugging in DevTools for free.
+
+## What input-actions changes
+
+Across all the pitfalls above, the same shift is happening:
+
+| Plain React | input-actions |
+|---|---|
+| Behaviour lives in closures | Behaviour lives in tuples |
+| State synchronisation via effects | State derivation via selectors |
+| Component-private state machines (booleans) | Explicit FSMs with validated transitions |
+| Bug repro requires a video | Bug repro is a list of tuples |
+
+[ADR 0020](https://github.com/your-org/input-actions/blob/main/decisions/0020-design-philosophy-stateless-data-driven-uis.md) records the philosophy: every state change is data; components are visual building blocks; UI props are pure derivations from state.
+
+## Pick your starting point
+
+<CardGrid>
+  <LinkCard
+    title="From useState"
+    description="Plain React component state. Replace with useLocalActions — same shape, action-tuple dispatch."
+    href="/migration/from-usestate/"
+  />
+  <LinkCard
+    title="From useReducer + Context"
+    description="The closest structural analog. Custom reducers and contexts become applyAction + StoreProvider."
+    href="/migration/from-usereducer/"
+  />
+</CardGrid>
+
+## Already using Redux, Zustand, Jotai, MobX, or thi.ng?
+
+You don't need to migrate the underlying store — install the matching adapter and start dispatching `input-actions` tuples through your existing setup. The adapter packages keep the native API available (Redux DevTools, Jotai atoms, MobX `autorun`, thi.ng undo/redo).
+
+<CardGrid>
+  <LinkCard title="Redux Toolkit adapter" href="/adapters/redux/" description="Keep your RTK store; add input-actions on top. Time-travel debugging for the input-actions vocabulary." />
+  <LinkCard title="Zustand adapter" href="/adapters/zustand/" description="Wrap your zustand store; same action vocabulary." />
+  <LinkCard title="Jotai adapter" href="/adapters/jotai/" description="Shared store between vanilla Jotai and input-actions." />
+  <LinkCard title="MobX adapter" href="/adapters/mobx/" description="getBox() escape hatch for autorun / reaction / observer." />
+  <LinkCard title="thi.ng adapter" href="/adapters/thi-ng/" description="Undo/redo support via the History primitive." />
+</CardGrid>
+
+<Aside type="note" title="Migration as a refactor, not a rewrite">
+  None of the migrations here require touching everything at once. `useLocalActions` is a drop-in for one component at a time; `StoreProvider` can wrap a subtree. Mix old patterns with new during the transition — there's no global mode.
+</Aside>

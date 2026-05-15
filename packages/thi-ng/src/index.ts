@@ -99,7 +99,9 @@ export class ThingAdapter<TState = any> implements Store<TState> {
       actionType.startsWith('machine/')
     ) {
       this.logger.warn(
-        `ThingAdapter received ${actionType} — should be handled by the dispatch chain, not the adapter.`,
+        `ThingAdapter received '${actionType}' — async and machine actions are interpreted ` +
+          `by the executor inside StoreProvider / useLocalActions, not the adapter's sync dispatch. ` +
+          `From handlers, prefer FSM onEnter or action-level onSuccess/onError for cascade effects.`,
       );
       return;
     }
