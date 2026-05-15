@@ -26,18 +26,18 @@ This component is a few lines:
 import { useLocalActions } from '@input-actions/core';
 
 function Counter() {
-  const { state, dispatch } = useLocalActions({ count: 0 });
+  const { state, actions } = useLocalActions({ count: 0 });
   return (
     <>
-      <button onClick={() => dispatch(['action/decrement', ['count']])}>−</button>
+      <button onClick={actions(['action/decrement', ['count']])}>−</button>
       <span>{state.count}</span>
-      <button onClick={() => dispatch(['action/increment', ['count']])}>+</button>
+      <button onClick={actions(['action/increment', ['count']])}>+</button>
     </>
   );
 }
 ```
 
-The `onClick` wrapper exists because React requires a function — that's a platform tax. The interesting thing is the tuple inside.
+`actions(...)` takes an action tuple and returns an event handler. The data inside the tuple is what the executor actually cares about — the function wrapper is just the bridge to React's event API.
 
 ## Why this matters
 

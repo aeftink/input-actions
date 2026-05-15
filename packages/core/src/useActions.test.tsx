@@ -1,0 +1,131 @@
+import React from 'react';
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, test } from 'vitest';
+import { useLocalActions } from './hooks/useLocalActions';
+import {
+  StoreProvider,
+  useActions,
+  useStore,
+} from './store/StoreProvider';
+import { createSimpleStore } from './store/adapters/SimpleAdapter';
+
+function wrap(store: ReturnType<typeof createSimpleStore>) {
+  return ({ children }: { children: React.ReactNode }) => (
+    <StoreProvider store={store}>{children}</StoreProvider>
+  );
+}
+
+describe('useActions — global (StoreProvider)', () => {
+  test('single action: argument is the tuple', () => {
+    const store = createSimpleStore({ count: 0 });
+    const { result } = renderHook(
+      () => ({
+        actions: useActions(),
+        state: useStore<{ count: number }>(),
+      }),
+      { wrapper: wrap(store) },
+    );
+
+    const handler = result.current.actions(['action/increment', ['count']]);
+    act(() => {
+      handler();
+    });
+    expect(result.current.state.count).toBe(1);
+  });
+
+  test('multiple actions: argument is an array of tuples', () => {
+    const store = createSimpleStore({ count: 0, log: 0 });
+    const { result } = renderHook(
+      () => ({
+        actions: useActions(),
+        state: useStore<{ count: number; log: number }>(),
+      }),
+      { wrapper: wrap(store) },
+    );
+
+    const handler = result.current.actions([
+      ['action/increment', ['count']],
+      ['action/increment', ['log'], 10],
+    ]);
+    act(() => {
+      handler();
+    });
+    expect(result.current.state.count).toBe(1);
+    expect(result.current.state.log).toBe(10);
+  });
+
+  test('event placeholders resolve from the dispatched event', () => {
+    const store = createSimpleStore({ name: '' });
+    const { result } = renderHook(
+      () => ({
+        actions: useActions(),
+        state: useStore<{ name: string }>(),
+      }),
+      { wrapper: wrap(store) },
+    );
+
+    const handler = result.current.actions([
+      'action/save',
+      ['name'],
+      'event/target.value',
+    ]);
+    act(() => {
+      handler({
+        target: { value: 'Alex' },
+      } as unknown as React.SyntheticEvent);
+    });
+    expect(result.current.state.name).toBe('Alex');
+  });
+
+  test('discriminator: a single tuple is not misread as a list', () => {
+    // Action's first element is a string; the runtime check
+    // `Array.isArray(input[0])` is the discriminator. Verify both shapes
+    // produce identical effects on state.
+    const store = createSimpleStore({ a: 0 });
+    const { result } = renderHook(
+      () => ({
+        actions: useActions(),
+        state: useStore<{ a: number }>(),
+      }),
+      { wrapper: wrap(store) },
+    );
+
+    // Single-tuple form
+    act(() => {
+      result.current.actions(['action/increment', ['a']])();
+    });
+    expect(result.current.state.a).toBe(1);
+
+    // List-form with the same one action
+    act(() => {
+      result.current.actions([['action/increment', ['a']]])();
+    });
+    expect(result.current.state.a).toBe(2);
+  });
+});
+
+describe('actions — local (useLocalActions)', () => {
+  test('parity with global: single + list forms', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ count: 0, name: '' }),
+    );
+
+    // Single tuple
+    act(() => {
+      result.current.actions(['action/increment', ['count']])();
+    });
+    expect(result.current.state.count).toBe(1);
+
+    // List with event placeholder + extra action
+    act(() => {
+      result.current.actions([
+        ['action/save', ['name'], 'event/target.value'],
+        ['action/increment', ['count']],
+      ])({
+        target: { value: 'Bob' },
+      } as unknown as React.SyntheticEvent);
+    });
+    expect(result.current.state.name).toBe('Bob');
+    expect(result.current.state.count).toBe(2);
+  });
+});

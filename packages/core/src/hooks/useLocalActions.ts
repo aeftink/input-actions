@@ -234,6 +234,20 @@ export function useLocalActions<T extends Record<string, any>>(
     [machineContext],
   );
 
+  // The canonical dispatch API mirrored from the global hook (ADR 0023).
+  // Single action: pass the tuple directly. Multiple actions: pass an array
+  // of tuples. The discriminator is the first element (string vs. array).
+  const actions = useCallback(
+    (input: Action | Action[]) =>
+      (event?: React.SyntheticEvent) => {
+        const list: Action[] = Array.isArray(input[0])
+          ? (input as Action[])
+          : [input as Action];
+        executeActions(list, event);
+      },
+    [executeActions],
+  );
+
   // Cleanup on unmount: abort in-flight requests, clear timers.
   useEffect(() => {
     const refs = refsRef.current;
@@ -301,6 +315,7 @@ export function useLocalActions<T extends Record<string, any>>(
     asyncOps,
     dispatch,
     executeActions,
+    actions,
     isLoading: (operationId: string) =>
       getAsyncOpFromState(state, operationId)?.status === 'loading',
     hasError: (operationId: string) =>

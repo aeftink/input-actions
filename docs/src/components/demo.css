@@ -1,0 +1,116 @@
+/* Shared visual language for quickstart demos. Uses Starlight's CSS
+   variables so light/dark theming follows the surrounding chrome. */
+
+.ia-demo {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  background: var(--sl-color-bg-nav);
+  margin: 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ia-demo__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.ia-demo input[type='text'],
+.ia-demo input[type='email'] {
+  font: inherit;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.375rem;
+  padding: 0.4rem 0.65rem;
+  flex: 1;
+  min-width: 8rem;
+}
+
+.ia-demo input:focus {
+  outline: none;
+  border-color: var(--sl-color-accent);
+}
+
+.ia-demo__label {
+  font-size: 0.875rem;
+  color: var(--sl-color-gray-3);
+  min-width: 4rem;
+}
+
+.ia-demo__button {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.85rem;
+  min-width: 2.5rem;
+  border: 1px solid var(--sl-color-gray-5);
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.ia-demo__button:hover:not(:disabled) {
+  border-color: var(--sl-color-accent);
+}
+
+.ia-demo__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ia-demo__value {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 3rem;
+  text-align: center;
+  color: var(--sl-color-white);
+}
+
+.ia-demo__caption {
+  margin: 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sl-color-gray-3);
+}
+
+.ia-demo__panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .ia-demo__panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ia-demo__panel {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.375rem;
+  padding: 0.75rem;
+  background: var(--sl-color-bg);
+}
+
+.ia-demo__panel-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sl-color-gray-3);
+}
+
+.ia-demo__state {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-family: var(--sl-font-mono);
+  color: var(--sl-color-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

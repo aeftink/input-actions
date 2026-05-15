@@ -67,10 +67,13 @@ export default function NewChannelModal() {
     [dispatchGlobal],
   );
 
-  const { state, dispatch, isLoading, hasError, getError } = useLocalActions(
-    modalInitial,
-    handlers,
-  );
+  const {
+    state,
+    actions,
+    isLoading,
+    hasError,
+    getError,
+  } = useLocalActions(modalInitial, handlers);
 
   if (!open) return null;
 
@@ -94,25 +97,24 @@ export default function NewChannelModal() {
           </button>
         </header>
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (submitDisabled) return;
-            dispatch([
-              'action/async-prevent',
-              'create',
-              'createChannel',
-              trimmed,
-            ]);
-          }}
+          // Conditional dispatch: when disabled, only preventDefault; when
+          // enabled, also fire the create. Both branches are pure action
+          // data — the conditional is just which list to pass to actions(...).
+          onSubmit={
+            submitDisabled
+              ? actions(['action/event', 'event/preventDefault'])
+              : actions([
+                  ['action/event', 'event/preventDefault'],
+                  ['action/async-prevent', 'create', 'createChannel', trimmed],
+                ])
+          }
         >
           <input
             type="text"
             autoFocus
             value={state.name}
             placeholder="channel-name"
-            onChange={(e) =>
-              dispatch(['action/save', ['name'], e.target.value])
-            }
+            onChange={actions(['action/save', ['name'], 'event/target.value'])}
           />
           <div className="modal-actions">
             <button

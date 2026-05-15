@@ -1,0 +1,94 @@
+---
+title: Adapters overview
+description: One action vocabulary, five backing stores. Pick the adapter that fits the rest of your stack.
+---
+
+import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+`@input-actions/core` ships a built-in `SimpleStore` that's enough for most apps. When you want the surrounding tooling of a specific community store — devtools, persistence, observability, undo/redo — install one of the adapter packages. The `StoreProvider`, `useStore`, `useActions`, and bindings APIs are identical across all of them.
+
+## The contract
+
+Every adapter implements the same `Store<T>` interface:
+
+```ts
+interface Store<T> {
+  getState(): T;
+  dispatch(action: Action): void;
+  subscribe(listener: (state: T) => void): () => void;
+}
+```
+
+Components don't change when you swap backends. The action vocabulary is the contract.
+
+## When to reach for the built-in SimpleStore
+
+```ts
+import { createSimpleStore } from '@input-actions/core';
+const store = createSimpleStore({ count: 0 });
+```
+
+Zero extra deps, synchronous construction, structural sharing on dispatch. Good default for new projects; covers everything the rest of this site demonstrates. Reach for an adapter only when its surrounding ecosystem buys you something.
+
+## Pick an adapter
+
+<CardGrid>
+  <LinkCard
+    title="Redux Toolkit"
+    description="Get the full Redux DevTools experience — time-travel debugging, action history, state diffs — over the input-actions vocabulary."
+    href="/adapters/redux/"
+  />
+  <LinkCard
+    title="Zustand"
+    description="Minimal-footprint store with the same shape as community zustand usage. Useful when sharing code with zustand-flavoured projects."
+    href="/adapters/zustand/"
+  />
+  <LinkCard
+    title="Jotai"
+    description="Atom-based backing; the shared store interoperates with other Jotai code (vanilla atoms, atomWithStorage, jotai-devtools)."
+    href="/adapters/jotai/"
+  />
+  <LinkCard
+    title="thi.ng/atom"
+    description="Adds opt-in undo/redo. The adapter exposes undo()/redo() directly — every dispatched action becomes a reversible step."
+    href="/adapters/thi-ng/"
+  />
+  <LinkCard
+    title="MobX"
+    description="Reactive reads outside React via autorun/reaction. The same observable powers useStore and any mobx-native consumer."
+    href="/adapters/mobx/"
+  />
+</CardGrid>
+
+<Aside type="note" title="Adapter packages are optional">
+  `@input-actions/core` does not depend on any adapter package. Each adapter is its own `@input-actions/<name>` package with the underlying store library as a peer dependency. Install only what you need.
+</Aside>
+
+## Construction pattern
+
+All five adapters share the same two-form construction:
+
+```ts
+// Async — recommended. Awaits the dynamic import of the peer-dep library.
+const store = await createXStore(initialState);
+
+// Sync — only if you've already awaited the loader yourself.
+await ensureXLoaded();
+const store = createXStoreSync(initialState);
+```
+
+The sync variant is useful when you want a top-level `await ensure...Loaded()` and then construct lazily, e.g. inside a routing handler. Use whichever shape matches your bundler/runtime.
+
+## What's the same across adapters
+
+- `<StoreProvider store={store}>` + `useStore`, `useActions`, `useDispatch`, `useExecuteActions`, `useBoundActions`, `useStateMachine`, `useAsyncOperation`(s).
+- Every action variant — sync, async (all five concurrency strategies), state-machine, bindings.
+- The `applyAction` reducer ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) — all adapters commit sync actions through the same pure function. Adding a new sync action type updates one file; every adapter inherits it.
+
+## What's different per adapter
+
+Each adapter page below covers:
+
+1. **Install + setup** — the minimum to get a store running.
+2. **Unique benefit** — what this adapter brings that the others don't.
+3. **Native tooling that's still available** — DevTools, persistence, undo/redo, observability — and how to reach for it through the adapter's escape hatch.

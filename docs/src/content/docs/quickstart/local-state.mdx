@@ -1,0 +1,102 @@
+---
+title: Local state — useLocalActions
+description: Component-scoped state with the same action vocabulary as the global store.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import LocalStateDemo from '../../../components/LocalStateDemo.tsx';
+
+The simplest entry point. One hook holds your component's state; `actions(...)` builds React event handlers from action tuples.
+
+<LocalStateDemo client:load />
+
+## The whole thing
+
+```tsx
+import { useLocalActions } from '@input-actions/core';
+
+export default function SignupForm() {
+  const { state, actions } = useLocalActions({
+    name: '',
+    email: '',
+    newsletter: false,
+  });
+
+  return (
+    <>
+      <input
+        value={state.name}
+        onChange={actions(['action/save', ['name'], 'event/target.value'])}
+      />
+      <input
+        value={state.email}
+        onChange={actions(['action/save', ['email'], 'event/target.value'])}
+      />
+      <label>
+        <input
+          type="checkbox"
+          checked={state.newsletter}
+          onChange={actions(['action/toggle', ['newsletter']])}
+        />
+        Subscribe to newsletter
+      </label>
+      <button type="button" onClick={actions(['action/reset'])}>Reset</button>
+    </>
+  );
+}
+```
+
+That's the entire program. No reducer, no setup, no provider.
+
+## What's happening
+
+- **`useLocalActions(initialState)`** holds component-scoped state. The state shape is whatever object you pass in.
+- **`state`** is the current value, read at render time.
+- **`actions(input)`** takes an action tuple (or array of tuples) and returns a React event handler. The handler dispatches through a small executor that knows how to interpret each tuple.
+- **`'event/target.value'`** is a placeholder. The executor resolves it from the React event at dispatch time — so the action tuple stays pure data, no closures capturing live DOM references.
+
+<Aside type="tip" title="When to reach for local">
+  Use `useLocalActions` whenever state belongs to a single component and doesn't need to be shared. Modals, forms, wizards, inline editors — anything self-contained. The action vocabulary is identical to the global store, so promoting state to a shared scope later is a search-and-replace, not a rewrite.
+</Aside>
+
+## Multiple actions in one handler
+
+Pass an array of tuples. The discriminator is the first element: a string means "one action," a nested array means "list of actions."
+
+```tsx
+<button
+  onClick={actions([
+    ['action/push', ['tags'], state.draft],
+    ['action/save', ['draft'], ''],
+  ])}
+>
+  Add tag
+</button>
+```
+
+## When you need a callback
+
+For payloads computed from current state mid-handler, conditional dispatch, or anything else that doesn't reduce to a fixed tuple, fall back to `executeActions` (also returned from the hook) inside an inline closure:
+
+```tsx
+const { state, actions, executeActions } = useLocalActions({ tags: [], draft: '' });
+
+<input
+  onKeyPress={(e) => {
+    if (e.key === 'Enter' && state.draft.trim()) {
+      executeActions([
+        ['action/push', ['tags'], state.draft.trim()],
+        ['action/save', ['draft'], ''],
+      ], e);
+    }
+  }}
+/>
+```
+
+The shorthand is the default; the callback is the escape hatch.
+
+## Next
+
+- **[Global state quickstart](/quickstart/global-state/)** — share state across components.
+- **[Action bindings quickstart](/quickstart/bindings/)** — hoist behaviour into a registry.
+- **[Actions as data](/concepts/actions-as-data/)** — the underlying idea.

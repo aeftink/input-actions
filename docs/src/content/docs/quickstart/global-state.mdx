@@ -1,0 +1,139 @@
+---
+title: Global state — StoreProvider
+description: Share state across components with the same action vocabulary as the local hook.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import GlobalStateDemo from '../../../components/GlobalStateDemo.tsx';
+
+When several components need to read or change the same state, wrap them in a `StoreProvider` and reach for `useStore` (reads) and `useActions` (writes). The action vocabulary is identical to the [local hook](/quickstart/local-state/).
+
+Two sibling components below share one store. Clicking in *Controls* updates *Display* — no prop drilling, no callback wiring.
+
+<GlobalStateDemo client:load />
+
+## The whole thing
+
+```tsx
+import {
+  createSimpleStore,
+  StoreProvider,
+  useStore,
+  useActions,
+} from '@input-actions/core';
+
+const store = createSimpleStore({ count: 0 });
+
+export default function App() {
+  return (
+    <StoreProvider store={store}>
+      <Display />
+      <Controls />
+    </StoreProvider>
+  );
+}
+
+function Display() {
+  const count = useStore((s) => s.count);
+  return <p>Count: {count}</p>;
+}
+
+function Controls() {
+  const actions = useActions();
+  return (
+    <>
+      <button onClick={actions(['action/decrement', ['count']])}>−</button>
+      <button onClick={actions(['action/increment', ['count']])}>+</button>
+      <button onClick={actions(['action/increment', ['count'], 10])}>+10</button>
+      <button onClick={actions(['action/reset'])}>Reset</button>
+    </>
+  );
+}
+```
+
+## What's happening
+
+- **`createSimpleStore(initial)`** builds the built-in adapter. It holds the state object you passed in.
+- **`<StoreProvider store={store}>`** makes that store available to anything underneath via React context. One provider per tree.
+- **`useStore((s) => s.count)`** reads a slice. The selector lets the hook subscribe to *only* that slice — re-renders happen when the slice's value changes, not on every dispatch.
+- **`useActions()`** returns the same handler factory as the local hook. Action tuples in, event handlers out.
+
+<Aside type="note" title="One store or many?">
+  `StoreProvider` can hold any single store. For most apps, one store at the app root is enough — the action vocabulary keeps every domain slice (`state.user.profile`, `state.cart.items`, `state.ui.modal`) addressable without splitting them across providers.
+</Aside>
+
+## Pick a backing adapter
+
+The built-in `SimpleStore` is fine for most apps. When you want time-travel, devtools, persistence, observability, or fine-grained reactivity, install one of the adapter packages — same `<StoreProvider>` and `useStore` / `useActions` on top.
+
+<Tabs>
+  <TabItem label="Redux">
+    ```sh
+    pnpm add @input-actions/redux @reduxjs/toolkit
+    ```
+    ```tsx
+    import { createReduxStore } from '@input-actions/redux';
+    const store = await createReduxStore({ count: 0 });
+    ```
+  </TabItem>
+  <TabItem label="Zustand">
+    ```sh
+    pnpm add @input-actions/zustand zustand
+    ```
+    ```tsx
+    import { createZustandStore } from '@input-actions/zustand';
+    const store = await createZustandStore({ count: 0 });
+    ```
+  </TabItem>
+  <TabItem label="Jotai">
+    ```sh
+    pnpm add @input-actions/jotai jotai
+    ```
+    ```tsx
+    import { createJotaiStore } from '@input-actions/jotai';
+    const store = await createJotaiStore({ count: 0 });
+    ```
+  </TabItem>
+  <TabItem label="MobX">
+    ```sh
+    pnpm add @input-actions/mobx mobx
+    ```
+    ```tsx
+    import { createMobxStore } from '@input-actions/mobx';
+    const store = await createMobxStore({ count: 0 });
+    ```
+  </TabItem>
+  <TabItem label="thi.ng">
+    ```sh
+    pnpm add @input-actions/thi-ng @thi.ng/atom
+    ```
+    ```tsx
+    import { createThingStore } from '@input-actions/thi-ng';
+    const store = await createThingStore({ count: 0 });
+    // built-in undo/redo via store.undo() / store.redo()
+    ```
+  </TabItem>
+</Tabs>
+
+All adapters expose the same `Store` interface. Components don't change when you swap backends — the action vocabulary is the contract.
+
+## Async + state machines come for free
+
+`useActions` accepts every action variant, including async (`'action/async-prevent'`, etc.) and state-machine actions (`'machine/transition'`, etc.). When you're ready, register `asyncHandlers` and `stateMachines` on the same `StoreProvider`:
+
+```tsx
+<StoreProvider
+  store={store}
+  asyncHandlers={{ submit: submitForm }}
+  stateMachines={[checkoutMachine]}
+>
+  …
+</StoreProvider>
+```
+
+The full chat example exercises both layers; see the [chat example](https://github.com/your-org/input-actions/tree/main/examples/chat).
+
+## Next
+
+- **[Action bindings quickstart](/quickstart/bindings/)** — same setup, but behaviour lives in a typed registry instead of inline in JSX.
+- **[Actions as data](/concepts/actions-as-data/)** — why every state change is a tuple instead of a callback.

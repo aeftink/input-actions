@@ -9,6 +9,7 @@ export { useLocalActions } from './hooks/useLocalActions';
 // Store abstraction + hooks.
 export {
     StoreProvider,
+    useActions,
     useAsyncOperation,
     useAsyncOperations,
     useBoundActions,

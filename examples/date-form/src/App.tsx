@@ -10,9 +10,9 @@ import { initialState } from './state';
  *
  *   1. Hold one piece of state via `useLocalActions(initialState)`.
  *   2. Run `prepareUIData(state)` to derive every component's props.
- *   3. Render the components with those props, passing `executeActions`
- *      as the only behavioral connection (dispatches the action arrays
- *      each component received as data).
+ *   3. Render the components with those props, passing `actions` as the
+ *      only behavioral connection. Components receive Action[] arrays as
+ *      data and call `actions(arr)` to get a React event handler.
  *
  * Components never call `useState`. They never call `useStore`. They never
  * subscribe. They take props and render. All the interesting logic lives
@@ -20,7 +20,7 @@ import { initialState } from './state';
  * change without touching components.
  */
 export default function App() {
-  const { state, executeActions } = useLocalActions(initialState);
+  const { state, actions } = useLocalActions(initialState);
   const ui = prepareUIData(state);
 
   return (
@@ -36,9 +36,9 @@ export default function App() {
       </header>
 
       <main>
-        <DateField {...ui.date} execute={executeActions} />
-        <DateRangeField {...ui.range} execute={executeActions} />
-        <SubmitButton {...ui.button} execute={executeActions} />
+        <DateField {...ui.date} actions={actions} />
+        <DateRangeField {...ui.range} actions={actions} />
+        <SubmitButton {...ui.button} actions={actions} />
 
         {ui.lastSubmission && (
           <p className="confirmation">

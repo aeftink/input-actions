@@ -5,19 +5,27 @@ import './CounterDemo.css';
 /**
  * Live counter that doubles as an action-tuple inspector.
  *
- * Every dispatch goes through a tiny wrapper that pushes the tuple into a
- * local log alongside firing it. The point: the dispatch wrapper is a React
- * tax; the *data* in the tuple is what the library actually cares about.
- * Visitors see the action they triggered as a literal JSON-y array.
+ * Uses the canonical `actions(...)` API from `useLocalActions`. Every
+ * dispatch is intercepted and pushed into a local log so visitors see the
+ * literal data the executor receives.
  */
 export default function CounterDemo() {
-  const { state, dispatch: rawDispatch } = useLocalActions({ count: 0 });
+  const { state, actions, dispatch: rawDispatch } = useLocalActions({ count: 0 });
   const [log, setLog] = useState<Action[]>([]);
 
-  const dispatch = (action: Action) => {
-    setLog((prev) => [action, ...prev].slice(0, 8));
-    rawDispatch(action);
-  };
+  // Tiny wrapper so each click also records the action it triggered.
+  // `actions(...)` returns a React event handler; we recreate that pipeline
+  // here with the log shim baked in.
+  const inspectable =
+    (input: Action | Action[]) => (event?: React.SyntheticEvent) => {
+      const list: Action[] = Array.isArray(input[0])
+        ? (input as Action[])
+        : [input as Action];
+      setLog((prev) => [...list, ...prev].slice(0, 8));
+      // Route through the normal pipeline so event placeholders, async,
+      // and machine actions all still work.
+      actions(input)(event);
+    };
 
   return (
     <div className="ia-counter">
@@ -25,7 +33,7 @@ export default function CounterDemo() {
         <div className="ia-counter__controls">
           <button
             type="button"
-            onClick={() => dispatch(['action/decrement', ['count']])}
+            onClick={inspectable(['action/decrement', ['count']])}
             aria-label="Decrement"
           >
             −
@@ -33,7 +41,7 @@ export default function CounterDemo() {
           <span className="ia-counter__value">{state.count}</span>
           <button
             type="button"
-            onClick={() => dispatch(['action/increment', ['count']])}
+            onClick={inspectable(['action/increment', ['count']])}
             aria-label="Increment"
           >
             +
@@ -41,7 +49,11 @@ export default function CounterDemo() {
           <button
             type="button"
             className="ia-counter__reset"
-            onClick={() => dispatch(['action/reset'])}
+            onClick={() => {
+              setLog((prev) => [['action/reset'], ...prev].slice(0, 8));
+              // `action/reset` with no path is also a single-tuple shorthand.
+              rawDispatch(['action/reset']);
+            }}
           >
             reset
           </button>
@@ -56,16 +68,10 @@ export default function CounterDemo() {
         )}
         {log.map((action, i) => (
           <li key={log.length - i} className="ia-counter__log-item">
-            <code>{formatAction(action)}</code>
+            <code>{JSON.stringify(action)}</code>
           </li>
         ))}
       </ol>
     </div>
   );
-}
-
-function formatAction(action: Action): string {
-  // Render the tuple as a copy-pasteable literal. Keep paths as arrays so
-  // the demo matches what you'd type in a real component.
-  return JSON.stringify(action);
 }

@@ -1,0 +1,90 @@
+---
+title: Jotai
+description: Atom-based backing store. Interoperates with vanilla Jotai code on the same store.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@input-actions/jotai` backs state with a single root `atom` inside a Jotai store. The shared-store option means other Jotai code in your app — vanilla atoms, `atomWithStorage`, jotai-devtools — runs on the same store, so subscriptions stay coherent across both surfaces.
+
+## Install
+
+```sh
+pnpm add @input-actions/jotai jotai
+```
+
+## Setup
+
+<Tabs>
+  <TabItem label="Async (recommended)">
+    ```ts
+    import { createJotaiStore } from '@input-actions/jotai';
+
+    export const store = await createJotaiStore({
+      user: { name: '' },
+      count: 0,
+      _async: {},
+    });
+    ```
+  </TabItem>
+  <TabItem label="Sync">
+    ```ts
+    import {
+      ensureJotaiLoaded,
+      createJotaiStoreSync,
+    } from '@input-actions/jotai';
+
+    await ensureJotaiLoaded();
+    export const store = createJotaiStoreSync({
+      user: { name: '' },
+      count: 0,
+      _async: {},
+    });
+    ```
+  </TabItem>
+</Tabs>
+
+```tsx
+import { StoreProvider } from '@input-actions/core';
+import { store } from './store';
+
+<StoreProvider store={store}>
+  <App />
+</StoreProvider>
+```
+
+## Unique benefit — shared Jotai store
+
+The adapter accepts an `options.store` parameter — pass an existing Jotai store and the action-driven state lives alongside any other atoms in that store:
+
+```ts
+import { createStore } from 'jotai';
+import { createJotaiStore } from '@input-actions/jotai';
+
+// One Jotai store powers everything below.
+const jotaiStore = createStore();
+
+export const inputActionsStore = await createJotaiStore(
+  { user: { name: '' }, _async: {} },
+  { store: jotaiStore },
+);
+```
+
+Now:
+
+- Any vanilla atom you `useAtom` against `jotaiStore` reads/writes alongside the action-driven state.
+- `atomWithStorage` and other Jotai persistence atoms work as normal — the input-actions root atom can be persisted by wrapping it.
+- jotai-devtools sees the root atom in its panel.
+
+The adapter doesn't decompose your state into per-field atoms — the action protocol is path-based, and splitting paths into atoms would require a redesign of the action model. The single root atom is intentional. See `JotaiAdapterOptions` in `packages/jotai/src/index.ts` for the full type.
+
+## Native Jotai tooling
+
+- **`useAtom`, `useAtomValue`, `useSetAtom`** — work on any atoms you add to the shared store. They live alongside the input-actions state, not inside it.
+- **`atomWithStorage`** — wrap the input-actions state with localStorage / sessionStorage persistence. The atomic primitive that backs storage is independent of the action vocabulary; persistence "just works."
+- **`jotai-devtools`** — the panel shows the root atom and any sibling atoms in the same store.
+- **`useAtomCallback`, `selectAtom`** — vanilla Jotai tooling works on the underlying atom.
+
+## See it in action
+
+The [jotai example](https://github.com/your-org/input-actions/tree/main/examples/jotai) shows the shared-store pattern with `atomWithStorage` persistence layered on top.

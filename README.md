@@ -39,7 +39,8 @@ The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actio
 │   ├── mobx/                 ← @input-actions/{core,mobx} — autorun/reaction outside React
 │   ├── date-form/            ← Johansen/Omprakash article example — pure prepareUIData + actions-as-data
 │   ├── bindings/             ← inline vs. `defineBindings` side-by-side over one shared store
-│   └── chat/                 ← comprehensive: FSM + all 5 async strategies + machine-rooted bindings + local/global mix on RTK
+│   ├── chat/                 ← comprehensive: FSM + all 5 async strategies + machine-rooted bindings + local/global mix on RTK
+│   └── checkout/             ← global state chart driving a six-step checkout wizard on RTK
 ├── docs/                     ← documentation site (Astro Starlight)
 ├── decisions/                ← ADRs (see decisions/README.md)
 ├── CLAUDE.md                 ← operational hand-off for AI sessions
