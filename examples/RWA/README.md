@@ -64,6 +64,70 @@ The `signing-in` state's `onEnter` fires the login async:
 
 The async's `onSuccess` / `onError` fields complete the cycle. **No component watches `_async.auth` to dispatch a transition** — the action graph is the wiring.
 
+## Timers without polluting the store — the Send Bonus offer
+
+On login, the app starts a 10-minute *Send Bonus* promotion: send a payment in the next 10 minutes and the bank kicks in an extra $1 to the recipient. The banner across the top counts down second-by-second.
+
+The whole feature is built around a deliberate split between **store-owned domain state** and **environment state observed via an external subscribable**:
+
+| Concern | Where it lives | Why |
+|---|---|---|
+| Stable fact: *when the offer expires* | `state.offer.expiresAt: number \| null` | Single timestamp. Changes rarely (start, claim, cancel, expiry). Domain state. |
+| Transient view: *how much time is left right now* | `useCountdown` from `@input-actions/timers` | Subscribes to a shared external clock; only the banner re-renders on tick. |
+| One-shot expiry: *clear the offer when time runs out* | `useExpiry` from `@input-actions/timers` | One `setTimeout`. Re-arms on target change. No polling. |
+| Did the offer apply to this transaction? | `createTransaction` handler reads `state.offer.expiresAt > Date.now()` at submit time | Decided at action time, not subscribed to. |
+
+The bonus side effect: every transaction row's "X ago" label uses `useTimeAgo`, so the feed self-updates as rows age. Same shared 1Hz clock; 30 rows subscribe but only the row(s) crossing a boundary actually re-render (the selector returns the formatted string and `useSyncExternalStore` `Object.is`-compares it).
+
+### Why the tick isn't in the store
+
+Putting the per-second remaining time in global state would be a disaster:
+
+- Every second, a `dispatch` fires. Redux DevTools fills with thousands of identical ticking entries; time-travel becomes useless.
+- Every subscriber with a coarse selector re-renders once a second.
+- Tests of state transitions get noisy.
+- The "store as model" principle ([Data flow page](../../docs/src/content/docs/concepts/data-flow.mdx)) gets violated — a clock tick isn't domain state.
+
+The store holds the **fact**. An external clock holds the **environment**. Components subscribe to whichever they need.
+
+### The pattern in code
+
+```tsx
+import { useStore } from '@input-actions/core';
+import { useCountdown, formatCountdown } from '@input-actions/timers';
+
+export default function OfferBanner() {
+  const expiresAt = useStore((s) => s.offer.expiresAt);
+  const { remainingMs, isActive } = useCountdown(expiresAt);
+  if (!isActive) return null;
+  return (
+    <div className="offer-banner">
+      💸 Send Bonus active · <strong>{formatCountdown(remainingMs)}</strong>
+    </div>
+  );
+}
+```
+
+```tsx
+import { useDispatch, useStore } from '@input-actions/core';
+import { useExpiry } from '@input-actions/timers';
+
+export default function OfferExpiryWatch() {
+  const expiresAt = useStore((s) => s.offer.expiresAt);
+  const dispatch = useDispatch();
+  useExpiry(expiresAt, () => {
+    dispatch(['action/save', ['offer', 'expiresAt'], null]);
+  });
+  return null;
+}
+```
+
+Two leaf components. Each owns one concern. Neither pollutes the store.
+
+### Why a separate package for this
+
+`@input-actions/timers` lives outside `@input-actions/core` because **time is environment state, not application state**. The package's clock is a module-scope `useSyncExternalStore` subscribable — same primitive `useStore` is built on, but pointed at a different source of truth. The same shape works for any other environment data (online/offline, viewport size, scroll, mouse, etc.). See the [data-flow concept page](../../docs/src/content/docs/concepts/data-flow.mdx) for the full principle.
+
 ## How optimistic likes work
 
 The like binding *immediately* toggles + adjusts the count at the call site, then fires the async:

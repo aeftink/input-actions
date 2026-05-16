@@ -259,3 +259,77 @@ export async function deleteBank(id: string): Promise<void> {
   await sleep(sim.bankMs);
   delete db.bankAccounts[id];
 }
+
+/* ---------- Real-time ticker ---------- */
+
+const TICKER_INTERVAL_MS = 12_000;
+const NOTES = [
+  'Pizza',
+  'Coffee',
+  'Concert',
+  'Movie night',
+  'Birthday gift',
+  'Rent share',
+  'Groceries',
+  'Cab fare',
+];
+
+/**
+ * Periodic side-effect simulating server activity. Picks two random users
+ * and creates a payment between them, then invokes the provided callback
+ * with a clone of the new transaction so the UI side can dispatch it into
+ * its state.
+ *
+ * Returns a teardown function. Callers wire this up once at app mount and
+ * dispose on the equivalent of unmount. Driven by `setInterval` at the
+ * module boundary — the timer's tick never crosses into the store; the
+ * store only sees the resulting `Transaction` per call.
+ */
+export function startIncomingTicker(
+  emit: (tx: Transaction) => void,
+  currentUserId: string,
+): () => void {
+  const userIds = Object.keys(db.users).filter((u) => u !== currentUserId);
+  if (userIds.length === 0) return () => {};
+
+  const id = setInterval(() => {
+    const senderId = userIds[Math.floor(Math.random() * userIds.length)];
+    // 30% chance the transaction targets the current user so the demo's
+    // personal feed and notifications get exercised; otherwise it's
+    // between two other users.
+    const receiverPool =
+      Math.random() < 0.3
+        ? [currentUserId]
+        : userIds.filter((u) => u !== senderId);
+    if (receiverPool.length === 0) return;
+    const receiverId = receiverPool[Math.floor(Math.random() * receiverPool.length)];
+
+    const amountCents = Math.round((1 + Math.random() * 49) * 100);
+    const note = NOTES[Math.floor(Math.random() * NOTES.length)];
+    const txId = `t-${++txSeq}`;
+    const tx: Transaction = {
+      id: txId,
+      senderId,
+      receiverId,
+      amountCents,
+      note,
+      kind: 'pay',
+      status: 'complete',
+      createdAt: Date.now(),
+      likedByMe: false,
+      likeCount: 0,
+      comments: [],
+    };
+
+    // Persist on the backend.
+    db.transactions[txId] = tx;
+    db.allTxIdsByRecency.unshift(txId);
+    // Update sender/receiver balances on the backend records.
+    if (db.users[senderId]) db.users[senderId].balanceCents -= amountCents;
+    if (db.users[receiverId]) db.users[receiverId].balanceCents += amountCents;
+
+    emit(clone(tx));
+  }, TICKER_INTERVAL_MS);
+
+  return () => clearInterval(id);
+}

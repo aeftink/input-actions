@@ -17,6 +17,7 @@
     "clean": "rimraf dist",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest bench --run",
     "lint": "oxlint src",
     "format": "prettier --write src/**/*.{ts,tsx}"
   },

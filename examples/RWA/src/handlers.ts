@@ -1,8 +1,21 @@
 import type { Action, AsyncHandlers, Store } from '@input-actions/core';
 import * as backend from './mockBackend';
-import type { AppState } from './types';
+import type { AppState, Notification, NotificationKind } from './types';
 
 const FEED_PAGE_SIZE = 5;
+const TOAST_MS = 5000;
+
+/** Build a notification object with a fresh id + expiry stamp. The per-
+ *  notification setTimeout lives in `<Notification>`, not here. */
+export function notification(kind: NotificationKind, text: string): Notification {
+  return {
+    id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    kind,
+    text,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + TOAST_MS,
+  };
+}
 
 /**
  * Async handlers factory. Closes over the store so handlers can dispatch
@@ -14,6 +27,23 @@ export function createAsyncHandlers(store: Store<AppState>): AsyncHandlers {
   const dispatch = (a: Action) => store.dispatch(a);
 
   return {
+    /**
+     * START OFFER — fired from `authenticated.onEnter` to kick off a fresh
+     * 10-minute "Send Bonus" promotion on every login.
+     *
+     * Lives in a handler (rather than as a static action tuple on the
+     * machine) because `Date.now() + 10 * 60 * 1000` must be evaluated at
+     * dispatch time, not at module load. Static action arrays bake their
+     * values in when the module loads; a factory binding or an async
+     * handler are the two places we can read the wall clock at the moment
+     * of use.
+     */
+    startOffer: async (_opts: { signal: AbortSignal }) => {
+      const expiresAt = Date.now() + 10 * 60 * 1000;
+      dispatch(['action/save', ['offer', 'expiresAt'], expiresAt]);
+      return expiresAt;
+    },
+
     /**
      * AUTH — fired from `signing-in` state's onEnter.
      *
@@ -138,29 +168,119 @@ export function createAsyncHandlers(store: Store<AppState>): AsyncHandlers {
       const uid = state.currentUserId;
       if (!uid) throw new Error('not authenticated');
 
-      const tx = await backend.createTransaction({
-        senderId: state.draft.kind === 'pay' ? uid : state.draft.recipientId,
-        receiverId: state.draft.kind === 'pay' ? state.draft.recipientId : uid,
-        amountCents: Math.round(Number(state.draft.amount) * 100),
-        note: state.draft.note,
-        kind: state.draft.kind,
-      });
+      // Capture the offer status at the moment of submission. The handler
+      // reads `offer.expiresAt` (a stable timestamp in the store) and
+      // checks against the current wall clock — no timer state involved.
+      const bonusEligible =
+        state.draft.kind === 'pay' &&
+        state.offer.expiresAt !== null &&
+        state.offer.expiresAt > Date.now();
 
-      // Reflect server-side balance changes locally.
-      if (state.draft.kind === 'pay') {
-        dispatch(['action/decrement', ['users', uid, 'balanceCents'], tx.amountCents]);
-        dispatch(['action/increment', ['users', state.draft.recipientId, 'balanceCents'], tx.amountCents]);
+      try {
+        const tx = await backend.createTransaction({
+          senderId: state.draft.kind === 'pay' ? uid : state.draft.recipientId,
+          receiverId: state.draft.kind === 'pay' ? state.draft.recipientId : uid,
+          amountCents: Math.round(Number(state.draft.amount) * 100),
+          note: state.draft.note,
+          kind: state.draft.kind,
+        });
+
+        // Reflect server-side balance changes locally.
+        if (state.draft.kind === 'pay') {
+          dispatch(['action/decrement', ['users', uid, 'balanceCents'], tx.amountCents]);
+          dispatch(['action/increment', ['users', state.draft.recipientId, 'balanceCents'], tx.amountCents]);
+        }
+
+        // Bank-promo bonus: receiver gets +$1 from the bank when the offer
+        // is active at submit time. Single one-shot — claim and clear.
+        if (bonusEligible) {
+          dispatch(['action/increment', ['users', state.draft.recipientId, 'balanceCents'], 100]);
+          dispatch(['action/save', ['offer', 'expiresAt'], null]);
+          dispatch(['action/save', ['draft', 'bonusApplied'], true]);
+        } else {
+          dispatch(['action/save', ['draft', 'bonusApplied'], false]);
+        }
+
+        dispatch(['action/save', ['transactions', tx.id], tx]);
+        dispatch([
+          'action/save',
+          ['transactionOrder', 'personal'],
+          [tx.id, ...state.transactionOrder.personal],
+        ]);
+        dispatch(['action/save', ['draft', 'completedId'], tx.id]);
+        dispatch(['action/save', ['draft', 'error'], undefined]);
+
+        // Success toast. Each notification carries its own `expiresAt`
+        // timestamp — its <Notification> component will hold a setTimeout
+        // for that duration and dismiss itself.
+        const recipient = getState().users[state.draft.recipientId];
+        const recipName = recipient
+          ? `${recipient.firstName} ${recipient.lastName}`
+          : 'recipient';
+        const amount = `$${(tx.amountCents / 100).toFixed(2)}`;
+        const text = state.draft.kind === 'pay'
+          ? `Sent ${amount} to ${recipName}${bonusEligible ? ' · +$1 bank bonus' : ''}`
+          : `Requested ${amount} from ${recipName}`;
+        dispatch([
+          'action/push',
+          ['notifications'],
+          notification('success', text),
+        ]);
+
+        return tx;
+      } catch (e: any) {
+        dispatch([
+          'action/push',
+          ['notifications'],
+          notification('error', e.message || 'Transaction failed'),
+        ]);
+        throw e;
       }
+    },
 
-      dispatch(['action/save', ['transactions', tx.id], tx]);
-      dispatch([
-        'action/save',
-        ['transactionOrder', 'personal'],
-        [tx.id, ...state.transactionOrder.personal],
-      ]);
-      dispatch(['action/save', ['draft', 'completedId'], tx.id]);
-      dispatch(['action/save', ['draft', 'error'], undefined]);
-      return tx;
+    /**
+     * SEARCH TRANSACTIONS — debounced (200 ms) at the dispatch site.
+     * Filters loaded transactions against the query. The `signal` is
+     * honoured so an in-flight search whose debounce window was
+     * superseded by another keystroke discards its result.
+     */
+    searchTransactions: async (
+      query: string,
+      opts: { signal: AbortSignal },
+    ): Promise<string[]> => {
+      // Brief delay simulates a backend round-trip; gives the abort
+      // signal a chance to fire if another keystroke arrives.
+      await new Promise((r) => setTimeout(r, 80));
+      if (opts.signal.aborted) throw new Error('aborted');
+      const state = getState();
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        dispatch(['action/save', ['search', 'results'], []]);
+        return [];
+      }
+      const ids: string[] = [];
+      for (const tx of Object.values(state.transactions)) {
+        const sender = state.users[tx.senderId];
+        const receiver = state.users[tx.receiverId];
+        const hay = [
+          tx.note,
+          (tx.amountCents / 100).toFixed(2),
+          sender?.firstName ?? '',
+          sender?.lastName ?? '',
+          receiver?.firstName ?? '',
+          receiver?.lastName ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (hay.includes(q)) ids.push(tx.id);
+      }
+      ids.sort(
+        (a, b) =>
+          (state.transactions[b]?.createdAt ?? 0) -
+          (state.transactions[a]?.createdAt ?? 0),
+      );
+      dispatch(['action/save', ['search', 'results'], ids]);
+      return ids;
     },
 
     /** BANKS — list / add / delete. */

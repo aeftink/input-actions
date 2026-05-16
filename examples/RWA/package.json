@@ -12,6 +12,7 @@
   "dependencies": {
     "@input-actions/core": "workspace:*",
     "@input-actions/redux": "workspace:*",
+    "@input-actions/timers": "workspace:*",
     "@reduxjs/toolkit": "^1.9.5",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

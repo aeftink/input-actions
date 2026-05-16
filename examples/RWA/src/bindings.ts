@@ -44,6 +44,55 @@ export const appBindings = defineBindings({
     onChange: [['action/save', ['loginForm', 'password'], 'event/target.value']],
   },
 
+  /* ---------- Signup form + screen toggle ---------- */
+  'auth.signup.controls': {
+    onSubmit: [
+      ['action/event', 'event/preventDefault'],
+      ['action/save', ['auth', 'error'], undefined],
+      ['machine/transition', 'auth', 'signing-up'],
+    ],
+  },
+  'auth.signup.username': {
+    onChange: [['action/save', ['signupForm', 'username'], 'event/target.value']],
+  },
+  'auth.signup.password': {
+    onChange: [['action/save', ['signupForm', 'password'], 'event/target.value']],
+  },
+  'auth.signup.firstName': {
+    onChange: [['action/save', ['signupForm', 'firstName'], 'event/target.value']],
+  },
+  'auth.signup.lastName': {
+    onChange: [['action/save', ['signupForm', 'lastName'], 'event/target.value']],
+  },
+  'auth.screen': {
+    onShowLogin: [['action/save', ['authScreen'], 'login']],
+    onShowSignup: [['action/save', ['authScreen'], 'signup']],
+  },
+
+  /* ---------- Feed search ----------
+   * Two async strategies demonstrated in one place: debounce coalesces
+   * rapid keystrokes; the abort signal inside the handler discards
+   * stale responses from the previous in-flight query.
+   */
+  'search.input': {
+    onChange: [
+      ['action/save', ['search', 'query'], 'event/target.value'],
+      [
+        'action/async-debounce',
+        'search',
+        'searchTransactions',
+        200,
+        'event/target.value',
+      ],
+    ],
+  },
+  'search.clear': {
+    onClick: [
+      ['action/save', ['search', 'query'], ''],
+      ['action/save', ['search', 'results'], []],
+    ],
+  },
+
   /* ---------- View / navigation ---------- */
   'nav.go': {
     onFeed: [['action/save', ['view'], 'feed']],
@@ -197,6 +246,24 @@ export const appBindings = defineBindings({
   'bank.delete': {
     onClick: (p: { id: string }) => [
       ['action/async-prevent', `bank-del-${p.id}`, 'deleteBank', p.id],
+    ],
+  },
+
+  /* ---------- Notifications ---------- */
+  // Manual dismiss. Factory binding receives the id; produces a filter-out
+  // dispatch that replaces the array (action/save), matching the pattern
+  // used for cart-line removal elsewhere — `action/remove` filters by
+  // strict equality which won't match against an object reference here.
+  'notification.dismiss': {
+    onClick: (p: {
+      id: string;
+      all: import('./types').Notification[];
+    }) => [
+      [
+        'action/save',
+        ['notifications'],
+        p.all.filter((n) => n.id !== p.id),
+      ],
     ],
   },
 });

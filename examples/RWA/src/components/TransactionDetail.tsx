@@ -3,11 +3,11 @@ import {
   useBoundActions,
   useStore,
 } from '@input-actions/core';
+import { useTimeAgo } from '@input-actions/timers';
 import {
   formatMoney,
   prepareTxRow,
   shallowEqualTxRow,
-  timeAgo,
 } from '../prepare';
 import type { AppState, Transaction } from '../types';
 
@@ -73,10 +73,11 @@ function Inner({ id }: { id: string }) {
           {formatMoney(row.amountCents)}
         </div>
         <div className="detail-card__note">{row.note}</div>
-        <div className="hint-small">
-          {timeAgo(row.createdAt)}
-          {row.status === 'pending' && ' · pending'}
-        </div>
+        <RelativeTime
+          createdAt={row.createdAt}
+          pending={row.status === 'pending'}
+        />
+
         <div className="detail-card__actions">
           <button
             className={row.likedByMe ? 'icon liked' : 'icon'}
@@ -122,6 +123,7 @@ function CommentRow({ comment }: { comment: AppState['transactions'][string]['co
   const author = useStore<AppState, AppState['users'][string] | undefined>(
     (s) => s.users[comment.authorId],
   );
+  const ago = useTimeAgo(comment.createdAt);
   return (
     <li className="comment">
       <span
@@ -132,11 +134,31 @@ function CommentRow({ comment }: { comment: AppState['transactions'][string]['co
       </span>
       <div className="comment__body">
         <span className="hint-small">
-          <strong>{author?.firstName ?? 'Unknown'}</strong>{' '}
-          · {timeAgo(comment.createdAt)}
+          <strong>{author?.firstName ?? 'Unknown'}</strong> · {ago}
         </span>
         <span>{comment.text}</span>
       </div>
     </li>
+  );
+}
+
+/**
+ * Leaf component for the live "X ago" string on the transaction itself.
+ * Subscribing via `useTimeAgo` at the leaf isolates the boundary-crossing
+ * re-render to this span instead of the entire detail card.
+ */
+function RelativeTime({
+  createdAt,
+  pending,
+}: {
+  createdAt: number;
+  pending: boolean;
+}) {
+  const ago = useTimeAgo(createdAt);
+  return (
+    <div className="hint-small">
+      {ago}
+      {pending && ' · pending'}
+    </div>
   );
 }

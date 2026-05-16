@@ -45,6 +45,10 @@ export default defineConfig({
           items: [
             { label: 'Actions as data', link: '/concepts/actions-as-data/' },
             { label: 'Data flow', link: '/concepts/data-flow/' },
+            {
+              label: 'Orthogonal concerns',
+              link: '/concepts/orthogonal-concerns/',
+            },
             { label: 'Action types', link: '/concepts/action-types/' },
             { label: 'Machine actions', link: '/concepts/machine-actions/' },
           ],
