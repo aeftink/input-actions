@@ -21,7 +21,7 @@ export const authMachine: StateMachineDefinition = {
   initialState: 'unauthenticated',
   states: {
     unauthenticated: {
-      allowedTransitions: ['signing-in'],
+      allowedTransitions: ['signing-in', 'signing-up'],
     },
     'signing-in': {
       allowedTransitions: ['authenticated', 'unauthenticated'],
@@ -33,6 +33,21 @@ export const authMachine: StateMachineDefinition = {
           'action/async',
           'auth',
           'login',
+          {
+            strategy: 'prevent',
+            onSuccess: [['machine/transition', 'auth', 'authenticated']],
+            onError: [['machine/transition', 'auth', 'unauthenticated']],
+          },
+        ],
+      ],
+    },
+    'signing-up': {
+      allowedTransitions: ['authenticated', 'unauthenticated'],
+      onEnter: [
+        [
+          'action/async',
+          'auth',
+          'signup',
           {
             strategy: 'prevent',
             onSuccess: [['machine/transition', 'auth', 'authenticated']],
@@ -59,6 +74,11 @@ export const authMachine: StateMachineDefinition = {
           'personal',
           null,
         ],
+        // Kick off a fresh 10-minute "Send Bonus" promo on every login.
+        // Routes through an async handler so `Date.now()` is read at
+        // dispatch time (static action arrays bake their values at
+        // module load).
+        ['action/async', 'start-offer', 'startOffer', { strategy: 'allow' }],
       ],
     },
     'signing-out': {
@@ -67,6 +87,7 @@ export const authMachine: StateMachineDefinition = {
         ['action/save', ['currentUserId'], null],
         ['action/save', ['view'], 'auth'],
         ['action/save', ['transactionOrder'], { public: [], contacts: [], personal: [] }],
+        ['action/save', ['offer', 'expiresAt'], null],
         ['machine/transition', 'auth', 'unauthenticated'],
       ],
     },

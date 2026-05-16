@@ -7,8 +7,12 @@ import { store } from './store';
 import AuthScreen from './components/AuthScreen';
 import BanksScreen from './components/BanksScreen';
 import FeedScreen from './components/FeedScreen';
+import IncomingTickerWatch from './components/IncomingTickerWatch';
 import MachineInspector from './components/MachineInspector';
 import NewTransaction from './components/NewTransaction';
+import NotificationsPanel from './components/NotificationsPanel';
+import OfferBanner from './components/OfferBanner';
+import OfferExpiryWatch from './components/OfferExpiryWatch';
 import TopBar from './components/TopBar';
 import TransactionDetail from './components/TransactionDetail';
 import type { AppState, TopView } from './types';
@@ -34,9 +38,13 @@ function Shell() {
   return (
     <div className="app">
       <TopBar />
+      <OfferBanner />
+      <OfferExpiryWatch />
+      <IncomingTickerWatch />
       <main className="content">
         <CurrentView />
       </main>
+      <NotificationsPanel />
       <MachineInspector />
     </div>
   );

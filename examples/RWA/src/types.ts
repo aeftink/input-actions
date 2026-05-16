@@ -4,8 +4,12 @@
 export type AuthMode =
   | 'unauthenticated'
   | 'signing-in'
+  | 'signing-up'
   | 'authenticated'
   | 'signing-out';
+
+/** Which auth screen variant is currently shown. */
+export type AuthScreenMode = 'login' | 'signup';
 
 export type NewTxMode =
   | 'idle'
@@ -76,6 +80,7 @@ export interface AppState {
 
   /* ----- auth state (FSM lives at auth.mode) ----- */
   auth: { mode: AuthMode; error?: string };
+  authScreen: AuthScreenMode;
   loginForm: { username: string; password: string };
   signupForm: {
     username: string;
@@ -83,6 +88,9 @@ export interface AppState {
     firstName: string;
     lastName: string;
   };
+
+  /* ----- feed search (debounce + cancel strategies live at the bindings) ----- */
+  search: { query: string; results: string[] };
 
   /* ----- new-transaction draft (FSM lives at draft.mode) ----- */
   draft: {
@@ -93,6 +101,8 @@ export interface AppState {
     note: string;
     completedId: string | null; // tx id once 'done'
     error?: string;
+    /** True if the bank-promo bonus was applied at submit time. */
+    bonusApplied?: boolean;
   };
 
   /* ----- transaction-detail composer ----- */
@@ -101,6 +111,33 @@ export interface AppState {
   /* ----- bank form ----- */
   bankForm: { bankName: string; account: string; routing: string };
 
+  /* ----- time-limited send-bonus promotion -----
+   * Only the *stable* fact lives here — an absolute timestamp. The
+   * remaining-time display is computed in render via a useCountdown hook
+   * (see components/OfferBanner.tsx) so the per-second tick never touches
+   * the store. See the data-flow concept page for the rationale. */
+  offer: { expiresAt: number | null };
+
+  /* ----- toast notifications -----
+   * Stable list of facts (each notification has an `expiresAt`). The
+   * auto-dismiss timer is owned per-instance by the `<Notification>`
+   * component — N parallel `setTimeout`s for N visible toasts, all
+   * cleaned up by component unmount. Same pattern as the offer expiry
+   * watcher, scaled to a list. */
+  notifications: Notification[];
+
   /* ----- async lifecycle ----- */
   _async: Record<string, any>;
+}
+
+export type NotificationKind = 'info' | 'success' | 'error';
+
+export interface Notification {
+  id: string;
+  kind: NotificationKind;
+  text: string;
+  createdAt: number;
+  /** Absolute timestamp; the `<Notification>` component schedules one
+   *  setTimeout for `expiresAt - Date.now()` ms. */
+  expiresAt: number;
 }

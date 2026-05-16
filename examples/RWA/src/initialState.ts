@@ -19,8 +19,10 @@ export const initialState: AppState = {
   selectedTransactionId: null,
 
   auth: { mode: 'unauthenticated' },
+  authScreen: 'login',
   loginForm: { username: 'walter', password: 'demo' }, // pre-filled for the demo
   signupForm: { username: '', password: '', firstName: '', lastName: '' },
+  search: { query: '', results: [] },
 
   draft: {
     mode: 'idle',
@@ -33,6 +35,9 @@ export const initialState: AppState = {
 
   commentDraft: '',
   bankForm: { bankName: '', account: '', routing: '' },
+
+  offer: { expiresAt: null },
+  notifications: [],
 
   _async: {},
 };

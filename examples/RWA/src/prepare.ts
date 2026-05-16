@@ -10,15 +10,9 @@ export function formatMoney(cents: number): string {
   return `${sign}$${v.toFixed(2)}`;
 }
 
-export function timeAgo(ts: number, now = Date.now()): string {
-  const d = Math.max(0, now - ts);
-  const m = Math.floor(d / 60_000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
+// Time-ago formatting lives in `@input-actions/timers` along with a
+// `useTimeAgo` hook that re-renders only on boundary crossings. Components
+// import directly from there.
 
 export interface TxRowView {
   id: string;

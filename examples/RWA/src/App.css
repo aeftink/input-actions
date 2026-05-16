@@ -106,6 +106,41 @@ input:focus { outline: none; border-color: #2960e3; }
   display: flex;
   flex-direction: column;
 }
+
+/* ---- Offer banner ---- */
+.offer-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 24px;
+  background: linear-gradient(90deg, #eef9ff, #fff7e6);
+  border-bottom: 1px solid #e1e4ec;
+  font-size: 13px;
+}
+.offer-banner__badge { font-size: 16px; }
+.offer-banner__title { flex: 1; color: #2960e3; }
+.offer-banner__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  background: white;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #e1e4ec;
+}
+
+/* ---- Review / Done bonus messaging ---- */
+.review__bonus,
+.bonus-applied {
+  margin-top: 10px;
+  padding: 9px 12px;
+  background: #fff7e6;
+  border: 1px solid #f0d99c;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #6b4d0e;
+}
+.bonus-applied { margin: 12px auto; max-width: 360px; }
+
 .content {
   flex: 1;
   max-width: 760px;
@@ -442,6 +477,84 @@ input:focus { outline: none; border-color: #2960e3; }
 }
 .bank-form button {
   margin-top: 12px;
+}
+
+/* ---- Auth tabs ---- */
+.auth__tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  background: #f1f3f7;
+  padding: 4px;
+  border-radius: 8px;
+}
+.auth__tab {
+  flex: 1;
+  background: transparent;
+  color: #5a6477;
+  padding: 7px 10px;
+  font-size: 13px;
+  border-radius: 5px;
+}
+.auth__tab.active {
+  background: white;
+  color: #1e2330;
+  box-shadow: 0 1px 2px rgba(15, 30, 60, 0.06);
+}
+
+/* ---- Search bar ---- */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+.search-bar input { flex: 1; }
+
+/* ---- Toasts ---- */
+.toast-stack {
+  position: fixed;
+  top: 70px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+  max-width: 360px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: white;
+  border-left: 4px solid #2960e3;
+  border-top: 1px solid #e1e4ec;
+  border-right: 1px solid #e1e4ec;
+  border-bottom: 1px solid #e1e4ec;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(15, 30, 60, 0.06);
+  font-size: 13px;
+  animation: toast-in 200ms ease-out;
+}
+.toast--success { border-left-color: #2ab26a; }
+.toast--error   { border-left-color: #d94c46; }
+.toast--info    { border-left-color: #d1a64a; }
+.toast__text { flex: 1; line-height: 1.4; }
+.toast__dismiss {
+  background: transparent;
+  color: #8089a0;
+  padding: 2px 8px;
+  font-size: 16px;
+  line-height: 1;
+}
+.toast__dismiss:hover {
+  background: #eef0f4;
+  color: #1e2330;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ---- Inspector ---- */

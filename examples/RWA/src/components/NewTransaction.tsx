@@ -142,6 +142,16 @@ function ReviewStep() {
   const recipient = useStore<AppState, User | undefined>(
     (s) => s.users[s.draft.recipientId],
   );
+  // Offer eligibility for the messaging only — the actual claim is decided
+  // at submit time in the handler. Reading the stable timestamp here, not
+  // the per-second tick.
+  const offerExpiresAt = useStore<AppState, number | null>(
+    (s) => s.offer.expiresAt,
+  );
+  const offerActive =
+    draft.kind === 'pay' &&
+    offerExpiresAt !== null &&
+    offerExpiresAt > Date.now();
   const verb = draft.kind === 'pay' ? 'Pay' : 'Request';
 
   return (
@@ -170,6 +180,11 @@ function ReviewStep() {
           <span>{draft.note}</span>
         </div>
       )}
+      {offerActive && (
+        <div className="review__bonus">
+          💸 <strong>Send Bonus</strong> applies — the bank adds <strong>$1</strong> to the recipient.
+        </div>
+      )}
     </section>
   );
 }
@@ -187,11 +202,19 @@ function DoneStep() {
   const txId = useStore<AppState, string | null>(
     (s) => s.draft.completedId,
   );
+  const bonusApplied = useStore<AppState, boolean>(
+    (s) => s.draft.bonusApplied === true,
+  );
   const wiz = useBoundActions('newtx.wizard');
   return (
     <section className="step done">
       <div className="confirmed__check">✓</div>
       <h3>Transaction sent</h3>
+      {bonusApplied && (
+        <p className="bonus-applied">
+          💸 Send Bonus applied — recipient received an extra <strong>$1</strong> from the bank.
+        </p>
+      )}
       <p className="hint-small">Returning to feed…</p>
       {txId && wiz.onView && (
         <button className="ghost" onClick={() => wiz.onView?.()}>

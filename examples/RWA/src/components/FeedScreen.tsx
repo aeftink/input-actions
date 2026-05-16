@@ -1,5 +1,6 @@
 import { useAsyncOperation, useBoundActions, useStore } from '@input-actions/core';
-import { formatMoney, prepareTxRow, shallowEqualTxRow, timeAgo } from '../prepare';
+import { useTimeAgo } from '@input-actions/timers';
+import { formatMoney, prepareTxRow, shallowEqualTxRow } from '../prepare';
 import type { AppState, FeedTab } from '../types';
 
 const TABS: { id: FeedTab; label: string }[] = [
@@ -18,6 +19,17 @@ export default function FeedScreen() {
   const reachedEnd =
     (op.data as { reachedEnd?: boolean } | undefined)?.reachedEnd ?? false;
 
+  // Search switches the visible list to search results when the query is
+  // non-empty. Empty query → show the feed for the active tab.
+  const searchQuery = useStore<AppState, string>((s) => s.search.query);
+  const searchResults = useStore<AppState, string[]>(
+    (s) => s.search.results,
+    (a, b) => a.length === b.length && a.every((v, i) => v === b[i]),
+  );
+  const searchOp = useAsyncOperation('search', { clearOnUnmount: false });
+  const isSearching = searchQuery.trim().length > 0;
+  const visibleIds = isSearching ? searchResults : ids;
+
   const moreH = useBoundActions('feed.loadMore', {
     tab,
     lastId: ids[ids.length - 1] ?? '',
@@ -30,24 +42,58 @@ export default function FeedScreen() {
         <FeedTabs activeTab={tab} />
       </header>
 
-      {ids.length === 0 && op.isLoading && <p className="hint">Loading…</p>}
-      {ids.length === 0 && !op.isLoading && (
+      <SearchBar />
+
+      {!isSearching && visibleIds.length === 0 && op.isLoading && (
+        <p className="hint">Loading…</p>
+      )}
+      {!isSearching && visibleIds.length === 0 && !op.isLoading && (
         <p className="hint">No transactions yet.</p>
+      )}
+      {isSearching && visibleIds.length === 0 && !searchOp.isLoading && (
+        <p className="hint">No matches for “{searchQuery}”.</p>
       )}
 
       <ul className="tx-list">
-        {ids.map((id) => (
+        {visibleIds.map((id) => (
           <TxRow key={id} txId={id} />
         ))}
       </ul>
 
-      {ids.length > 0 && !reachedEnd && (
+      {!isSearching && visibleIds.length > 0 && !reachedEnd && (
         <button
           className="ghost feed__load-more"
           onClick={() => moreH.onClick?.()}
           disabled={op.isLoading}
         >
           {op.isLoading ? 'Loading…' : 'Load more'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SearchBar() {
+  const query = useStore<AppState, string>((s) => s.search.query);
+  const op = useAsyncOperation('search', { clearOnUnmount: false });
+  const inputH = useBoundActions('search.input');
+  const clearH = useBoundActions('search.clear');
+  return (
+    <div className="search-bar">
+      <input
+        type="search"
+        value={query}
+        onChange={inputH.onChange}
+        placeholder="Search transactions by note, amount, or party…"
+      />
+      {op.isLoading && <span className="hint-small">searching…</span>}
+      {query && !op.isLoading && (
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => clearH.onClick?.()}
+        >
+          Clear
         </button>
       )}
     </div>
@@ -118,10 +164,11 @@ function TxRow({ txId }: { txId: string }) {
             <strong>{row.receiverName}</strong>
           </span>
           <span className="tx-row__note">{row.note}</span>
-          <span className="hint-small">
-            {timeAgo(row.createdAt)}
-            {row.status === 'pending' && ' · pending'}
-          </span>
+          <RelativeTime
+            createdAt={row.createdAt}
+            pending={row.status === 'pending'}
+          />
+
         </div>
         <span className={`tx-row__amount ${isRequest ? 'request' : ''}`}>
           {isRequest ? '+' : '−'}
@@ -139,5 +186,27 @@ function TxRow({ txId }: { txId: string }) {
         <span className="hint-small">{row.commentCount} 💬</span>
       </div>
     </li>
+  );
+}
+
+/**
+ * Tiny leaf that subscribes to the shared clock via `useTimeAgo` and
+ * re-renders only when its formatted string crosses a boundary.
+ * Isolating this here means each TxRow's "X ago" updates independently
+ * without re-rendering anything else in the row.
+ */
+function RelativeTime({
+  createdAt,
+  pending,
+}: {
+  createdAt: number;
+  pending: boolean;
+}) {
+  const ago = useTimeAgo(createdAt);
+  return (
+    <span className="hint-small">
+      {ago}
+      {pending && ' · pending'}
+    </span>
   );
 }

@@ -297,6 +297,102 @@ State should be the canonical domain shape — the smallest representation that 
 
 If something *isn't implied* by the store — fresh ids, wall-clock times, externally-shaped responses, user-input normalizations — normalize it *before* it lands, so the store stays clean.
 
+## Environment state vs. domain state
+
+Some state changes orthogonally to user intent — the wall clock advances, the window resizes, the user scrolls, the mouse moves, the network drops. The store is for what the **user/app intends**. This other category — what the **environment is doing** — needs a different home: a **module-scope external subscribable** that components observe with `useSyncExternalStore`.
+
+<Aside type="note" title="Deep dive">
+  This section covers the high-level rule and the time example. The [Orthogonal concerns](/concepts/orthogonal-concerns/) concept page goes deeper — every category, the build-your-own template, SSR + testing + lifecycle gotchas, composition with domain state.
+</Aside>
+
+### Common categories
+
+| Category | Examples |
+|---|---|
+| **Time** | Wall clock, countdowns, "X ago" relative timestamps, one-shot expiry timers |
+| **Browser environment** | Window size, scroll position, page visibility, online/offline, `matchMedia` breakpoints |
+| **Pointer & input ephemera** | Mouse position, drag-in-progress, modifier keys held |
+| **DOM measurements** | Element size (ResizeObserver), element visible (IntersectionObserver), focus state |
+| **Media playhead** | Audio/video `currentTime`, animation frame counters |
+
+The shared thread: high-frequency, observed by display elements only, never a domain fact. Putting any of it in the store would (a) flood DevTools, (b) make time-travel meaningless, (c) cause re-renders across every subscriber whether they cared or not.
+
+### Anti-pattern: tick into the store
+
+```tsx
+// ❌ Don't do this. 1Hz dispatch for what's a pure display concern.
+useEffect(() => {
+  const id = setInterval(() => {
+    dispatch(['action/save', ['countdown', 'remainingMs'], expiresAt - Date.now()]);
+  }, 1000);
+  return () => clearInterval(id);
+}, [expiresAt]);
+```
+
+Floods Redux DevTools with ticking entries; time-travel becomes meaningless; tests of state transitions get noisy; "store as model" gets violated.
+
+### Pattern: external store + leaf subscription
+
+Put a *single stable fact* in the application store (the timestamp `expiresAt`). Put the *changing environment value* (the wall clock) in a **module-scope external store**. Components subscribe to whichever they need — usually both, at the leaf where the value is displayed.
+
+For time, [`@input-actions/timers`](https://github.com/your-org/input-actions/tree/main/packages/timers) ships exactly this. One shared 1Hz `setInterval` per page, lazy-started, lazy-stopped. Hooks (`useClock`, `useCountdown`, `useTimeAgo`, `useExpiry`) wrap the subscribable with selectors that narrow the re-render trigger to the derived value.
+
+```tsx
+import { useStore } from '@input-actions/core';
+import { useCountdown, formatCountdown } from '@input-actions/timers';
+
+function OfferBanner() {
+  const expiresAt = useStore((s) => s.offer.expiresAt);
+  const { remainingMs, isActive } = useCountdown(expiresAt);
+  if (!isActive) return null;
+  return <div>{formatCountdown(remainingMs)} remaining</div>;
+}
+```
+
+The store holds the *fact* (`expiresAt`). The package's clock holds the *environment* (`Date.now()`). The banner re-renders once a second because the formatted countdown changes; nothing else in the app re-renders.
+
+For *clearing* the offer from state when time runs out, `useExpiry` is the one-shot companion — one `setTimeout`, dispatches a single action when reached:
+
+```tsx
+import { useDispatch, useStore } from '@input-actions/core';
+import { useExpiry } from '@input-actions/timers';
+
+function OfferExpiryWatch() {
+  const expiresAt = useStore((s) => s.offer.expiresAt);
+  const dispatch = useDispatch();
+  useExpiry(expiresAt, () => {
+    dispatch(['action/save', ['offer', 'expiresAt'], null]);
+  });
+  return null;
+}
+```
+
+<Aside type="tip" title="Alternative: machine/delay">
+  When the expiry transitions a state machine (not just a state-slice write), the library's `machine/delay` action covers the same ground inside the FSM definition — see the [Machine actions concept page](/concepts/machine-actions/#machinedelay).
+</Aside>
+
+For the broader story — what makes the external-store pattern win over a custom `useState + setInterval` hook, the placement footgun, building your own subscribable for other categories, SSR / testing / lifecycle nuances — see the [Orthogonal concerns](/concepts/orthogonal-concerns/) page.
+
+### When `useLocalActions` is still the answer
+
+External stores cover *environment* state. If you have **transient component state with action-tuple discipline** — a multi-field local form, a per-component validation flow, a local state machine — `useLocalActions` is the right tool.
+
+| State shape | Tool |
+|---|---|
+| Environment (clock, scroll, online, mouse) | External store via `useSyncExternalStore` — e.g., `@input-actions/timers` |
+| Component-local with action vocabulary | `useLocalActions` |
+| Application-shared (the domain) | `StoreProvider` + `useStore` |
+
+### Where this shows up in the examples
+
+The [RWA example](https://github.com/your-org/input-actions/tree/main/examples/RWA) uses `@input-actions/timers` end-to-end:
+
+- **`OfferBanner`** — `useCountdown(expiresAt)` for the 10-minute "Send Bonus" countdown.
+- **`OfferExpiryWatch`** — `useExpiry(expiresAt, () => dispatch(...))` for the one-shot cleanup.
+- **`FeedScreen` / `TransactionDetail`** — every transaction row's "X ago" string is `useTimeAgo(tx.createdAt)`, so the feed self-updates as rows age past the minute boundary.
+
+All driven by the same shared 1Hz clock. Nothing in the application store moves until the user actually does something.
+
 ## Failure modes to avoid
 
 ### Storing derived values "for performance"
