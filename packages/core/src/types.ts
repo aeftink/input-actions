@@ -53,6 +53,7 @@ export type Action =
   | ['action/decrement', string[], number?]
   | ['action/push', string[], any]
   | ['action/remove', string[], any]
+  | ['action/delete', string[]]
   | ['action/merge', string[], Record<string, any>]
   | ['action/reset', string[]?]
   | ['action/batch', Action[]]

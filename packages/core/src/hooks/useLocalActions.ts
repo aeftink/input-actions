@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { executeActions as coreExecuteActions } from '../core/executeActions';
 import {
@@ -18,6 +20,7 @@ import {
 } from '../types';
 import { buildBoundHandlers, isMachineRooted } from '../bindings';
 import {
+  deleteAtPath,
   getInitialValueAtPath,
   getValueAtPath,
   setValueAtPath,
@@ -161,6 +164,12 @@ export function useLocalActions<T extends Record<string, any>>(
             const filtered = currentArray.filter((x: any) => x !== item);
             return setValueAtPath(prev, path, filtered);
           });
+          break;
+        }
+
+        case 'action/delete': {
+          const [, path] = action;
+          setState((prev) => deleteAtPath(prev, path));
           break;
         }
 

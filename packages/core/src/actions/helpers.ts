@@ -29,6 +29,11 @@ export const push = (path: string[], item: any): Action =>
 export const remove = (path: string[], item: any): Action =>
   ['action/remove', path, item];
 
+// Delete the slot at `path` entirely. For object keys this does
+// `delete obj[key]`; for numeric array indices it splices the element.
+// Use when absence of the key matters (`save(path, undefined)` leaves it).
+export const del = (path: string[]): Action => ['action/delete', path];
+
 export const batch = (actions: Action[]): Action =>
   ['action/batch', actions];
 

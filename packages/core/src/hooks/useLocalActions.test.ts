@@ -294,6 +294,40 @@ describe('useLocalActions — machine actions', () => {
   });
 });
 
+describe('useLocalActions — action/delete', () => {
+  test('removes an object key entirely (not equivalent to save(undefined))', () => {
+    const { result } = renderHook(() =>
+      useLocalActions(
+        { users: {} as Record<string, { name: string }> },
+        {},
+      ),
+    );
+
+    act(() => {
+      result.current.dispatch(['action/save', ['users', 'a'], { name: 'Alice' }]);
+      result.current.dispatch(['action/save', ['users', 'b'], { name: 'Bob' }]);
+    });
+    expect(Object.keys(result.current.state.users)).toEqual(['a', 'b']);
+
+    act(() => {
+      result.current.dispatch(['action/delete', ['users', 'a']]);
+    });
+    expect('a' in result.current.state.users).toBe(false);
+    expect(result.current.state.users.b).toEqual({ name: 'Bob' });
+  });
+
+  test('splices a numeric array index instead of leaving a hole', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ tags: ['x', 'y', 'z'] as string[] }, {}),
+    );
+
+    act(() => {
+      result.current.dispatch(['action/delete', ['tags', '1']]);
+    });
+    expect(result.current.state.tags).toEqual(['x', 'z']);
+  });
+});
+
 describe('useLocalActions — _async slice in store state', () => {
   test('action/reset (no path) wipes _async along with user state', async () => {
     const handler = vi.fn().mockResolvedValue('result');

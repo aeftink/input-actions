@@ -11,10 +11,10 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/react": "^4.2.0",
-    "@astrojs/starlight": "^0.32.0",
+    "@astrojs/react": "^5.0.0",
+    "@astrojs/starlight": "^0.39.0",
     "@input-actions/core": "workspace:*",
-    "astro": "^5.5.0",
+    "astro": "^6.1.10",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "sharp": "^0.33.0"
