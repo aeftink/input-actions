@@ -27,6 +27,10 @@ export * from './store/types';
 // `@input-actions/<name>` packages).
 export { createSimpleStore, SimpleStore } from './store/adapters/SimpleAdapter';
 
+// SSR hydration helper — wraps client trees in server-component pages to
+// merge initial server data into the existing store on first render.
+export { HydrateStore } from './store/HydrateStore';
+
 // Shared applyAction reducer — exported for adapter authors.
 export { applyAction } from './store/applyAction';
 

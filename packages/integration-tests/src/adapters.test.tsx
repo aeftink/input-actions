@@ -137,6 +137,37 @@ for (const { name, create } of adapters) {
       expect(after).not.toBe(before);
       expect(after.count).toBe(1);
     });
+
+    test('action/delete removes an object key (not the same as saving undefined)', async () => {
+      const store = await create();
+      // Stage two keys under `users`, then delete one. Save+undefined would
+      // leave the key with value `undefined`; delete removes it outright.
+      store.dispatch(['action/save', ['users', 'a'], { name: 'Alice' }]);
+      store.dispatch(['action/save', ['users', 'b'], { name: 'Bob' }]);
+      expect(Object.keys(store.getState().users)).toEqual(
+        expect.arrayContaining(['a', 'b']),
+      );
+
+      store.dispatch(['action/delete', ['users', 'a']]);
+      const after = store.getState();
+      expect('a' in after.users).toBe(false);
+      expect(after.users.b).toEqual({ name: 'Bob' });
+    });
+
+    test('action/delete on a numeric array index splices instead of leaving a hole', async () => {
+      const store = await create();
+      store.dispatch(['action/save', ['tags'], ['x', 'y', 'z']]);
+      store.dispatch(['action/delete', ['tags', '1']]);
+      expect(store.getState().tags).toEqual(['x', 'z']);
+    });
+
+    test('action/delete on a missing path is a no-op', async () => {
+      const store = await create();
+      const before = store.getState();
+      store.dispatch(['action/delete', ['nope', 'gone']]);
+      // Either the same reference or value-equal — the contract is "no state change."
+      expect(store.getState()).toEqual(before);
+    });
   });
 }
 

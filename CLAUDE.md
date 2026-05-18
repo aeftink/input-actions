@@ -106,9 +106,7 @@ Particularly load-bearing for future work: [0002](decisions/0002-async-lifecycle
 
 ## Known gaps (low priority, document don't fix unless asked)
 
-- No fine-grained subscription — `useStore()` re-renders on every store change, not just fields the component reads.
 - `useStateMachine` (global) and `getMachine` (local) are not symmetric — one's a hook, one's a function on the local hook return. Both return the same shape.
-- No `action/delete` action type. `path.utils.ts` has `deleteAtPath` but it's not wired through dispatch. `clear(opId)` sets to `undefined`, which leaves the key in `_async`.
 
 ## When asked to do an example pass
 

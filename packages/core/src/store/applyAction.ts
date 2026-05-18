@@ -1,5 +1,9 @@
 import { Action } from '../types';
-import { getValueAtPath, setValueAtPath } from '../utils/path.utils';
+import {
+  deleteAtPath,
+  getValueAtPath,
+  setValueAtPath,
+} from '../utils/path.utils';
 
 /**
  * Apply a sync action to a state object and return the next state.
@@ -64,6 +68,16 @@ export function applyAction<TState>(
         path,
         current.filter((x: any) => x !== item),
       );
+    }
+
+    case 'action/delete': {
+      // Removes the slot at `path` entirely — `delete obj[key]` for object
+      // keys, `splice` for numeric array indices. Pairs with `action/save`
+      // the same way `action/remove` pairs with `action/push`. Use this
+      // when the *absence* of the key matters (vs. setting it to undefined,
+      // which leaves the key behind).
+      const [, path] = action;
+      return deleteAtPath(state, path);
     }
 
     case 'action/merge': {

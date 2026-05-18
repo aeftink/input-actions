@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   createContext,
   useCallback,
@@ -319,13 +321,13 @@ export const useAsyncOperation = (
   const dispatch = context.dispatch;
 
   const clear = useCallback(() => {
-    dispatch(['action/save', [ASYNC_STATE_KEY, operationId], undefined]);
+    dispatch(['action/delete', [ASYNC_STATE_KEY, operationId]]);
   }, [dispatch, operationId]);
 
   useEffect(() => {
     if (!clearOnUnmount) return;
     return () => {
-      dispatch(['action/save', [ASYNC_STATE_KEY, operationId], undefined]);
+      dispatch(['action/delete', [ASYNC_STATE_KEY, operationId]]);
     };
   }, [clearOnUnmount, dispatch, operationId]);
 
