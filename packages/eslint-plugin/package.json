@@ -1,0 +1,54 @@
+{
+  "name": "@input-actions/eslint-plugin",
+  "version": "0.0.0",
+  "description": "Type-aware ESLint rules for input-actions — verifies action tuple paths against your state type at lint time.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rimraf dist",
+    "lint": "oxlint src"
+  },
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "input-actions",
+    "typescript",
+    "static-analysis"
+  ],
+  "author": "aeftink",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aeftink/input-actions.git",
+    "directory": "packages/eslint-plugin"
+  },
+  "peerDependencies": {
+    "eslint": ">=9.0.0",
+    "typescript": ">=5.4.0"
+  },
+  "dependencies": {
+    "@typescript-eslint/utils": "^8.0.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "oxlint": "^1.63.0",
+    "rimraf": "^5.0.1",
+    "typescript": "^5.6.0"
+  }
+}

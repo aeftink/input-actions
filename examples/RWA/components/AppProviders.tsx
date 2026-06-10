@@ -39,7 +39,6 @@ export default function AppProviders({
     // Initial data identity is stable across re-renders of the same
     // layout. We don't depend on inner fields — once the store is set up,
     // dispatches own subsequent updates.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
