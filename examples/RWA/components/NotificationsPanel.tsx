@@ -38,7 +38,6 @@ function Toast({ notification }: { notification: NotifT }) {
     }
     const id = setTimeout(() => dismissH.onClick?.(), remaining);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notification.id, notification.expiresAt]);
 
   return (
