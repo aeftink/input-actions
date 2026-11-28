@@ -604,3 +604,149 @@ describe('StoreProvider — machine actions', () => {
     expect(result.current.state.entered).toBe(true);
   });
 });
+
+describe('StoreProvider — force / retry lifecycle hooks', () => {
+  // Each hook appends to `log` so tests can assert both that hooks ran and
+  // their order: onExit(from) -> onEnter(to) -> inline / retry actions.
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'a',
+    states: {
+      a: {
+        allowedTransitions: ['b'],
+        onExit: [['action/push', ['log'], 'exit:a']],
+      },
+      b: {
+        allowedTransitions: ['a'],
+        onEnter: [['action/push', ['log'], 'enter:b']],
+        invariants: (s) => (s.ready ? null : 'not ready'),
+      },
+      c: {
+        allowedTransitions: [],
+        onEnter: [['action/push', ['log'], 'enter:c']],
+      },
+    },
+  };
+  const init = (extra: Record<string, any> = {}) =>
+    createSimpleStore<any>({ m: { mode: 'a' }, log: [], ready: false, _async: {}, ...extra });
+
+  test('force fires onExit -> onEnter -> inline actions, in order', () => {
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch([
+        'machine/force', 'm', 'c',
+        ['action/push', ['log'], 'inline'],
+      ]);
+    });
+    expect(result.current.state.m.mode).toBe('c');
+    expect(result.current.state.log).toEqual(['exit:a', 'enter:c', 'inline']);
+  });
+
+  test('force bypasses invariants but still fires hooks', () => {
+    const store = init(); // ready: false would block a normal a -> b
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch(['machine/force', 'm', 'b']);
+    });
+    expect(result.current.state.m.mode).toBe('b');
+    expect(result.current.state.log).toEqual(['exit:a', 'enter:b']);
+  });
+
+  test('force to an unknown target is rejected: mode, log untouched; error written', () => {
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch([
+        'machine/force', 'm', 'nope',
+        ['action/push', ['log'], 'inline'],
+      ]);
+    });
+    expect(result.current.state.m.mode).toBe('a');
+    expect(result.current.state.log).toEqual([]);
+    expect(result.current.state.m.error).toMatch(/Invalid target state: nope/);
+  });
+
+  test('force from an unknown current mode still enters the target (no onExit)', () => {
+    const store = init({ m: { mode: 'ghost' } });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch(['machine/force', 'm', 'c']);
+    });
+    expect(result.current.state.m.mode).toBe('c');
+    expect(result.current.state.log).toEqual(['enter:c']);
+  });
+
+  test('force into a state whose onEnter starts async runs the async', async () => {
+    const asyncMachine: StateMachineDefinition = {
+      name: 'm',
+      initialState: 'idle',
+      states: {
+        idle: { allowedTransitions: [] },
+        loading: {
+          allowedTransitions: ['done'],
+          onEnter: [['action/async', 'load', 'load', {
+            onSuccess: [['machine/transition', 'm', 'done']],
+          }]],
+        },
+        done: { allowedTransitions: [] },
+      },
+    };
+    const store = createSimpleStore<any>({ m: { mode: 'idle' }, _async: {} });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { load: async () => 1 }, [asyncMachine]),
+    });
+    await act(async () => {
+      result.current.dispatch(['machine/force', 'm', 'loading']);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.state._async.load.status).toBe('success');
+    expect(result.current.state.m.mode).toBe('done');
+  });
+
+  test('retry: first attempt blocked fires no hooks; success fires onExit -> onEnter -> retryActions', async () => {
+    vi.useFakeTimers();
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch([
+        'machine/retry', 'm', 'b', 3,
+        [['action/push', ['log'], 'retry']],
+      ]);
+    });
+    expect(result.current.state.m.mode).toBe('a');
+    expect(result.current.state.log).toEqual([]);
+
+    act(() => {
+      result.current.dispatch(['action/save', ['ready'], true]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+
+    expect(result.current.state.m.mode).toBe('b');
+    expect(result.current.state.log).toEqual(['exit:a', 'enter:b', 'retry']);
+  });
+
+  test('retry succeeding on the first attempt fires hooks exactly once', () => {
+    const store = init({ ready: true });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch(['machine/retry', 'm', 'b', 3, []]);
+    });
+    expect(result.current.state.m.mode).toBe('b');
+    expect(result.current.state.log).toEqual(['exit:a', 'enter:b']);
+  });
+});

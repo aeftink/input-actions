@@ -281,11 +281,32 @@ function executeForceTransition(
   dispatch: (action: Action) => void,
   machineContext: MachineExecutionContext,
 ): void {
+  const { fsmValidator, getCurrentState } = machineContext;
+  const currentMode = getCurrentState!()[machineName]?.mode;
+
+  // Force bypasses allowedTransitions and invariants, not lifecycle hooks —
+  // a forced entry into a state must still run its onEnter (e.g. an async).
+  const hooks = fsmValidator!.getTransitionHooks(
+    machineName,
+    currentMode,
+    targetMode,
+  );
+  if (hooks === null) {
+    const error = `Invalid target state: ${targetMode}`;
+    log.warn(`Forced transition in ${machineName} rejected: ${error}`);
+    dispatch(["action/save", [machineName, "error"], error]);
+    return;
+  }
+
   log.warn(
     `Forced transition in ${machineName} to ${targetMode} (validation bypassed)`,
   );
 
   dispatch(["action/save", [machineName, "mode"], targetMode]);
+
+  hooks.forEach((sideEffect) =>
+    dispatchSideEffect(sideEffect, dispatch, machineContext),
+  );
 
   sideEffects.forEach((sideEffect) =>
     dispatchSideEffect(sideEffect, dispatch, machineContext),
@@ -395,6 +416,10 @@ function executeRetryTransition(
     );
 
     dispatch(["action/save", [machineName, "mode"], targetMode]);
+
+    result.sideEffects?.forEach((sideEffect) =>
+      dispatchSideEffect(sideEffect, dispatch, machineContext),
+    );
 
     retryActions.forEach((action) =>
       dispatchSideEffect(action, dispatch, machineContext),

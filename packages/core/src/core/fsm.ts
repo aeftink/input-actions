@@ -101,6 +101,24 @@ export class StateMachineValidator {
   }
 
   /**
+   * onExit(from) + onEnter(to) without validating the transition — for
+   * `machine/force`, which bypasses `allowedTransitions` and invariants but
+   * must still run lifecycle hooks. Returns null if the machine or target
+   * state doesn't exist (an unknown `from` just contributes no onExit).
+   */
+  getTransitionHooks(
+    machineName: string,
+    fromMode: string | undefined,
+    toMode: string,
+  ): Action[] | null {
+    const machine = this.machines.get(machineName);
+    const target = machine?.states[toMode];
+    if (!machine || !target) return null;
+    const from = fromMode !== undefined ? machine.states[fromMode] : undefined;
+    return [...(from?.onExit ?? []), ...(target.onEnter ?? [])];
+  }
+
+  /**
    * Get the list of states the current mode is allowed to transition to.
    */
   getAllowedTransitions(machineName: string, currentMode: string): string[] {

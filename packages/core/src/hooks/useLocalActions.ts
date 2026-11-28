@@ -19,12 +19,7 @@ import {
   StateMachineValidator,
 } from '../types';
 import { buildBoundHandlers, isMachineRooted } from '../bindings';
-import {
-  deleteAtPath,
-  getInitialValueAtPath,
-  getValueAtPath,
-  setValueAtPath,
-} from '../utils/path.utils';
+import { applyAction } from '../store/applyAction';
 
 /**
  * Hook for local actions with identical syntax to global actions.
@@ -114,117 +109,29 @@ export function useLocalActions<T extends Record<string, any>>(
         return;
       }
 
-      switch (actionType) {
-        case 'action/save': {
-          const [, path, value] = action;
-          setState((prev) => setValueAtPath(prev, path, value));
-          break;
-        }
-
-        case 'action/toggle': {
-          const [, path] = action;
-          setState((prev) => {
-            const currentValue = getValueAtPath(prev, path);
-            return setValueAtPath(prev, path, !currentValue);
-          });
-          break;
-        }
-
-        case 'action/increment': {
-          const [, path, amount = 1] = action;
-          setState((prev) => {
-            const currentValue = getValueAtPath(prev, path) || 0;
-            return setValueAtPath(prev, path, currentValue + amount);
-          });
-          break;
-        }
-
-        case 'action/decrement': {
-          const [, path, amount = 1] = action;
-          setState((prev) => {
-            const currentValue = getValueAtPath(prev, path) || 0;
-            return setValueAtPath(prev, path, currentValue - amount);
-          });
-          break;
-        }
-
-        case 'action/push': {
-          const [, path, item] = action;
-          setState((prev) => {
-            const currentArray = getValueAtPath(prev, path) || [];
-            return setValueAtPath(prev, path, [...currentArray, item]);
-          });
-          break;
-        }
-
-        case 'action/remove': {
-          const [, path, item] = action;
-          setState((prev) => {
-            const currentArray = getValueAtPath(prev, path) || [];
-            const filtered = currentArray.filter((x: any) => x !== item);
-            return setValueAtPath(prev, path, filtered);
-          });
-          break;
-        }
-
-        case 'action/delete': {
-          const [, path] = action;
-          setState((prev) => deleteAtPath(prev, path));
-          break;
-        }
-
-        case 'action/reset': {
-          const [, path] = action;
-          if (path) {
-            setState((prev) =>
-              setValueAtPath(
-                prev,
-                path,
-                getInitialValueAtPath(initialState, path),
-              ),
-            );
-          } else {
-            // Full reset wipes user state AND async state — `_async` is
-            // not in `initialState`, so replacing state with it clears it.
-            setState(initialState);
-          }
-          break;
-        }
-
-        case 'action/merge': {
-          const [, path, obj] = action;
-          setState((prev) => {
-            const currentValue = getValueAtPath(prev, path) || {};
-            return setValueAtPath(prev, path, { ...currentValue, ...obj });
-          });
-          break;
-        }
-
-        case 'action/batch': {
-          const [, actions] = action;
-          actions.forEach((nestedAction: Action) =>
-            dispatchRef.current(nestedAction),
-          );
-          break;
-        }
-
-        case 'action/event': {
-          const [, eventAction] = action;
-          // Event actions are resolved during executeActions when an event
-          // is available; this branch exists for completeness.
-          console.log(`Event action queued: ${eventAction}`);
-          break;
-        }
-
-        case 'action/async':
-        case 'action/async-prevent':
-        case 'action/async-cancel':
-        case 'action/async-queue':
-        case 'action/async-debounce': {
-          executor(action);
-          break;
-        }
+      // Nested batch members re-enter dispatch so async/machine actions
+      // inside a batch still route through the executor.
+      if (actionType === 'action/batch') {
+        const [, actions] = action;
+        actions.forEach((nestedAction: Action) =>
+          dispatchRef.current(nestedAction),
+        );
+        return;
       }
+
+      if (actionType.startsWith('action/async')) {
+        executor(action);
+        return;
+      }
+
+      // Sync actions go through the shared reducer (ADR 0015). `stateRef` is
+      // written synchronously so machine validation and async follow-ups in
+      // the same tick read the committed value, not the last render's.
+      const prev = stateRef.current;
+      const next = applyAction(prev, action, initialState);
+      if (next === prev) return;
+      stateRef.current = next;
+      setState(next);
     },
     [initialState, executor, machineContext],
   );
