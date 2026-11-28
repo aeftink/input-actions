@@ -37,6 +37,46 @@ interface EnhancedStoreContext<TState = any> extends StoreContext<TState> {
 
 const StoreReactContext = createContext<EnhancedStoreContext | null>(null);
 
+/** True for actions the adapter's reducer can apply (no executor needed). */
+function isPureSync(action: Action): boolean {
+  if (action[0] === "action/batch") return action[1].every(isPureSync);
+  return !action[0].startsWith("action/async") && !action[0].startsWith("machine/");
+}
+
+/**
+ * Global `action/batch`. The adapter reducer (`applyAction`) only knows sync
+ * actions, so handing it a batch containing async or machine members would
+ * silently drop them — local re-dispatches members and runs them. To match
+ * local semantics without losing the single-notification commit:
+ *
+ *   - consecutive pure-sync members are grouped into one sub-batch and
+ *     committed via the adapter in a single update;
+ *   - every other member re-enters full dispatch, in order, so a machine
+ *     transition sees the sync writes that precede it (and not the ones
+ *     after it).
+ */
+function dispatchBatch(
+  actions: Action[],
+  commitSync: (action: Action) => void,
+  dispatch: (action: Action) => void,
+): void {
+  let run: Action[] = [];
+  const flush = () => {
+    if (run.length === 0) return;
+    commitSync(run.length === 1 ? run[0] : ["action/batch", run]);
+    run = [];
+  };
+  for (const member of actions) {
+    if (isPureSync(member)) {
+      run.push(member);
+    } else {
+      flush();
+      dispatch(member);
+    }
+  }
+  flush();
+}
+
 /**
  * StoreProvider with async + machine action support.
  *
@@ -104,7 +144,9 @@ export const StoreProvider: React.FC<{
 
   const dispatch = useCallback(
     (action: Action) => {
-      if (action[0].startsWith("action/async")) {
+      if (action[0] === "action/batch") {
+        dispatchBatch(action[1], store.dispatch, dispatchRef.current);
+      } else if (action[0].startsWith("action/async")) {
         executor(action);
       } else if (action[0].startsWith("machine/")) {
         executeActions(
