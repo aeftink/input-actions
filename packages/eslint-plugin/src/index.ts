@@ -14,12 +14,19 @@ import ts from 'typescript';
  *   - dynamic segment  → its *type* is used: a union of string literals forks
  *                        the walk per literal; otherwise the current type must
  *                        have an index signature (Record / array)
- *   - terminal type    → value-slot assignability for save/push/remove, plus
- *                        boolean-ness for toggle and number-ness for
- *                        increment/decrement
+ *   - terminal type    → value-slot assignability for save/push/remove, per-key
+ *                        existence + assignability for merge, boolean-ness for
+ *                        toggle and number-ness for increment/decrement
+ *
+ * Both tuple literals and calls to core's helpers (`save(path, v)`, ...)
+ * imported from `@input-actions/core` are checked.
  *
  * Paths that can't be statically seen (spread elements, a variable holding the
  * whole path array) are skipped silently — verify what's verifiable.
+ *
+ * Why a lint rule rather than a generic `Action<State>` type: cost scales with
+ * the paths actually written, not with the size of the state type. See
+ * decisions/0024-path-checking-via-lint-rule.md.
  */
 
 const PATH_ACTIONS = new Set([
@@ -33,6 +40,32 @@ const PATH_ACTIONS = new Set([
   'action/merge',
   'action/reset',
 ]);
+
+// `@input-actions/core` helper exports -> the tuple verb they build. Helpers
+// take `(path, value?)`, the same shape as tuple slots 1 and 2.
+const HELPER_ACTIONS: Record<string, string> = {
+  save: 'action/save',
+  toggle: 'action/toggle',
+  increment: 'action/increment',
+  decrement: 'action/decrement',
+  push: 'action/push',
+  remove: 'action/remove',
+  del: 'action/delete',
+  merge: 'action/merge',
+  reset: 'action/reset',
+};
+
+/**
+ * Does `fileName` end with `typeFile` on a path-segment boundary? Plain
+ * `endsWith` would let `lib/types.ts` match `otherlib/types.ts`.
+ */
+export function matchesTypeFile(fileName: string, typeFile: string): boolean {
+  const norm = (p: string) => p.replace(/\\/g, '/');
+  const file = norm(fileName);
+  const want = norm(typeFile).replace(/^\.\//, '');
+  if (!want) return false;
+  return file === want || file.endsWith(`/${want}`);
+}
 
 type Options = [{ stateType: string; typeFile: string }];
 type MessageIds =
@@ -92,7 +125,7 @@ const validPaths = ESLintUtils.RuleCreator.withoutDocs<Options, MessageIds>({
       const file = services.program
         .getSourceFiles()
         .find(
-          (f) => !f.isDeclarationFile && f.fileName.endsWith(options.typeFile),
+          (f) => !f.isDeclarationFile && matchesTypeFile(f.fileName, options.typeFile),
         );
       if (!file) return null;
       const moduleSym = checker.getSymbolAtLocation(file);
@@ -120,7 +153,7 @@ const validPaths = ESLintUtils.RuleCreator.withoutDocs<Options, MessageIds>({
 
     const typeName = (t: ts.Type): string => {
       const s = checker.typeToString(t);
-      return s.length > 60 ? `${s.slice(0, 57)}...` : s;
+      return s.length > 100 ? `${s.slice(0, 97)}...` : s;
     };
 
     /** Static string value of a segment node, or null if dynamic. */
@@ -287,79 +320,159 @@ const validPaths = ESLintUtils.RuleCreator.withoutDocs<Options, MessageIds>({
       !!(t.flags & ts.TypeFlags.NumberLike) ||
       (t.isUnion() && t.types.some(numberish));
 
+    /**
+     * Shared check for one action: walk the path, then apply the per-verb
+     * terminal check. `pathArg` must be an inline array literal; anything
+     * else (variable, call result) is unverifiable and skipped.
+     */
+    function checkAction(
+      reportNode: TSESTree.Node,
+      actionType: string,
+      pathArg: TSESTree.Node | null | undefined,
+      valueArg: TSESTree.Node | null | undefined,
+    ): void {
+      if (!PATH_ACTIONS.has(actionType)) return;
+      if (!pathArg || pathArg.type !== 'ArrayExpression') return;
+
+      if (rootType === undefined) rootType = resolveRootType();
+      if (rootType === null) {
+        if (!reportedMissingType) {
+          reportedMissingType = true;
+          report(reportNode, 'stateTypeNotFound', {
+            stateType: options.stateType,
+            typeFile: options.typeFile,
+          });
+        }
+        return;
+      }
+
+      const terminals = walk(rootType, pathArg.elements, 0, []);
+      if (terminals === null) return;
+
+      const pathStr =
+        pathArg.elements
+          .map((e) =>
+            e ? (staticSegment(e as TSESTree.Expression) ?? '<dynamic>') : '?',
+          )
+          .join('.') || '<root>';
+
+      const value =
+        valueArg && valueArg.type !== 'SpreadElement' ? valueArg : undefined;
+
+      switch (actionType) {
+        case 'action/save':
+          if (value) checkAssignable(value, terminals, pathStr, 'badValue');
+          break;
+        case 'action/push':
+        case 'action/remove': {
+          if (!value) break;
+          const elementTypes = terminals
+            .map((t) => indexTypeOf(checker.getNonNullableType(t)))
+            .filter((t): t is ts.Type => t !== undefined);
+          if (elementTypes.length === 0) break;
+          checkAssignable(value, elementTypes, pathStr, 'badElement');
+          break;
+        }
+        case 'action/merge':
+          if (value && value.type === 'ObjectExpression') {
+            checkMergeObject(value, terminals, pathStr);
+          }
+          break;
+        case 'action/toggle':
+          for (const t of terminals) {
+            if (!boolish(checker.getNonNullableType(t))) {
+              report(pathArg, 'notToggleable', { type: typeName(t), path: pathStr });
+              break;
+            }
+          }
+          break;
+        case 'action/increment':
+        case 'action/decrement':
+          for (const t of terminals) {
+            if (!numberish(checker.getNonNullableType(t))) {
+              report(pathArg, 'notNumeric', {
+                verb: actionType.slice('action/'.length),
+                type: typeName(t),
+                path: pathStr,
+              });
+              break;
+            }
+          }
+          break;
+        default:
+          break; // delete/reset: existence check only
+      }
+    }
+
+    /**
+     * `merge` is a partial write: every literal key must exist on the target
+     * and its value must be assignable to that property. Spread members and
+     * computed keys are skipped — verify what's verifiable.
+     */
+    function checkMergeObject(
+      obj: TSESTree.ObjectExpression,
+      terminals: ts.Type[],
+      pathStr: string,
+    ): void {
+      for (const target of terminals) {
+        const bare = checker.getNonNullableType(target);
+        if (isOpaque(bare)) continue;
+        for (const prop of obj.properties) {
+          if (prop.type !== 'Property' || prop.computed) continue;
+          const key =
+            prop.key.type === 'Identifier'
+              ? prop.key.name
+              : prop.key.type === 'Literal'
+                ? String(prop.key.value)
+                : null;
+          if (key === null) continue;
+          const tsLoc = services.esTreeNodeToTSNodeMap.get(prop.key);
+          const propType = lookupLiteral(bare, key, tsLoc);
+          if (!propType) {
+            report(prop.key, 'badSegment', {
+              segment: key,
+              type: typeName(bare),
+              path: pathStr,
+            });
+            continue;
+          }
+          checkAssignable(prop.value, [propType], `${pathStr}.${key}`, 'badValue');
+        }
+      }
+    }
+
+    // Local names bound to `@input-actions/core` action helpers, so
+    // `save(['draft', 'amount'], v)` is checked like the tuple it builds.
+    // Only named imports from core count — an unrelated `save()` is ignored.
+    const helperNames = new Map<string, string>();
+
     return {
+      ImportDeclaration(node): void {
+        if (node.source.value !== '@input-actions/core') return;
+        for (const spec of node.specifiers) {
+          if (spec.type !== 'ImportSpecifier') continue;
+          const imported =
+            spec.imported.type === 'Identifier'
+              ? spec.imported.name
+              : String(spec.imported.value);
+          const actionType = HELPER_ACTIONS[imported];
+          if (actionType) helperNames.set(spec.local.name, actionType);
+        }
+      },
+
+      CallExpression(node): void {
+        if (node.callee.type !== 'Identifier') return;
+        const actionType = helperNames.get(node.callee.name);
+        if (!actionType) return;
+        const [pathArg, valueArg] = node.arguments;
+        checkAction(node, actionType, pathArg, valueArg);
+      },
+
       ArrayExpression(node): void {
         const [head, pathArg, valueArg] = node.elements;
         if (!head || head.type !== 'Literal' || typeof head.value !== 'string')
           return;
-        const actionType = head.value;
-        if (!PATH_ACTIONS.has(actionType)) return;
-        // Path absent (action/reset) or not a literal array (variable) — skip.
-        if (!pathArg || pathArg.type !== 'ArrayExpression') return;
-
-        if (rootType === undefined) rootType = resolveRootType();
-        if (rootType === null) {
-          if (!reportedMissingType) {
-            reportedMissingType = true;
-            report(node, 'stateTypeNotFound', {
-              stateType: options.stateType,
-              typeFile: options.typeFile,
-            });
-          }
-          return;
-        }
-
-        const terminals = walk(rootType, pathArg.elements, 0, []);
-        if (terminals === null) return;
-
-        const pathStr =
-          pathArg.elements
-            .map((e) => (e ? (staticSegment(e as TSESTree.Expression) ?? '<dynamic>') : '?'))
-            .join('.') || '<root>';
-
-        switch (actionType) {
-          case 'action/save':
-            if (valueArg && valueArg.type !== 'SpreadElement') {
-              checkAssignable(valueArg, terminals, pathStr, 'badValue');
-            }
-            break;
-          case 'action/push':
-          case 'action/remove': {
-            if (!valueArg || valueArg.type === 'SpreadElement') break;
-            const elementTypes = terminals
-              .map((t) => indexTypeOf(checker.getNonNullableType(t)))
-              .filter((t): t is ts.Type => t !== undefined);
-            if (elementTypes.length === 0) break;
-            checkAssignable(valueArg, elementTypes, pathStr, 'badElement');
-            break;
-          }
-          case 'action/toggle':
-            for (const t of terminals) {
-              if (!boolish(checker.getNonNullableType(t))) {
-                report(pathArg, 'notToggleable', {
-                  type: typeName(t),
-                  path: pathStr,
-                });
-                break;
-              }
-            }
-            break;
-          case 'action/increment':
-          case 'action/decrement':
-            for (const t of terminals) {
-              if (!numberish(checker.getNonNullableType(t))) {
-                report(pathArg, 'notNumeric', {
-                  verb: actionType.slice('action/'.length),
-                  type: typeName(t),
-                  path: pathStr,
-                });
-                break;
-              }
-            }
-            break;
-          default:
-            break; // delete/reset/merge: existence check only
-        }
+        checkAction(node, head.value, pathArg, valueArg);
       },
     };
   },
