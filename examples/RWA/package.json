@@ -9,7 +9,8 @@
     "start": "next start -p 3010",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint:paths": "eslint lib components app"
+    "lint": "eslint lib components app",
+    "lint:paths": "pnpm lint"
   },
   "dependencies": {
     "@input-actions/core": "workspace:*",

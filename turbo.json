@@ -12,6 +12,10 @@
     "lint": {
       "outputs": []
     },
+    "input-actions-rwa-example#lint": {
+      "dependsOn": ["@input-actions/eslint-plugin#build", "@input-actions/core#build"],
+      "outputs": []
+    },
     "dev": {
       "cache": false,
       "persistent": true
