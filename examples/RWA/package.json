@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start -p 3010",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint lib components app",
+    "lint:paths": "pnpm lint"
   },
   "dependencies": {
     "@input-actions/core": "workspace:*",
@@ -20,7 +22,10 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@input-actions/eslint-plugin": "workspace:*",
     "@testing-library/react": "^16.3.2",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.3.7",

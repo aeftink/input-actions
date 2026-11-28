@@ -24,6 +24,8 @@ This is a **pnpm + turbo monorepo**. Library lives in `packages/input-actions/`;
 │   ├── jotai/                   ← @input-actions/jotai   — adapter; peerDep jotai
 │   ├── thi-ng/                  ← @input-actions/thi-ng  — adapter; peerDep @thi.ng/atom
 │   ├── mobx/                    ← @input-actions/mobx    — adapter; peerDep mobx
+│   ├── timers/                  ← @input-actions/timers  — useClock / useCountdown / useExpiry / useTimeAgo
+│   ├── eslint-plugin/           ← @input-actions/eslint-plugin — type-aware `valid-paths` rule (ADR 0024)
 │   └── integration-tests/       ← @input-actions/integration-tests — private; cross-adapter test suite
 ├── examples/{basic-form, global-state, redux, chat-cart, jotai, thing}/   ← workspace packages
 ├── docs/                        ← placeholder workspace (framework TBD)
@@ -47,7 +49,7 @@ pnpm install                     # install all workspace deps
 # From the workspace root (orchestrated by turbo):
 pnpm build                       # builds lib → then examples (dependency-ordered)
 pnpm test                        # vitest in the lib package
-pnpm lint                        # oxlint across packages
+pnpm lint                        # oxlint across packages + examples; RWA also runs the type-aware path lint
 pnpm dev                         # turbo dev (persistent, e.g. vite dev servers)
 
 # Filter to a single package:
@@ -55,6 +57,8 @@ pnpm --filter @input-actions/core test
 pnpm --filter @input-actions/integration-tests test
 pnpm --filter input-actions-chat-cart-example dev
 pnpm --filter @input-actions/redux build
+pnpm --filter @input-actions/eslint-plugin test   # RuleTester suite
+pnpm turbo run lint --filter=input-actions-rwa-example   # builds the plugin, then path-lints the RWA
 ```
 
 Turbo's `dependsOn: ["^build"]` for build/test means adapter packages build after core, and examples build after their adapter deps. Dependency order is automatic.
@@ -67,6 +71,8 @@ pnpm test          # vitest scoped to core's test suite
 pnpm build         # tsc → dist/
 pnpm clean         # rimraf dist
 ```
+
+**Path checking** lives in `packages/eslint-plugin/` as a lint rule, deliberately not in the `Action` type — enumerating paths in the type system scales with state size (measured in [0024](decisions/0024-path-checking-via-lint-rule.md)). Don't make `Action` generic over state. When adding a path-taking action verb, add it to `PATH_ACTIONS` (and `HELPER_ACTIONS` if it has a helper) in the plugin.
 
 Adapter packages (`packages/{redux,zustand,jotai,thi-ng}/`) have `build`, `clean`, and `lint` only — they have no unit tests of their own; the parametrized integration suite in `packages/integration-tests/` covers them.
 
