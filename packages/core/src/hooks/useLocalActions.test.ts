@@ -348,3 +348,68 @@ describe('useLocalActions — _async slice in store state', () => {
     expect((result.current.state as any)._async).toBeUndefined();
   });
 });
+
+describe('useLocalActions — machine reads committed state, not last render', () => {
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'idle',
+    states: {
+      idle: { allowedTransitions: ['a', 'loading'] },
+      a: { allowedTransitions: ['b'] },
+      b: { allowedTransitions: ['idle'] },
+      loading: {
+        allowedTransitions: ['done', 'failed'],
+        onEnter: [
+          [
+            'action/async',
+            'load',
+            'load',
+            {
+              onSuccess: [['machine/transition', 'm', 'done']],
+              onError: [['machine/transition', 'm', 'failed']],
+            },
+          ],
+        ],
+      },
+      done: { allowedTransitions: ['idle'] },
+      failed: { allowedTransitions: ['idle'] },
+    },
+  };
+
+  test('chained transitions in one tick see the first transition', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'idle' } }, {}, [machine]),
+    );
+    act(() => {
+      result.current.executeActions([
+        ['machine/transition', 'm', 'a'],
+        ['machine/transition', 'm', 'b'],
+      ]);
+    });
+    expect(result.current.state.m.mode).toBe('b');
+  });
+
+  // Handler resolves on a microtask — before React re-renders — which is
+  // the window where a render-synced stateRef would still read 'idle'.
+  test.each([
+    ['onSuccess', false, 'done'],
+    ['onError', true, 'failed'],
+  ])('onEnter async -> %s transition lands', async (_label, fail, expected) => {
+    const handlers = {
+      load: async () => {
+        await Promise.resolve();
+        if (fail) throw new Error('boom');
+        return 1;
+      },
+    };
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'idle' } }, handlers, [machine]),
+    );
+    await act(async () => {
+      result.current.dispatch(['machine/transition', 'm', 'loading']);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.state.m.mode).toBe(expected);
+    expect((result.current.state as any).m.error).toBeUndefined();
+  });
+});
