@@ -6,6 +6,7 @@ import {
   useAsyncOperation,
   useAsyncOperations,
   useDispatch,
+  useStateMachine,
   useStore,
 } from './StoreProvider';
 import { createSimpleStore } from './adapters/SimpleAdapter';
@@ -877,5 +878,160 @@ describe('StoreProvider — action/batch with nested non-sync actions', () => {
     expect(result.current.state.m.mode).toBe('busy');
     // [inc, save] -> 1, transition mode save -> 1, onEnter push -> 1, [inc, inc] -> 1
     expect(listener).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('machine error lifecycle — cleared by the next successful transition', () => {
+  // `m.error` is written by a rejected transition. Every successful mode
+  // change (transition, transition-if success, force, sequence, retry)
+  // must remove it, in the same store update as the mode save.
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'a',
+    states: {
+      a: { allowedTransitions: ['b'] },
+      b: {
+        allowedTransitions: ['a', 'c'],
+        invariants: (s) => (s.ready ? null : 'not ready'),
+      },
+      c: { allowedTransitions: ['a'] },
+    },
+  };
+  const init = (extra: Record<string, any> = {}) =>
+    createSimpleStore<any>({ m: { mode: 'a' }, ready: false, _async: {}, ...extra });
+  const setup = (extra?: Record<string, any>) => {
+    const store = init(extra);
+    const { result } = renderHook(
+      () => ({ ...useStoreApi(), machine: useStateMachine('m') }),
+      { wrapper: makeWrapper(store, {}, [machine]) },
+    );
+    return { store, result };
+  };
+  // Put the machine into "a, with an error" via a rejected a -> b.
+  const reject = (result: any) =>
+    act(() => {
+      result.current.dispatch(['machine/transition', 'm', 'b']);
+    });
+
+  test('rejected transition writes the error and useStateMachine exposes it', () => {
+    const { result } = setup();
+    reject(result);
+    expect(result.current.state.m).toEqual({ mode: 'a', error: expect.stringMatching(/not ready/) });
+    expect(result.current.machine.error).toMatch(/not ready/);
+  });
+
+  test('machine/transition success removes the error key', () => {
+    const { result } = setup();
+    reject(result);
+    act(() => {
+      result.current.dispatch(['action/save', ['ready'], true]);
+      result.current.dispatch(['machine/transition', 'm', 'b']);
+    });
+    expect(result.current.state.m.mode).toBe('b');
+    expect('error' in result.current.state.m).toBe(false);
+    expect(result.current.machine.error).toBeUndefined();
+  });
+
+  test('a later rejection replaces the error; it is not cleared by failure', () => {
+    const { result } = setup();
+    reject(result);
+    act(() => {
+      result.current.dispatch(['machine/transition', 'm', 'c']); // a -> c not allowed
+    });
+    expect(result.current.state.m.mode).toBe('a');
+    expect(result.current.state.m.error).toMatch(/Invalid transition from a to c/);
+  });
+
+  test('machine/transition-if success clears; fallback leaves the error alone', () => {
+    const { result } = setup();
+    reject(result);
+    act(() => {
+      result.current.dispatch(['machine/transition-if', 'm', 'b', [], [['action/save', ['fellBack'], true]]]);
+    });
+    expect(result.current.state.fellBack).toBe(true);
+    expect(result.current.state.m.error).toMatch(/not ready/);
+    act(() => {
+      result.current.dispatch(['action/save', ['ready'], true]);
+      result.current.dispatch(['machine/transition-if', 'm', 'b', [], []]);
+    });
+    expect(result.current.state.m.mode).toBe('b');
+    expect('error' in result.current.state.m).toBe(false);
+  });
+
+  test('machine/force clears the error', () => {
+    const { result } = setup();
+    reject(result);
+    act(() => {
+      result.current.dispatch(['machine/force', 'm', 'c']);
+    });
+    expect(result.current.state.m.mode).toBe('c');
+    expect('error' in result.current.state.m).toBe(false);
+  });
+
+  test('machine/sequence clears the error', () => {
+    const { result } = setup({ ready: true, m: { mode: 'a', error: 'stale' } });
+    act(() => {
+      result.current.dispatch(['machine/sequence', 'm', [{ mode: 'b' }, { mode: 'c' }]]);
+    });
+    expect(result.current.state.m.mode).toBe('c');
+    expect('error' in result.current.state.m).toBe(false);
+  });
+
+  test('machine/retry success clears the error', async () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+    reject(result);
+    act(() => {
+      result.current.dispatch(['machine/retry', 'm', 'b', 3, []]);
+    });
+    act(() => {
+      result.current.dispatch(['action/save', ['ready'], true]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+    expect(result.current.state.m.mode).toBe('b');
+    expect('error' in result.current.state.m).toBe(false);
+  });
+
+  test('clearing happens in the same store update as the mode save', () => {
+    const { store, result } = setup({ ready: true, m: { mode: 'a', error: 'stale' } });
+    const listener = vi.fn();
+    const unsub = store.subscribe(listener);
+    act(() => {
+      result.current.dispatch(['machine/transition', 'm', 'b']);
+    });
+    unsub();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(result.current.state.m).toEqual({ mode: 'b' });
+  });
+
+  test('no error present: plain mode save, no error key created', () => {
+    const { result } = setup({ ready: true });
+    act(() => {
+      result.current.dispatch(['machine/transition', 'm', 'b']);
+    });
+    expect(result.current.state.m).toEqual({ mode: 'b' });
+  });
+});
+
+describe('useStateMachine — misconfiguration warning', () => {
+  test('warns once per machine name, not on every render', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = createSimpleStore<any>({ solo: { mode: 'x' }, n: 0 });
+    const { result, rerender } = renderHook(
+      () => ({ machine: useStateMachine('solo'), ...useStoreApi() }),
+      { wrapper: makeWrapper(store) }, // no stateMachines
+    );
+    act(() => {
+      result.current.dispatch(['action/increment', ['n']]);
+    });
+    rerender();
+    rerender();
+    const hits = warn.mock.calls.filter((c) => String(c[0]).includes('useStateMachine(solo)'));
+    warn.mockRestore();
+    expect(hits).toHaveLength(1);
+    expect(result.current.machine.currentMode).toBe('x');
+    expect(result.current.machine.error).toBeUndefined();
   });
 });
