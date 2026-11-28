@@ -750,3 +750,132 @@ describe('StoreProvider — force / retry lifecycle hooks', () => {
     expect(result.current.state.log).toEqual(['exit:a', 'enter:b']);
   });
 });
+
+describe('StoreProvider — action/batch with nested non-sync actions', () => {
+  // Local re-dispatches batch members, so nested async / machine actions run.
+  // Global used to hand the whole batch to the adapter, whose reducer
+  // silently dropped them. These pin parity with useLocalActions.
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'idle',
+    states: {
+      idle: { allowedTransitions: ['busy'] },
+      busy: {
+        allowedTransitions: ['idle'],
+        invariants: (s) => (s.ready ? null : 'not ready'),
+        onEnter: [['action/push', ['log'], 'enter:busy']],
+      },
+    },
+  };
+  const init = () =>
+    createSimpleStore<any>({ m: { mode: 'idle' }, ready: false, n: 0, log: [], _async: {} });
+
+  test('nested machine transition runs', () => {
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch(['action/batch', [
+        ['action/save', ['ready'], true],
+        ['machine/transition', 'm', 'busy'],
+      ]]);
+    });
+    expect(result.current.state.m.mode).toBe('busy');
+    expect(result.current.state.log).toEqual(['enter:busy']);
+  });
+
+  test('nested async runs and its onSuccess lands', async () => {
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, { load: async () => 'data' }, [machine]),
+    });
+    await act(async () => {
+      result.current.dispatch(['action/batch', [
+        ['action/increment', ['n']],
+        ['action/async', 'op', 'load', { onSuccess: [['action/save', ['got'], true]] }],
+      ]]);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(result.current.state.n).toBe(1);
+    expect(result.current.state._async.op.status).toBe('success');
+    expect(result.current.state.got).toBe(true);
+  });
+
+  test('order is preserved: sync before a transition is visible to its invariant', () => {
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      // Transition first (blocked: not ready), then save — must NOT reorder.
+      result.current.dispatch(['action/batch', [
+        ['machine/transition', 'm', 'busy'],
+        ['action/save', ['ready'], true],
+      ]]);
+    });
+    expect(result.current.state.m.mode).toBe('idle');
+    expect(result.current.state.m.error).toMatch(/not ready/);
+    expect(result.current.state.ready).toBe(true);
+  });
+
+  test('nested batches inside a batch are flattened through dispatch', () => {
+    const store = init();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    act(() => {
+      result.current.dispatch(['action/batch', [
+        ['action/batch', [
+          ['action/save', ['ready'], true],
+          ['machine/transition', 'm', 'busy'],
+        ]],
+        ['action/increment', ['n']],
+      ]]);
+    });
+    expect(result.current.state.m.mode).toBe('busy');
+    expect(result.current.state.n).toBe(1);
+  });
+
+  test('all-sync batch still commits as one store update (one notification)', () => {
+    const store = init();
+    const listener = vi.fn();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    const unsub = store.subscribe(listener);
+    act(() => {
+      result.current.dispatch(['action/batch', [
+        ['action/increment', ['n']],
+        ['action/increment', ['n']],
+        ['action/push', ['log'], 'x'],
+      ]]);
+    });
+    unsub();
+    expect(result.current.state.n).toBe(2);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test('consecutive sync members around a non-sync member are grouped', () => {
+    const store = init();
+    const listener = vi.fn();
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {}, [machine]),
+    });
+    const unsub = store.subscribe(listener);
+    act(() => {
+      result.current.dispatch(['action/batch', [
+        ['action/increment', ['n']],
+        ['action/save', ['ready'], true],
+        ['machine/transition', 'm', 'busy'], // mode save + onEnter push
+        ['action/increment', ['n']],
+        ['action/increment', ['n']],
+      ]]);
+    });
+    unsub();
+    expect(result.current.state.n).toBe(3);
+    expect(result.current.state.m.mode).toBe('busy');
+    // [inc, save] -> 1, transition mode save -> 1, onEnter push -> 1, [inc, inc] -> 1
+    expect(listener).toHaveBeenCalledTimes(4);
+  });
+});
