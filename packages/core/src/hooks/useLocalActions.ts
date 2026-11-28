@@ -20,6 +20,9 @@ import {
 } from '../types';
 import { buildBoundHandlers, isMachineRooted } from '../bindings';
 import { applyAction } from '../store/applyAction';
+import { createComponentLogger } from '../utils/logger';
+
+const log = createComponentLogger('useLocalActions');
 
 /**
  * Hook for local actions with identical syntax to global actions.
@@ -185,7 +188,7 @@ export function useLocalActions<T extends Record<string, any>>(
   const getBoundActions = <P = unknown>(id: string, params?: P) => {
     const entry = bindings[id];
     if (!entry) {
-      console.warn(`getBoundActions: no binding registered for id "${id}"`);
+      log.warn(`getBoundActions: no binding registered for id "${id}"`);
       return {};
     }
     const currentMode = isMachineRooted(entry)
@@ -196,9 +199,12 @@ export function useLocalActions<T extends Record<string, any>>(
 
   const getMachine = (machineName: string) => {
     const currentMode = state[machineName]?.mode;
+    // Same shape as global useStateMachine, including the last rejection.
+    const error: string | undefined = state[machineName]?.error;
     if (!fsmValidator) {
       return {
         currentMode,
+        error,
         allowedTransitions: [] as string[],
         canTransitionTo: () => false,
         validateTransition: () => ({
@@ -210,6 +216,7 @@ export function useLocalActions<T extends Record<string, any>>(
     }
     return {
       currentMode,
+      error,
       allowedTransitions: fsmValidator.getAllowedTransitions(
         machineName,
         currentMode,
