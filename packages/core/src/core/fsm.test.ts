@@ -650,3 +650,46 @@ describe('StateMachineValidator.getTransitionHooks', () => {
     expect(v.getTransitionHooks('other', 'a', 'b')).toBeNull();
   });
 });
+
+describe('local: machine error cleared by the next successful transition', () => {
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'a',
+    states: {
+      a: { allowedTransitions: ['b'] },
+      b: {
+        allowedTransitions: ['a'],
+        invariants: (s) => (s.ready ? null : 'not ready'),
+      },
+    },
+  };
+
+  test('reject -> succeed: error removed; getMachine reports it, then clears', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'a' }, ready: false } as any, {}, [machine]),
+    );
+    act(() => {
+      result.current.dispatch(['machine/transition', 'm', 'b']);
+    });
+    expect(result.current.getMachine('m').error).toMatch(/not ready/);
+
+    act(() => {
+      result.current.executeActions([
+        ['action/save', ['ready'], true],
+        ['machine/transition', 'm', 'b'],
+      ]);
+    });
+    expect(result.current.state.m).toEqual({ mode: 'b' });
+    expect(result.current.getMachine('m').error).toBeUndefined();
+  });
+
+  test('force clears a stale error locally too', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'a', error: 'stale' } } as any, {}, [machine]),
+    );
+    act(() => {
+      result.current.dispatch(['machine/force', 'm', 'b']);
+    });
+    expect(result.current.state.m).toEqual({ mode: 'b' });
+  });
+});

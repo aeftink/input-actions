@@ -27,6 +27,12 @@ import {
 } from "../types";
 import { buildBoundHandlers, isMachineRooted } from "../bindings";
 import { Store, StoreContext } from "./types";
+import { createComponentLogger } from "../utils/logger";
+
+const log = createComponentLogger("StoreProvider");
+
+// Misconfiguration warnings fire once per machine name, not every render.
+const warnedNoValidator = new Set<string>();
 
 interface EnhancedStoreContext<TState = any> extends StoreContext<TState> {
   asyncHandlers: AsyncHandlers;
@@ -414,7 +420,7 @@ export const useBoundActions = <P = unknown>(id: string, params?: P) => {
 
   return useMemo(() => {
     if (!entry) {
-      console.warn(`useBoundActions: no binding registered for id "${id}"`);
+      log.warn(`useBoundActions: no binding registered for id "${id}"`);
       return {};
     }
     return buildBoundHandlers(entry, params, execute, currentMode);
@@ -437,15 +443,21 @@ export const useStateMachine = (machineName: string) => {
   // subscription.
   const machineSlice = useStore<any, any>((state) => state[machineName]);
   const currentMode = machineSlice?.mode;
+  // Last rejected-transition message; cleared by the next successful one.
+  const error: string | undefined = machineSlice?.error;
 
   const { fsmValidator } = context.machineContext;
 
   if (!fsmValidator) {
-    console.warn(
-      `useStateMachine(${machineName}): No FSM validator available. Add stateMachines to StoreProvider.`,
-    );
+    if (!warnedNoValidator.has(machineName)) {
+      warnedNoValidator.add(machineName);
+      log.warn(
+        `useStateMachine(${machineName}): No FSM validator available. Add stateMachines to StoreProvider.`,
+      );
+    }
     return {
       currentMode,
+      error,
       allowedTransitions: [] as string[],
       canTransitionTo: () => false,
       validateTransition: () => ({
@@ -458,6 +470,7 @@ export const useStateMachine = (machineName: string) => {
 
   return {
     currentMode,
+    error,
     allowedTransitions:
       fsmValidator.getAllowedTransitions?.(machineName, currentMode) || [],
     canTransitionTo: (targetMode: string) =>
