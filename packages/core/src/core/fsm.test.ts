@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { useLocalActions } from '../hooks/useLocalActions';
 import type { StateMachineDefinition } from '../types';
+import { StateMachineValidator } from './fsm';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -546,5 +547,106 @@ describe('target-state invariants', () => {
     expect((result.current.state.order as any).error).toMatch(
       /State invariant violation: Cart is empty/,
     );
+  });
+});
+
+/* ---------- lifecycle hooks on force / retry ---------- */
+
+describe('lifecycle hooks fire on force and retry', () => {
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'a',
+    states: {
+      a: {
+        allowedTransitions: ['b'],
+        onExit: [['action/save', ['exitedA'], true]],
+      },
+      b: {
+        allowedTransitions: ['a'],
+        onEnter: [['action/save', ['enteredB'], true]],
+        invariants: (state) => (state.ready ? null : 'not ready'),
+      },
+      c: {
+        allowedTransitions: [],
+        onEnter: [['action/save', ['enteredC'], true]],
+      },
+    },
+  };
+
+  test('machine/force runs onExit(from) + onEnter(to) despite bypassing validation', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'a' } } as any, {}, [machine]),
+    );
+    act(() => {
+      // a -> c is not in allowedTransitions.
+      result.current.dispatch(['machine/force', 'm', 'c']);
+    });
+    expect(result.current.state.m.mode).toBe('c');
+    expect(result.current.state.exitedA).toBe(true);
+    expect(result.current.state.enteredC).toBe(true);
+  });
+
+  test('machine/force to an unknown state is rejected and writes an error', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'a' } } as any, {}, [machine]),
+    );
+    act(() => {
+      result.current.dispatch(['machine/force', 'm', 'nope']);
+    });
+    expect(result.current.state.m.mode).toBe('a');
+    expect(result.current.state.m.error).toMatch(/Invalid target state: nope/);
+  });
+
+  test('machine/retry runs onExit/onEnter on the successful attempt', async () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() =>
+      useLocalActions({ m: { mode: 'a' }, ready: false } as any, {}, [machine]),
+    );
+    act(() => {
+      result.current.dispatch(['machine/retry', 'm', 'b', 3, []]);
+    });
+    expect(result.current.state.m.mode).toBe('a');
+
+    act(() => {
+      result.current.dispatch(['action/save', ['ready'], true]);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+
+    expect(result.current.state.m.mode).toBe('b');
+    expect(result.current.state.exitedA).toBe(true);
+    expect(result.current.state.enteredB).toBe(true);
+  });
+});
+
+describe('StateMachineValidator.getTransitionHooks', () => {
+  const machine: StateMachineDefinition = {
+    name: 'm',
+    initialState: 'a',
+    states: {
+      a: { allowedTransitions: [], onExit: [['action/save', ['x'], 1]] },
+      b: { allowedTransitions: [], onEnter: [['action/save', ['y'], 2]] },
+      c: { allowedTransitions: [] },
+    },
+  };
+  const v = new StateMachineValidator([machine]);
+
+  test('returns onExit(from) then onEnter(to), ignoring allowedTransitions', () => {
+    expect(v.getTransitionHooks('m', 'a', 'b')).toEqual([
+      ['action/save', ['x'], 1],
+      ['action/save', ['y'], 2],
+    ]);
+  });
+  test('empty array when neither state has hooks', () => {
+    expect(v.getTransitionHooks('m', 'c', 'c')).toEqual([]);
+  });
+  test('unknown or undefined from-mode contributes no onExit', () => {
+    expect(v.getTransitionHooks('m', 'ghost', 'b')).toEqual([['action/save', ['y'], 2]]);
+    expect(v.getTransitionHooks('m', undefined, 'b')).toEqual([['action/save', ['y'], 2]]);
+  });
+  test('null for an unknown target or unknown machine', () => {
+    expect(v.getTransitionHooks('m', 'a', 'nope')).toBeNull();
+    expect(v.getTransitionHooks('other', 'a', 'b')).toBeNull();
   });
 });
