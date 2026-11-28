@@ -176,3 +176,27 @@ describe('action/batch — identical final state across every adapter and local'
     }
   });
 });
+
+// Machine error lifecycle across every adapter + local: a rejected
+// transition writes `m.error`; the next successful one removes the key.
+describe.each(runners)('%s — machine error cleared by next success', (_name, run) => {
+  test('reject, then succeed', async () => {
+    const s = await run([
+      ['machine/transition', 'm', 'busy'], // rejected: not ready
+      ['action/save', ['ready'], true],
+      ['machine/transition', 'm', 'busy'],
+    ]);
+    expect(s.m.mode).toBe('busy');
+    expect('error' in s.m).toBe(false);
+  });
+
+  test('a rejection after success still writes the error', async () => {
+    const s = await run([
+      ['action/save', ['ready'], true],
+      ['machine/transition', 'm', 'busy'],
+      ['machine/transition', 'm', 'nope'],
+    ]);
+    expect(s.m.mode).toBe('busy');
+    expect(s.m.error).toMatch(/Invalid target state: nope/);
+  });
+});

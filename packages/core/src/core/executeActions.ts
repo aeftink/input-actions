@@ -71,6 +71,28 @@ function dispatchSideEffect(
   }
 }
 
+/**
+ * Commit a successful mode change. A successful transition supersedes any
+ * error left by an earlier rejected one, so `state[machine].error` is
+ * removed in the same update (one batch -> one store commit) rather than
+ * lingering in the UI. No error present -> plain mode save.
+ */
+function commitMode(
+  machineName: string,
+  mode: string,
+  dispatch: (action: Action) => void,
+  machineContext: MachineExecutionContext,
+): void {
+  const save: Action = ["action/save", [machineName, "mode"], mode];
+  const hasError =
+    machineContext.getCurrentState?.()?.[machineName]?.error !== undefined;
+  dispatch(
+    hasError
+      ? ["action/batch", [save, ["action/delete", [machineName, "error"]]]]
+      : save,
+  );
+}
+
 function processMachineAction(
   action: any,
   dispatch: (action: Action) => void,
@@ -203,7 +225,7 @@ function executeTransition(
       `Valid transition in ${machineName}: ${currentMode} -> ${targetMode}`,
     );
 
-    dispatch(["action/save", [machineName, "mode"], targetMode]);
+    commitMode(machineName, targetMode, dispatch, machineContext);
 
     if (result.sideEffects) {
       result.sideEffects.forEach((sideEffect) =>
@@ -252,7 +274,7 @@ function executeConditionalTransition(
       `Conditional transition in ${machineName}: ${currentMode} -> ${targetMode}`,
     );
 
-    dispatch(["action/save", [machineName, "mode"], targetMode]);
+    commitMode(machineName, targetMode, dispatch, machineContext);
 
     if (result.sideEffects) {
       result.sideEffects.forEach((sideEffect) =>
@@ -302,7 +324,7 @@ function executeForceTransition(
     `Forced transition in ${machineName} to ${targetMode} (validation bypassed)`,
   );
 
-  dispatch(["action/save", [machineName, "mode"], targetMode]);
+  commitMode(machineName, targetMode, dispatch, machineContext);
 
   hooks.forEach((sideEffect) =>
     dispatchSideEffect(sideEffect, dispatch, machineContext),
@@ -362,7 +384,7 @@ function executeSequenceTransition(
   steps.forEach((step, index) => {
     log.debug(`Sequence step ${index + 1}: transitioning to ${step.mode}`);
 
-    dispatch(["action/save", [machineName, "mode"], step.mode]);
+    commitMode(machineName, step.mode, dispatch, machineContext);
 
     stepSideEffects[index]?.forEach((sideEffect) =>
       dispatchSideEffect(sideEffect, dispatch, machineContext),
@@ -415,7 +437,7 @@ function executeRetryTransition(
       `Retry transition successful in ${machineName}: ${currentMode} -> ${targetMode} (attempt ${currentRetries + 1})`,
     );
 
-    dispatch(["action/save", [machineName, "mode"], targetMode]);
+    commitMode(machineName, targetMode, dispatch, machineContext);
 
     result.sideEffects?.forEach((sideEffect) =>
       dispatchSideEffect(sideEffect, dispatch, machineContext),
