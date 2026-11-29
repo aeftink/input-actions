@@ -67,3 +67,47 @@ describe('deleteAtPath', () => {
     expect(deleteAtPath(original, ['x', 'y'])).toEqual(original);
   });
 });
+
+describe('no-op writes keep the reference', () => {
+  const state = { user: { name: 'a', tags: ['x'] }, n: 0, u: undefined as unknown };
+
+  test('setValueAtPath with the current value returns the same object', () => {
+    expect(setValueAtPath(state, ['user', 'name'], 'a')).toBe(state);
+    expect(setValueAtPath(state, ['n'], 0)).toBe(state);
+    expect(setValueAtPath(state, ['user', 'tags'], state.user.tags)).toBe(state);
+    expect(setValueAtPath(state, ['user', 'tags', '0'], 'x')).toBe(state);
+  });
+
+  test('undefined counts as a value only when the key exists', () => {
+    expect(setValueAtPath(state, ['u'], undefined)).toBe(state);
+    const added = setValueAtPath(state, ['missing'], undefined);
+    expect(added).not.toBe(state);
+    expect('missing' in added).toBe(true);
+  });
+
+  test('NaN and -0 follow Object.is', () => {
+    const s = { v: NaN, z: 0 };
+    expect(setValueAtPath(s, ['v'], NaN)).toBe(s);
+    expect(setValueAtPath(s, ['z'], -0)).not.toBe(s);
+  });
+
+  test('a changed value still clones only the written path', () => {
+    const next = setValueAtPath(state, ['user', 'name'], 'b');
+    expect(next).not.toBe(state);
+    expect(next.user).not.toBe(state.user);
+    expect(next.user.tags).toBe(state.user.tags);
+  });
+
+  test('deleteAtPath on an absent key or index returns the same object', () => {
+    expect(deleteAtPath(state, ['nope'])).toBe(state);
+    expect(deleteAtPath(state, ['user', 'nope'])).toBe(state);
+    expect(deleteAtPath(state, ['user', 'tags', '5'])).toBe(state);
+    expect(deleteAtPath(state, ['x', 'y'])).toBe(state);
+  });
+
+  test('deleteAtPath on a present key still deletes', () => {
+    const next = deleteAtPath(state, ['user', 'tags', '0']);
+    expect(next.user.tags).toEqual([]);
+    expect(state.user.tags).toEqual(['x']);
+  });
+});

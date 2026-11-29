@@ -19,6 +19,10 @@ import {
  *   - `action/event`: an event-manipulation directive, not a state change.
  *   - unknown action types.
  *
+ * Also returns `state` unchanged for writes that change nothing: saving the
+ * value already at a path, merging keys that already match, removing an item
+ * that isn't there, deleting an absent key (and batches made only of those).
+ *
  * Reference-stability: when this returns a new state, the top-level reference
  * differs from `state`. Callers that compare references (`useSyncExternalStore`,
  * adapter notify loops) get correct change detection.
@@ -63,11 +67,10 @@ export function applyAction<TState>(
     case 'action/remove': {
       const [, path, item] = action;
       const current = getValueAtPath(state, path) || [];
-      return setValueAtPath(
-        state,
-        path,
-        current.filter((x: any) => x !== item),
-      );
+      const next = current.filter((x: any) => x !== item);
+      // Nothing removed -> no change (see setValueAtPath on reference stability).
+      if (next.length === current.length) return state;
+      return setValueAtPath(state, path, next);
     }
 
     case 'action/delete': {
@@ -82,8 +85,17 @@ export function applyAction<TState>(
 
     case 'action/merge': {
       const [, path, obj] = action;
-      const current = getValueAtPath(state, path) || {};
-      return setValueAtPath(state, path, { ...current, ...obj });
+      const current = getValueAtPath(state, path);
+      // Every merged key already holds that value -> no change. The spread
+      // below always builds a fresh object, so this has to be checked here.
+      if (
+        current !== null &&
+        typeof current === 'object' &&
+        Object.keys(obj).every((k) => k in current && Object.is(current[k], obj[k]))
+      ) {
+        return state;
+      }
+      return setValueAtPath(state, path, { ...(current || {}), ...obj });
     }
 
     case 'action/reset': {
