@@ -29,3 +29,4 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0022](0022-machine-rooted-bindings.md) | Machine-rooted bindings — entry shape per FSM mode | accepted | 2026-05-14 | api, philosophy, ergonomics, machines, bindings |
 | [0023](0023-useActions-canonical-dispatch.md) | useActions — canonical dispatch API for event handlers | accepted | 2026-05-14 | api, ergonomics, dispatch |
 | [0024](0024-path-checking-via-lint-rule.md) | Path checking via a type-aware lint rule, not a generic Action type | accepted | 2026-11-28 | types, tooling, lint, performance, dx |
+| [0025](0025-machine-timers-and-initial-mode.md) | Machine timers are scoped to the state visit; initialState is the fallback mode | accepted | 2026-11-29 | machines, async, timers, ssr |
