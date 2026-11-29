@@ -406,15 +406,22 @@ function executeSequenceTransition(
   // (onExit + onEnter) so we can fire them during execution. Without this,
   // entering a state via sequence would silently skip its onEnter hooks —
   // surprising and inconsistent with regular `machine/transition`.
-  let currentMode = fsmValidator!.getMode(machineName, getCurrentState!());
+  //
+  // Validation runs against a projected state: after each step, its mode and
+  // its sync writes (onExit/onEnter + step.actions) are applied with the
+  // shared reducer, so a later step's invariants see what earlier steps
+  // write. Nothing commits until every step passes, so the sequence stays
+  // atomic. Async, event and machine side effects aren't projected (ADR 0012).
+  const { projectAction } = machineContext;
+  let projected = getCurrentState!();
+  let currentMode = fsmValidator!.getMode(machineName, projected);
   const stepSideEffects: Array<Action[] | undefined> = [];
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
-    const currentState = getCurrentState!();
     const result = fsmValidator!.validateTransition(
       machineName,
-      currentState,
+      projected,
       currentMode,
       step.mode,
     );
@@ -433,6 +440,17 @@ function executeSequenceTransition(
 
     stepSideEffects.push(result.sideEffects);
     currentMode = step.mode;
+
+    if (projectAction) {
+      projected = projectAction(projected, [
+        "action/save",
+        [machineName, "mode"],
+        step.mode,
+      ]);
+      for (const action of [...(result.sideEffects ?? []), ...(step.actions ?? [])]) {
+        projected = projectAction(projected, action);
+      }
+    }
   }
 
   // Then run them. Each step fires its FSM sideEffects (onExit/onEnter),

@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { StateMachineValidator } from './core/fsm';
 import type {
   Action,
   ActionBinding,
@@ -26,6 +27,58 @@ export function isMachineRooted(
     'machine' in entry &&
     typeof (entry as { machine?: unknown }).machine === 'string'
   );
+}
+
+/**
+ * Check machine-rooted entries against the configured machines. Returns one
+ * message per definite mistake: an unknown machine, or a `modes` key that
+ * isn't a state of it (a typo there silently yields no handlers). Modes an
+ * entry leaves uncovered without a `default` are deliberate gating, so
+ * they're reported separately as `uncovered` rather than as problems.
+ */
+export function validateBindings(
+  bindings: BindingsRecord,
+  validator: StateMachineValidator | undefined,
+): { problems: string[]; uncovered: string[] } {
+  const problems: string[] = [];
+  const uncovered: string[] = [];
+  for (const [id, entry] of Object.entries(bindings)) {
+    if (!isMachineRooted(entry)) continue;
+    const states = validator?.getStates(entry.machine);
+    if (!states) {
+      problems.push(
+        `binding "${id}": machine "${entry.machine}" is not a configured state machine`,
+      );
+      continue;
+    }
+    for (const mode of Object.keys(entry.modes)) {
+      if (!states.includes(mode)) {
+        problems.push(
+          `binding "${id}": mode "${mode}" is not a state of machine "${entry.machine}". States: [${states.join(', ')}]`,
+        );
+      }
+    }
+    if (!entry.default) {
+      const missing = states.filter((state) => !(state in entry.modes));
+      if (missing.length > 0) {
+        uncovered.push(
+          `binding "${id}": no handlers in modes [${missing.join(', ')}] (no default)`,
+        );
+      }
+    }
+  }
+  return { problems, uncovered };
+}
+
+/** Log `validateBindings` results: problems at warn, uncovered at debug. */
+export function reportBindings(
+  bindings: BindingsRecord,
+  validator: StateMachineValidator | undefined,
+  log: { warn: (msg: string) => void; debug: (msg: string) => void },
+): void {
+  const { problems, uncovered } = validateBindings(bindings, validator);
+  problems.forEach((msg) => log.warn(msg));
+  uncovered.forEach((msg) => log.debug(msg));
 }
 
 // Resolve a single binding value to an action list, calling the factory with

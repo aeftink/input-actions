@@ -174,6 +174,13 @@ export interface MachineExecutionContext {
    * still in the state visit that scheduled it (ADR 0025).
    */
   modeEpochs?: Map<string, number>;
+  /**
+   * Apply a sync action to a state value without committing it (the shared
+   * `applyAction` reducer). `machine/sequence` uses it to project each step's
+   * sync writes so later steps' invariants see them; without it, every step
+   * validates against the starting state (ADR 0012).
+   */
+  projectAction?: (state: any, action: Action) => any;
 }
 
 // Form field structure (for global state)

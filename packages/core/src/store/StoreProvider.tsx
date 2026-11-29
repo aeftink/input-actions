@@ -10,6 +10,8 @@ import React, {
 } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/shim/with-selector";
 import { executeActions } from "../core/executeActions";
+import { applyAction } from "./applyAction";
+import { useShallowStable } from "../hooks/useShallowStable";
 import {
   ASYNC_STATE_KEY,
   createAsyncExecutor,
@@ -28,6 +30,7 @@ import {
 import {
   buildBoundHandlers,
   isMachineRooted,
+  reportBindings,
   type BoundActionsFn,
   type RegisteredBindings,
 } from "../bindings";
@@ -35,6 +38,10 @@ import { Store, StoreContext } from "./types";
 import { createComponentLogger } from "../utils/logger";
 
 const log = createComponentLogger("StoreProvider");
+
+const EMPTY_HANDLERS: AsyncHandlers = {};
+const EMPTY_MACHINES: StateMachineDefinition[] = [];
+const EMPTY_BINDINGS: BindingsRecord = {};
 
 // Misconfiguration warnings fire once per machine name, not every render.
 const warnedNoValidator = new Set<string>();
@@ -103,11 +110,12 @@ export const StoreProvider: React.FC<{
   children: React.ReactNode;
 }> = ({
   store,
-  asyncHandlers = {},
-  stateMachines = [],
-  bindings = {},
+  asyncHandlers: asyncHandlersProp = EMPTY_HANDLERS,
+  stateMachines: stateMachinesProp = EMPTY_MACHINES,
+  bindings: bindingsProp = EMPTY_BINDINGS,
   children,
 }) => {
+  const bindings = useShallowStable(bindingsProp);
   const refsRef = useRef(createAsyncExecutorRefs());
   const retryTracker = useRef<Map<string, number>>(new Map());
   const modeEpochs = useRef<Map<string, number>>(new Map());
@@ -117,12 +125,16 @@ export const StoreProvider: React.FC<{
   // for follow-up actions without circular deps.
   const dispatchRef = useRef<(action: Action) => void>(() => {});
 
+  // Inline props (`stateMachines={[a, b]}`, a `= {}` default) are new every
+  // render; keep the previous value while it's shallow-equal so the
+  // validator, executor, context and bound handlers aren't rebuilt.
+  const machines = useShallowStable(stateMachinesProp);
+  const asyncHandlers = useShallowStable(asyncHandlersProp);
+
   const fsmValidator = useMemo(
     () =>
-      stateMachines.length > 0
-        ? new StateMachineValidator(stateMachines)
-        : undefined,
-    [stateMachines],
+      machines.length > 0 ? new StateMachineValidator(machines) : undefined,
+    [machines],
   );
 
   const machineContext: MachineExecutionContext = useMemo(
@@ -131,6 +143,9 @@ export const StoreProvider: React.FC<{
       getCurrentState: store.getState,
       retryTracker: retryTracker.current,
       modeEpochs: modeEpochs.current,
+      // The store doesn't expose its initial state, so a projected
+      // `action/reset` is a no-op (the current value stands in for it).
+      projectAction: (s: any, a: Action) => applyAction(s, a, s),
       scheduleCallback: (fn: () => void, delayMs: number) => {
         const timeoutId = setTimeout(() => {
           delayedActions.current.delete(timeoutId);
@@ -194,6 +209,12 @@ export const StoreProvider: React.FC<{
       timers.clear();
     };
   }, []);
+
+  // Machine-rooted bindings name machine states as strings; flag typos
+  // that would otherwise just yield no handlers (#13).
+  useEffect(() => {
+    reportBindings(bindings, fsmValidator, log);
+  }, [bindings, fsmValidator]);
 
   const contextValue: EnhancedStoreContext = useMemo(
     () => ({
@@ -447,13 +468,18 @@ export const useBoundActions: BoundActionsFn<RegisteredBindings> = ((
       : undefined,
   );
 
+  // Inline params (`useBoundActions('row', { id })`) are a fresh object every
+  // render. Keep the previous one while it's shallow-equal so the handler set
+  // (and memoized children receiving it) stays stable.
+  const stableParams = useShallowStable(params);
+
   return useMemo(() => {
     if (!entry) {
       log.warn(`useBoundActions: no binding registered for id "${id}"`);
       return {};
     }
-    return buildBoundHandlers(entry, params, execute, currentMode);
-  }, [entry, params, execute, id, currentMode]);
+    return buildBoundHandlers(entry, stableParams, execute, currentMode);
+  }, [entry, stableParams, execute, id, currentMode]);
 }) as BoundActionsFn<RegisteredBindings>;
 
 /**
