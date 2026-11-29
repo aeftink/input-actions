@@ -125,6 +125,10 @@ export interface StateDefinition {
 
 export interface StateMachineDefinition {
   name: string;
+  /**
+   * Mode used when state has no `state[name].mode` yet. A mode present in
+   * state (seeded or hydrated) always takes precedence.
+   */
   initialState: string;
   states: Record<string, StateDefinition>;
 }
@@ -148,7 +152,19 @@ export interface MachineExecutionContext {
   fsmValidator?: StateMachineValidator;
   getCurrentState?: () => any;
   scheduleDelayedAction?: (action: Action, delayMs: number) => void;
+  /**
+   * Run `fn` after `delayMs` on a timer the provider owns (cleared on
+   * unmount). Used for `machine/delay` and `machine/retry` backoff; falls
+   * back to `setTimeout` when absent.
+   */
+  scheduleCallback?: (fn: () => void, delayMs: number) => void;
   retryTracker?: Map<string, number>;
+  /**
+   * Per-machine count of committed mode changes. A machine timer only fires
+   * if the count is unchanged since it was scheduled, i.e. the machine is
+   * still in the state visit that scheduled it (ADR 0025).
+   */
+  modeEpochs?: Map<string, number>;
 }
 
 // Form field structure (for global state)

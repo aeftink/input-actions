@@ -105,6 +105,7 @@ export const StoreProvider: React.FC<{
 }) => {
   const refsRef = useRef(createAsyncExecutorRefs());
   const retryTracker = useRef<Map<string, number>>(new Map());
+  const modeEpochs = useRef<Map<string, number>>(new Map());
   const delayedActions = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   // Forward-ref so the executor and machine context can re-enter dispatch
@@ -124,6 +125,14 @@ export const StoreProvider: React.FC<{
       fsmValidator,
       getCurrentState: store.getState,
       retryTracker: retryTracker.current,
+      modeEpochs: modeEpochs.current,
+      scheduleCallback: (fn: () => void, delayMs: number) => {
+        const timeoutId = setTimeout(() => {
+          delayedActions.current.delete(timeoutId);
+          fn();
+        }, delayMs);
+        delayedActions.current.add(timeoutId);
+      },
       scheduleDelayedAction: (action: Action, delayMs: number) => {
         const timeoutId = setTimeout(() => {
           delayedActions.current.delete(timeoutId);
@@ -414,8 +423,11 @@ export const useBoundActions = <P = unknown>(id: string, params?: P) => {
   // the machine transitions. Flat entries select undefined (no-op selector).
   const machineName =
     entry && isMachineRooted(entry) ? entry.machine : undefined;
+  const validator = context.machineContext.fsmValidator;
   const currentMode = useStore<any, string | undefined>((state) =>
-    machineName ? state?.[machineName]?.mode : undefined,
+    machineName
+      ? (validator?.getMode(machineName, state) ?? state?.[machineName]?.mode)
+      : undefined,
   );
 
   return useMemo(() => {
@@ -442,7 +454,12 @@ export const useStateMachine = (machineName: string) => {
   // part of state, but introspection is computed at call time, not via
   // subscription.
   const machineSlice = useStore<any, any>((state) => state[machineName]);
-  const currentMode = machineSlice?.mode;
+  // No mode in state yet -> the definition's initialState (ADR 0025), so a
+  // registered machine always has one. Typed `string` (it was `any`): only an
+  // unregistered name with no slice reads undefined, and that already warns.
+  const currentMode = (context.machineContext.fsmValidator?.getMode(machineName, {
+    [machineName]: machineSlice,
+  }) ?? machineSlice?.mode) as string;
   // Last rejected-transition message; cleared by the next successful one.
   const error: string | undefined = machineSlice?.error;
 

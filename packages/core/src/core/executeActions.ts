@@ -113,6 +113,9 @@ function commitMode(
   dispatch: (action: Action) => void,
   machineContext: MachineExecutionContext,
 ): void {
+  // A new state visit: timers scheduled in the previous one stop applying.
+  const epochs = machineContext.modeEpochs;
+  epochs?.set(machineName, (epochs.get(machineName) ?? 0) + 1);
   const save: Action = ["action/save", [machineName, "mode"], mode];
   const hasError =
     machineContext.getCurrentState?.()?.[machineName]?.error !== undefined;
@@ -236,7 +239,7 @@ function executeTransition(
 ): void {
   const { fsmValidator, getCurrentState } = machineContext;
   const currentState = getCurrentState!();
-  const currentMode = currentState[machineName]?.mode;
+  const currentMode = fsmValidator!.getMode(machineName, currentState);
 
   if (!currentMode) {
     log.warn(`Machine ${machineName} not found in state or has no mode`);
@@ -282,7 +285,7 @@ function executeConditionalTransition(
 ): void {
   const { fsmValidator, getCurrentState } = machineContext;
   const currentState = getCurrentState!();
-  const currentMode = currentState[machineName]?.mode;
+  const currentMode = fsmValidator!.getMode(machineName, currentState);
 
   if (!currentMode) {
     log.warn(`Machine ${machineName} not found in state or has no mode`);
@@ -334,7 +337,7 @@ function executeForceTransition(
   machineContext: MachineExecutionContext,
 ): void {
   const { fsmValidator, getCurrentState } = machineContext;
-  const currentMode = getCurrentState!()[machineName]?.mode;
+  const currentMode = fsmValidator!.getMode(machineName, getCurrentState!());
 
   // Force bypasses allowedTransitions and invariants, not lifecycle hooks —
   // a forced entry into a state must still run its onEnter (e.g. an async).
@@ -379,7 +382,7 @@ function executeSequenceTransition(
   // (onExit + onEnter) so we can fire them during execution. Without this,
   // entering a state via sequence would silently skip its onEnter hooks —
   // surprising and inconsistent with regular `machine/transition`.
-  let currentMode = getCurrentState!()[machineName]?.mode;
+  let currentMode = fsmValidator!.getMode(machineName, getCurrentState!());
   const stepSideEffects: Array<Action[] | undefined> = [];
 
   for (let i = 0; i < steps.length; i++) {
@@ -454,7 +457,7 @@ function executeRetryTransition(
   }
 
   const currentState = getCurrentState!();
-  const currentMode = currentState[machineName]?.mode;
+  const currentMode = fsmValidator!.getMode(machineName, currentState);
   const result = fsmValidator!.validateTransition(
     machineName,
     currentState,
@@ -489,16 +492,60 @@ function executeRetryTransition(
 
     const backoffDelay = Math.pow(2, currentRetries) * 1000; // 1s, 2s, 4s, 8s...
 
-    setTimeout(() => {
-      executeRetryTransition(
-        machineName,
-        targetMode,
-        maxRetries,
-        retryActions,
-        dispatch,
-        machineContext,
+    scheduleInVisit(
+      machineName,
+      backoffDelay,
+      machineContext,
+      () =>
+        executeRetryTransition(
+          machineName,
+          targetMode,
+          maxRetries,
+          retryActions,
+          dispatch,
+          machineContext,
+        ),
+      // The machine moved on while backing off: the retry chain is void.
+      () => retryTracker?.delete(retryKey),
+    );
+  }
+}
+
+/**
+ * Schedule `fn` for the machine's current state visit. If the machine
+ * commits any mode change before the timer fires (including leaving and
+ * re-entering the same state), the timer is dropped (ADR 0025). The mode
+ * is compared too, to catch modes written directly with `action/save`.
+ */
+function scheduleInVisit(
+  machineName: string,
+  delayMs: number,
+  machineContext: MachineExecutionContext,
+  fn: () => void,
+  onCancel?: () => void,
+): void {
+  const { modeEpochs, fsmValidator, getCurrentState } = machineContext;
+  const epoch = modeEpochs?.get(machineName) ?? 0;
+  const mode = fsmValidator!.getMode(machineName, getCurrentState!());
+
+  const run = () => {
+    const stillHere =
+      (modeEpochs?.get(machineName) ?? 0) === epoch &&
+      fsmValidator!.getMode(machineName, getCurrentState!()) === mode;
+    if (!stillHere) {
+      log.debug(
+        `Timer for ${machineName} dropped: machine left ${mode} before it fired`,
       );
-    }, backoffDelay);
+      onCancel?.();
+      return;
+    }
+    fn();
+  };
+
+  if (machineContext.scheduleCallback) {
+    machineContext.scheduleCallback(run, delayMs);
+  } else {
+    setTimeout(run, delayMs);
   }
 }
 
@@ -510,8 +557,6 @@ function executeDelayedTransition(
   dispatch: (action: Action) => void,
   machineContext: MachineExecutionContext,
 ): void {
-  const { scheduleDelayedAction } = machineContext;
-
   log.debug(
     `Scheduling delayed transition in ${machineName} to ${targetMode} in ${delayMs}ms`,
   );
@@ -523,14 +568,10 @@ function executeDelayedTransition(
     ...delayedActions,
   ];
 
-  if (scheduleDelayedAction) {
-    scheduleDelayedAction(delayedTransition, delayMs);
-  } else {
-    setTimeout(() => {
-      log.debug(
-        `Executing delayed transition in ${machineName} to ${targetMode}`,
-      );
-      dispatch(delayedTransition);
-    }, delayMs);
-  }
+  scheduleInVisit(machineName, delayMs, machineContext, () => {
+    log.debug(
+      `Executing delayed transition in ${machineName} to ${targetMode}`,
+    );
+    dispatchSideEffect(delayedTransition, dispatch, machineContext);
+  });
 }
