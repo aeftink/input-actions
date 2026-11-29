@@ -129,3 +129,54 @@ describe('actions — local (useLocalActions)', () => {
     expect(result.current.state.count).toBe(2);
   });
 });
+
+describe('event placeholders inside action/batch', () => {
+  const ev = (value: string) =>
+    ({ target: { value }, preventDefault: () => {} }) as unknown as React.SyntheticEvent;
+
+  test('global: batch members resolve against the event', () => {
+    const store = createSimpleStore({ q: '', n: 0 });
+    const { result } = renderHook(
+      () => ({ actions: useActions(), state: useStore<{ q: string; n: number }>() }),
+      { wrapper: wrap(store) },
+    );
+    act(() => {
+      result.current.actions([
+        'action/batch',
+        [['action/save', ['q'], 'event/target.value'], ['action/increment', ['n']]],
+      ])(ev('typed'));
+    });
+    expect(result.current.state).toEqual({ q: 'typed', n: 1 });
+  });
+
+  test('local: batch members resolve against the event', () => {
+    const { result } = renderHook(() => useLocalActions({ q: '', n: 0 }));
+    act(() => {
+      result.current.actions([
+        'action/batch',
+        [['action/save', ['q'], 'event/target.value'], ['action/increment', ['n']]],
+      ])(ev('typed'));
+    });
+    expect(result.current.state).toEqual({ q: 'typed', n: 1 });
+  });
+
+  test('machine member inside a resolved batch still transitions', () => {
+    const { result } = renderHook(() =>
+      useLocalActions({ q: '', m: { mode: 'a' } }, undefined, [
+        {
+          name: 'm',
+          initialState: 'a',
+          states: { a: { allowedTransitions: ['b'] }, b: { allowedTransitions: [] } },
+        },
+      ]),
+    );
+    act(() => {
+      result.current.actions([
+        'action/batch',
+        [['action/save', ['q'], 'event/target.value'], ['machine/transition', 'm', 'b']],
+      ])(ev('go'));
+    });
+    expect(result.current.state.q).toBe('go');
+    expect(result.current.state.m.mode).toBe('b');
+  });
+});
