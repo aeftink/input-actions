@@ -21,6 +21,17 @@ export {
 
 // Action bindings — see ADR 0021.
 export { defineBindings } from './bindings';
+export type {
+  BindingParams,
+  BoundActionsFn,
+  BoundHandler,
+  BoundHandlers,
+  Register,
+  RegisteredBindings,
+} from './bindings';
+
+// Selector equality helper for useStore (ADR 0013).
+export { shallowEqual } from './utils/shallowEqual';
 export * from './store/types';
 
 // Built-in SimpleStore (only adapter shipped with core; others are

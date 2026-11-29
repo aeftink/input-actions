@@ -79,7 +79,7 @@ Bindings are keyed `'composer.draft'`, `'todo-item'`. Slashes would collide visu
 
 ### Static vs. factory
 
-The factory form is the entire parameterisation story. It runs at dispatch time, so `Date.now()`, `Math.random()`, and any params threaded through the call site are all fresh per click. We considered allowing event-derived params at the factory level too, but the existing event-placeholder system (`'event/target.value'`) already covers that need declaratively, so the factory only receives the call-site `params` argument.
+The factory form is the entire parameterisation story. It runs at dispatch time, so `Date.now()`, `Math.random()`, and any params threaded through the call site are all fresh per click. We considered allowing event-derived params at the factory level too, but the existing event-placeholder system (`'event/target.value'`) already covers that need declaratively, so the factory only receives the call-site `params` argument. *(Amended by [0026](0026-binding-call-args-and-typed-registry.md): factories also receive the handler's call arguments, and `event/arg` reads them in static entries.)*
 
 ### Identity / memoisation
 
@@ -87,7 +87,7 @@ The factory form is the entire parameterisation story. It runs at dispatch time,
 
 ### Types
 
-`BindingsRecord` is `Record<string, Record<string, ActionBinding>>`. Strong typing on event names / id-restricted keys requires either module augmentation (forces a global declaration site) or a generic `StoreProvider` (poisons the React tree's typing). We opted for loose runtime keys + the user-defined `typeof appBindings` for their own derivations. Module-augmented variants can be added later without breaking the v1 API.
+`BindingsRecord` is `Record<string, Record<string, ActionBinding>>`. Strong typing on event names / id-restricted keys requires either module augmentation (forces a global declaration site) or a generic `StoreProvider` (poisons the React tree's typing). We opted for loose runtime keys + the user-defined `typeof appBindings` for their own derivations. Module-augmented variants can be added later without breaking the v1 API. *(Added in [0026](0026-binding-call-args-and-typed-registry.md) as an opt-in `Register` interface.)*
 
 ### Coexistence
 

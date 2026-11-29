@@ -183,6 +183,25 @@ Used inside any action's value slot:
 />
 ```
 
+### Callback arguments: `event/arg`
+
+Not every handler receives a DOM event. A tab bar calls `onSelect('public')`; a slider calls `onChange(min, max)`. For those, read the handler's own arguments:
+
+| Placeholder | Resolves to |
+|---|---|
+| `'event/arg'` | the handler's first argument, as-is |
+| `'event/arg.N'` | the Nth argument (0-based): `'event/arg.1'` is the second |
+
+```tsx
+<Tabs onSelect={actions(['action/save', ['feedTab'], 'event/arg'])} />
+<RangeSlider onChange={actions([
+  ['action/save', ['price', 'min'], 'event/arg.0'],
+  ['action/save', ['price', 'max'], 'event/arg.1'],
+])} />
+```
+
+Handlers from `actions(...)` and `useBoundActions` accept any arguments, so they type-check against any callback prop. The first argument is still what `event/target.*` reads. Given a plain value instead of an event, those placeholders resolve to `undefined`, and `event/preventDefault` / `event/stopPropagation` do nothing.
+
 <Aside type="note" title="Why placeholders?">
   Without them, you'd capture the event in a closure: `(e) => dispatch(['action/save', path, e.target.value])`. That works but the closure is opaque — devtools see a wrapper, not the action. Placeholders keep the tuple itself pure data, inspectable and replayable.
 </Aside>
