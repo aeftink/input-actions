@@ -80,6 +80,9 @@ ruleTester.run('valid-paths', rule, {
     valid(`const a = ['action/merge', ['users', id], { age: 4 }];`),
     // Event placeholders resolve at dispatch time — never type-checked.
     valid(`const a = ['action/save', ['count'], 'event/target.value'];`),
+    // Callback-arg placeholders (ADR 0026) resolve at runtime too.
+    valid(`const a = ['action/save', ['count'], 'event/arg'];`),
+    valid(`const a = ['action/save', ['count'], 'event/arg.1'];`),
     // any absorbs the rest of the walk.
     valid(`const a = ['action/save', ['loose', 'anything', 'deep'], 1];`),
     // Unverifiable shapes are skipped silently.

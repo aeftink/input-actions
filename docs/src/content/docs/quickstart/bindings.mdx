@@ -102,6 +102,52 @@ Use whichever fits the binding:
   </Card>
 </CardGrid>
 
+Factories also receive the handler's call arguments after `params`, which is the typed way to read a non-DOM callback's value:
+
+```ts
+'filters.color': {
+  onPick: (p: { field: string }, option: { value: string }) => [
+    ['action/save', ['filters', p.field], option.value],
+  ],
+},
+```
+
+```tsx
+const h = useBoundActions('filters.color', { field: 'color' });
+<ColorPicker onPick={h.onPick} />   // onPick(option) -> option.value saved
+```
+
+Static bindings can do the same with the [`event/arg` placeholders](/concepts/action-types/#callback-arguments-eventarg).
+
+## Typed ids, params and handlers
+
+Register your record once and every `useBoundActions` call is checked against it:
+
+```ts
+// lib/bindings.ts
+export const appBindings = defineBindings({ /* ... */ });
+
+declare module '@input-actions/core' {
+  interface Register {
+    bindings: typeof appBindings;
+  }
+}
+```
+
+With that in place:
+
+```ts
+useBoundActions('feed.tabb');                       // error: unknown id
+useBoundActions('feed.tab');                        // error: params required
+useBoundActions('feed.tab', { tab: 'nope' });       // error: not a valid tab
+useBoundActions('search.input').onClickk;           // error: no such handler
+useBoundActions('wizard').onNext?.();               // machine-rooted: optional per mode
+```
+
+Params are required when any of the entry's factories takes them. A factory's extra arguments become the handler's signature. Without the `Register` block everything stays loose (`string` ids, `unknown` params), as before.
+
+`getBoundActions` from `useLocalActions` needs no registration. It's typed from the record you pass as the fourth argument.
+
 ## When to reach for bindings
 
 <Aside type="tip">

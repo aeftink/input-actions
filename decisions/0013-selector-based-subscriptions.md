@@ -38,7 +38,7 @@ Internal hooks updated to subscribe narrowly:
 ## Rationale
 
 - **`useSyncExternalStoreWithSelector` is the canonical primitive.** react-redux uses it. Zustand's `useStore(selector)` is built on equivalent machinery. Adopting it puts our subscription performance on the same footing as the rest of the ecosystem.
-- **`Object.is` default matches the most common case.** Direct path reads (`s => s.user.name`) return primitives that compare correctly. Derived objects (filtered arrays, computed records) need `shallowEqual` or a memoized selector — opt-in cost, no default-trap surprise.
+- **`Object.is` default matches the most common case.** Direct path reads (`s => s.user.name`) return primitives that compare correctly. Derived objects (filtered arrays, computed records) need `shallowEqual` or a memoized selector — opt-in cost, no default-trap surprise. (`shallowEqual` is exported from `@input-actions/core` as of 2026-11-29.)
 - **Adapter abstraction unchanged.** The `Store<T>` interface still exposes `getState/dispatch/subscribe`. Selector logic lives in the hook layer; adapters don't need to know.
 - **No breaking change to existing call sites.** `useStore<typeof store>()` still works — the no-selector path uses an identity selector with `Object.is`, producing exactly today's re-render-on-any-change behavior.
 - **Internal hooks become first-class beneficiaries.** They're the most common subscribers and the ones most likely to be coupled to unrelated state changes. Each narrows naturally to its slice, with one test pinning the contract per hook.

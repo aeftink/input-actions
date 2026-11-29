@@ -9,14 +9,18 @@ const log = createComponentLogger("executeActions");
  * Run an array of actions. Machine actions are routed through the machine
  * context (FSM validation, side effects). Event placeholders like
  * `event/target.value` in argument positions are resolved at dispatch time.
+ * `args` are the handler's call arguments, read by `event/arg` /
+ * `event/arg.N`; they default to `[event]`.
  */
 export function executeActions(
   actions: Action[] | undefined,
   dispatch: (action: Action) => void,
   event?: React.SyntheticEvent,
   machineContext?: MachineExecutionContext,
+  args?: readonly unknown[],
 ): void {
   if (!actions) return;
+  const callArgs = args ?? (event !== undefined ? [event] : []);
 
   actions.forEach((action) => {
     const [actionType, ...args] = action;
@@ -36,12 +40,24 @@ export function executeActions(
       return;
     }
 
-    dispatch(resolveEventArgs(action, event));
+    dispatch(resolveEventArgs(action, event, callArgs));
   });
 }
 
 const isPlaceholder = (v: unknown): v is string =>
   typeof v === "string" && v.startsWith("event/");
+
+const ARG_PLACEHOLDER = /^event\/arg(?:\.(\d+))?$/;
+
+function resolvePlaceholder(
+  placeholder: string,
+  event: React.SyntheticEvent | undefined,
+  args: readonly unknown[],
+): unknown {
+  const arg = ARG_PLACEHOLDER.exec(placeholder);
+  if (arg) return args[arg[1] === undefined ? 0 : Number(arg[1])];
+  return extractEventData(placeholder, event);
+}
 
 /**
  * Replace event placeholders with values from the dispatched event.
@@ -51,7 +67,11 @@ const isPlaceholder = (v: unknown): v is string =>
  * would otherwise be lost before the members reach the reducer.
  * Machine members are left as-is: machine actions don't read the event.
  */
-function resolveEventArgs(action: Action, event?: React.SyntheticEvent): Action {
+function resolveEventArgs(
+  action: Action,
+  event: React.SyntheticEvent | undefined,
+  callArgs: readonly unknown[],
+): Action {
   const [actionType, ...args] = action;
 
   if (actionType === "action/batch") {
@@ -66,17 +86,21 @@ function resolveEventArgs(action: Action, event?: React.SyntheticEvent): Action 
         continue;
       }
       resolved.push(
-        member[0].startsWith("machine/") ? member : resolveEventArgs(member, event),
+        member[0].startsWith("machine/")
+          ? member
+          : resolveEventArgs(member, event, callArgs),
       );
     }
     return ["action/batch", resolved];
   }
 
   const processedArgs = args.map((arg) => {
-    if (isPlaceholder(arg)) return extractEventData(arg, event);
+    if (isPlaceholder(arg)) return resolvePlaceholder(arg, event, callArgs);
     if (Array.isArray(arg)) {
       return arg.map((nested) =>
-        isPlaceholder(nested) ? extractEventData(nested, event) : nested,
+        isPlaceholder(nested)
+          ? resolvePlaceholder(nested, event, callArgs)
+          : nested,
       );
     }
     return arg;

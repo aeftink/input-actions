@@ -18,7 +18,7 @@ import {
   StateMachineDefinition,
   StateMachineValidator,
 } from '../types';
-import { buildBoundHandlers, isMachineRooted } from '../bindings';
+import { buildBoundHandlers, isMachineRooted, type BoundActionsFn } from '../bindings';
 import { applyAction } from '../store/applyAction';
 import { createComponentLogger } from '../utils/logger';
 
@@ -32,13 +32,17 @@ const log = createComponentLogger('useLocalActions');
  *
  * Machine actions (`machine/transition`, `machine/retry`, etc.) work locally
  * when `stateMachines` is supplied. Machine state lives at `state[name].mode`,
- * matching the global API — initial state must include the slice.
+ * matching the global API; a missing mode falls back to the definition's
+ * `initialState` (ADR 0025).
  */
-export function useLocalActions<T extends Record<string, any>>(
+export function useLocalActions<
+  T extends Record<string, any>,
+  B extends BindingsRecord = BindingsRecord,
+>(
   initialState: T,
   asyncHandlers: AsyncHandlers = {},
   stateMachines: StateMachineDefinition[] = [],
-  bindings: BindingsRecord = {},
+  bindings: B = {} as B,
 ) {
   const [state, setState] = useState<T>(initialState);
 
@@ -151,12 +155,17 @@ export function useLocalActions<T extends Record<string, any>>(
   dispatchRef.current = dispatch;
 
   const executeActions = useCallback(
-    (actions: Action[] | undefined, event?: React.SyntheticEvent) => {
+    (
+      actions: Action[] | undefined,
+      event?: React.SyntheticEvent,
+      args?: readonly unknown[],
+    ) => {
       return coreExecuteActions(
         actions,
         dispatchRef.current,
         event,
         machineContext,
+        args,
       );
     },
     [machineContext],
@@ -167,11 +176,11 @@ export function useLocalActions<T extends Record<string, any>>(
   // of tuples. The discriminator is the first element (string vs. array).
   const actions = useCallback(
     (input: Action | Action[]) =>
-      (event?: React.SyntheticEvent) => {
+      (...args: any[]): void => {
         const list: Action[] = Array.isArray(input[0])
           ? (input as Action[])
           : [input as Action];
-        executeActions(list, event);
+        executeActions(list, args[0], args);
       },
     [executeActions],
   );
@@ -194,7 +203,9 @@ export function useLocalActions<T extends Record<string, any>>(
   // as a function (not a hook) so callers can resolve any id during render
   // without violating rules-of-hooks. For machine-rooted entries (ADR 0022)
   // the current mode is read from `state[machine].mode` at call time.
-  const getBoundActions = <P = unknown>(id: string, params?: P) => {
+  // Typed against the `bindings` argument: ids, params and handler
+  // signatures are inferred (ADR 0026). Loose when no record is passed.
+  const getBoundActions = ((id: string, params?: unknown) => {
     const entry = bindings[id];
     if (!entry) {
       log.warn(`getBoundActions: no binding registered for id "${id}"`);
@@ -204,7 +215,7 @@ export function useLocalActions<T extends Record<string, any>>(
       ? (fsmValidator?.getMode(entry.machine, state) ?? state[entry.machine]?.mode)
       : undefined;
     return buildBoundHandlers(entry, params, executeActions, currentMode);
-  };
+  }) as BoundActionsFn<B>;
 
   const getMachine = (machineName: string) => {
     // No mode in state yet -> the definition's initialState (ADR 0025).
