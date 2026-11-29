@@ -20,7 +20,7 @@ export {
 } from './store/StoreProvider';
 
 // Action bindings — see ADR 0021.
-export { defineBindings } from './bindings';
+export { defineBindings, validateBindings } from './bindings';
 export type {
   BindingParams,
   BoundActionsFn,

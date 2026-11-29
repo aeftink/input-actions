@@ -133,7 +133,7 @@ The hook subscribes to `state[machineName]?.mode` for machine-rooted entries —
 
 ## Deferred
 
-- **Mode-key exhaustiveness checks.** Once `defineBindings` can take a generic over the registered `StateMachineDefinition`, `modes` can be typed as `Record<keyof States, EventBindingMap>` and a missing key flagged at compile time. Requires plumbing the machine type through the provider.
+- **Mode-key exhaustiveness checks.** Once `defineBindings` can take a generic over the registered `StateMachineDefinition`, `modes` can be typed as `Record<keyof States, EventBindingMap>` and a missing key flagged at compile time. Requires plumbing the machine type through the provider. *(Partly addressed 2026-11-29 at runtime: the providers run `validateBindings` when their bindings or machines change. They warn about an unknown machine or a `modes` key that isn't one of its states, which would otherwise silently yield no handlers. Modes left uncovered with no `default` are treated as deliberate gating and logged only at debug. `validateBindings` is exported for app tests. The compile-time version is still deferred.)*
 - **Multi-machine gating.** `machines: { a: 'editing', b: 'active' }`-style entries for AND across two FSMs.
 - **`byMode` sugar.** Optional helper for the simple "one event, branch by mode" case where machine-rooted entry would be overkill. Add if usage signals demand.
 - **Mixed-mode merging.** Combining flat-events with mode-rooted within one entry. Deferred pending a real-world case where splitting hurts.

@@ -21,6 +21,8 @@ interface Store<T> {
 
 Components don't change when you swap backends. The action vocabulary is the contract.
 
+An adapter's `dispatch` applies sync actions only. Async (`action/async*`) and machine (`machine/*`) actions are run by the executor inside `StoreProvider` and `useLocalActions`. Every adapter warns and ignores one sent straight to `store.dispatch`, so dispatch those through `useDispatch` or `useActions`.
+
 ## When to reach for the built-in SimpleStore
 
 ```ts
