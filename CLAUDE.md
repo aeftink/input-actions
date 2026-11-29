@@ -93,7 +93,7 @@ Particularly load-bearing for future work: [0002](decisions/0002-async-lifecycle
 - **Async in-flight checks use refs, not store state.** State updates batch within a React tick; three dispatches in the same `act()` would all read stale state. `asyncExecutor.ts` checks `refs.controllers.has(operationId)` — don't replace with a state read.
 - **Adapter `getState()` must return a stable reference between dispatches.** Required by `useSyncExternalStore` (otherwise infinite re-render loop). `ZustandAdapter` caches its spread result against the inner Zustand reference. Don't add fresh-spread getState patterns.
 - **`cancel` strategy drops the queued backlog** for that opId. Intentional.
-- **Machine state lives at `state[machineName].mode`.** Initial state must include the slice.
+- **Machine state lives at `state[machineName].mode`.** Read it via `StateMachineValidator.getMode`, which falls back to the definition's `initialState` when state has no mode. Every successful mode change goes through `commitMode` in `executeActions.ts` (clears the error, bumps the visit epoch). Machine timers go through `scheduleInVisit`, never raw `setTimeout`. See [0025](decisions/0025-machine-timers-and-initial-mode.md).
 - **Adapters share one sync-action reducer.** `src/store/applyAction.ts` is the single source of truth for `action/save`, `action/merge`, etc. Adapters call it from their `dispatch` and commit the result via their native mechanism. Adding a new sync action means updating `applyAction` once and the `useLocalActions` dispatch switch — adapters absorb it for free. See [0015](decisions/0015-shared-applyAction-pure-reducer.md).
 
 ## Conventions

@@ -57,6 +57,7 @@ export function useLocalActions<T extends Record<string, any>>(
 
   // Machine context primitives.
   const retryTracker = useRef<Map<string, number>>(new Map());
+  const modeEpochs = useRef<Map<string, number>>(new Map());
   const delayedTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   const fsmValidator = useMemo(
@@ -72,6 +73,14 @@ export function useLocalActions<T extends Record<string, any>>(
       fsmValidator,
       getCurrentState: () => stateRef.current,
       retryTracker: retryTracker.current,
+      modeEpochs: modeEpochs.current,
+      scheduleCallback: (fn: () => void, delayMs: number) => {
+        const timeoutId = setTimeout(() => {
+          delayedTimers.current.delete(timeoutId);
+          fn();
+        }, delayMs);
+        delayedTimers.current.add(timeoutId);
+      },
       scheduleDelayedAction: (action: Action, delayMs: number) => {
         const timeoutId = setTimeout(() => {
           delayedTimers.current.delete(timeoutId);
@@ -192,13 +201,16 @@ export function useLocalActions<T extends Record<string, any>>(
       return {};
     }
     const currentMode = isMachineRooted(entry)
-      ? state[entry.machine]?.mode
+      ? (fsmValidator?.getMode(entry.machine, state) ?? state[entry.machine]?.mode)
       : undefined;
     return buildBoundHandlers(entry, params, executeActions, currentMode);
   };
 
   const getMachine = (machineName: string) => {
-    const currentMode = state[machineName]?.mode;
+    // No mode in state yet -> the definition's initialState (ADR 0025).
+    // Typed `string` to match useStateMachine (see the note there).
+    const currentMode = (fsmValidator?.getMode(machineName, state) ??
+      state[machineName]?.mode) as string;
     // Same shape as global useStateMachine, including the last rejection.
     const error: string | undefined = state[machineName]?.error;
     if (!fsmValidator) {

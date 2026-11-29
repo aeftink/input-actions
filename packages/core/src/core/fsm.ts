@@ -8,14 +8,33 @@ import type {
   StateMachineDefinition,
   TransitionResult,
 } from '../types';
+import { createComponentLogger } from '../utils/logger';
+
+const log = createComponentLogger('StateMachineValidator');
 
 export class StateMachineValidator {
   private machines: Map<string, StateMachineDefinition> = new Map();
 
   constructor(machines: StateMachineDefinition[]) {
     machines.forEach((machine) => {
+      if (!machine.states[machine.initialState]) {
+        log.warn(
+          `Machine ${machine.name}: initialState "${machine.initialState}" is not a declared state. Declared: [${Object.keys(machine.states).join(', ')}]`,
+        );
+      }
       this.machines.set(machine.name, machine);
     });
+  }
+
+  /**
+   * The machine's current mode: `state[name].mode`, or the definition's
+   * `initialState` when state has no mode yet. The fallback lets a store
+   * omit the slice (it's created by the first transition) without an extra
+   * commit on mount, which would also diverge between server and client
+   * renders. A mode present in state always wins (ADR 0025).
+   */
+  getMode(machineName: string, state: any): string | undefined {
+    return state?.[machineName]?.mode ?? this.machines.get(machineName)?.initialState;
   }
 
   /**
@@ -24,27 +43,30 @@ export class StateMachineValidator {
   validateTransition(
     machineName: string,
     currentState: any,
-    fromMode: string,
+    // undefined = the machine has no mode (no slice, no initialState).
+    fromMode: string | undefined,
     toMode: string,
   ): TransitionResult {
     const machine = this.machines.get(machineName);
+    const stay = fromMode as string;
 
     if (!machine) {
       return {
         allowed: false,
         error: `Unknown state machine: ${machineName}`,
-        newMode: fromMode,
+        newMode: stay,
       };
     }
 
-    const currentStateDefinition = machine.states[fromMode];
+    const currentStateDefinition =
+      fromMode !== undefined ? machine.states[fromMode] : undefined;
     const targetStateDefinition = machine.states[toMode];
 
     if (!currentStateDefinition) {
       return {
         allowed: false,
         error: `Invalid current state: ${fromMode}`,
-        newMode: fromMode,
+        newMode: stay,
       };
     }
 
@@ -52,7 +74,7 @@ export class StateMachineValidator {
       return {
         allowed: false,
         error: `Invalid target state: ${toMode}`,
-        newMode: fromMode,
+        newMode: stay,
       };
     }
 
@@ -60,7 +82,7 @@ export class StateMachineValidator {
       return {
         allowed: false,
         error: `Invalid transition from ${fromMode} to ${toMode}. Allowed: [${currentStateDefinition.allowedTransitions.join(', ')}]`,
-        newMode: fromMode,
+        newMode: stay,
       };
     }
 
@@ -79,7 +101,7 @@ export class StateMachineValidator {
         return {
           allowed: false,
           error: `State invariant violation: ${invariantError}`,
-          newMode: fromMode,
+          newMode: stay,
         };
       }
     }
@@ -121,9 +143,12 @@ export class StateMachineValidator {
   /**
    * Get the list of states the current mode is allowed to transition to.
    */
-  getAllowedTransitions(machineName: string, currentMode: string): string[] {
+  getAllowedTransitions(
+    machineName: string,
+    currentMode: string | undefined,
+  ): string[] {
     const machine = this.machines.get(machineName);
-    if (!machine || !machine.states[currentMode]) {
+    if (!machine || currentMode === undefined || !machine.states[currentMode]) {
       return [];
     }
     return machine.states[currentMode].allowedTransitions;
@@ -135,7 +160,7 @@ export class StateMachineValidator {
   canTransition(
     machineName: string,
     currentState: any,
-    fromMode: string,
+    fromMode: string | undefined,
     toMode: string,
   ): boolean {
     return this.validateTransition(machineName, currentState, fromMode, toMode)

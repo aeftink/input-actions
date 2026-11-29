@@ -31,6 +31,6 @@ Add a third optional argument to `useLocalActions`: `stateMachines: StateMachine
 
 ## Consequences
 
-- Machine state lives at `state[machineName].mode` in both local and global cases. User initial state must include the slice (e.g., `wizard: { mode: 'step1' }`).
+- Machine state lives at `state[machineName].mode` in both local and global cases. User initial state must include the slice (e.g., `wizard: { mode: 'step1' }`). *(Relaxed by [0025](0025-machine-timers-and-initial-mode.md): a missing mode falls back to the definition's `initialState`.)*
 - `useLocalActions` cleanup now also clears delayed-transition timers (`delayedTimers` Set in a ref) alongside the async refs.
 - Pinned by 4 machine tests in `useLocalActions.test.ts`: valid transition, invalid transition, `getMachine` introspection, onEnter/onExit side effects.
