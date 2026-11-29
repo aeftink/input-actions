@@ -74,6 +74,8 @@ pnpm clean         # rimraf dist
 
 **Path checking** lives in `packages/eslint-plugin/` as a lint rule, deliberately not in the `Action` type — enumerating paths in the type system scales with state size (measured in [0024](decisions/0024-path-checking-via-lint-rule.md)). Don't make `Action` generic over state. When adding a path-taking action verb, add it to `PATH_ACTIONS` (and `HELPER_ACTIONS` if it has a helper) in the plugin.
 
+**Typed bindings**: `useBoundActions` is typed through the opt-in `Register` interface (the RWA registers `appBindings`). The type machinery lives in `bindings.ts`, with type tests in `bindings.test-d.ts`, which `vitest run` checks. Handlers take any call arguments; `event/arg(.N)` reads them ([0026](decisions/0026-binding-call-args-and-typed-registry.md)).
+
 Adapter packages (`packages/{redux,zustand,jotai,thi-ng}/`) have `build`, `clean`, and `lint` only — they have no unit tests of their own; the parametrized integration suite in `packages/integration-tests/` covers them.
 
 ## Decision log

@@ -160,3 +160,11 @@ export const appBindings = defineBindings({
 });
 
 export type AppBindings = typeof appBindings;
+
+// Types every useBoundActions call against this record: unknown ids, missing
+// or wrong params, and handlers that don't exist become compile errors.
+declare module '@input-actions/core' {
+  interface Register {
+    bindings: typeof appBindings;
+  }
+}
