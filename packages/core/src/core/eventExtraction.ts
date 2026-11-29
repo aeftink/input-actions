@@ -8,6 +8,9 @@ export function extractEventData(
   event?: React.SyntheticEvent
 ): any {
   if (!event) return undefined;
+  // Handlers forward their first argument as the event; for non-DOM
+  // callbacks that's a plain value, which has no event fields.
+  if (typeof event !== 'object') return undefined;
 
   const target = event.target as HTMLInputElement;
 
@@ -46,11 +49,11 @@ export function extractEventData(
       return event.type;
 
     case 'event/preventDefault':
-      event.preventDefault();
+      event.preventDefault?.();
       return true;
 
     case 'event/stopPropagation':
-      event.stopPropagation();
+      event.stopPropagation?.();
       return true;
 
     default:

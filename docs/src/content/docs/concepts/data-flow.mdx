@@ -160,6 +160,16 @@ Once you've committed to deriving after save, there's a follow-up question: *whe
 const cart = useStore((s) => prepareCart(s), shallowEqualCart);
 ```
 
+`shallowEqualCart` stands for any equality function that fits your shape. For the common case, a selector that returns a fresh object or array of values already in the store, use the built-in `shallowEqual`:
+
+```ts
+import { shallowEqual, useStore } from '@input-actions/core';
+
+const { name, age } = useStore((s) => ({ name: s.user.name, age: s.user.age }), shallowEqual);
+```
+
+It compares one level deep: arrays item by item, plain objects key by key, each with `Object.is`.
+
 That works, but it's worth understanding what it actually does, and the options when the default starts hurting.
 
 ### What the default actually does

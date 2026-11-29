@@ -38,7 +38,12 @@ export type EventPlaceholder =
   | 'event/stopPropagation'
   | 'event/target.dataset'
   | 'event/timestamp'
-  | 'event/type';
+  | 'event/type'
+  // The handler's own arguments, for callbacks that aren't DOM events
+  // (`onSelect('public')`, `onChange(value, meta)`). `event/arg` is the
+  // first; `event/arg.N` is the Nth (0-based).
+  | 'event/arg'
+  | `event/arg.${number}`;
 
 // Event actions for direct event manipulation
 export type EventAction =
@@ -96,7 +101,11 @@ export interface AsyncHandlers {
 // per-instance `params` and returns one. The factory form covers parameterised
 // cases (e.g. delete-todo by id) without exploding the bindings record into
 // one entry per instance.
-export type ActionBinding<P = any> = Action[] | ((params: P) => Action[]);
+// Factories also receive the handler's call arguments after `params`, so a
+// non-DOM callback (`onSelect(tab)`) can be read without a placeholder.
+export type ActionBinding<P = any> =
+  | Action[]
+  | ((params: P, ...args: any[]) => Action[]);
 // Per-event map. Keys are event names ('onChange', 'onClick', ...).
 export type EventBindingMap = Record<string, ActionBinding>;
 // Machine-rooted entry: behaviour grouped by current machine mode. Reads

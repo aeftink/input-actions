@@ -25,7 +25,12 @@ import {
   StateMachineDefinition,
   StateMachineValidator,
 } from "../types";
-import { buildBoundHandlers, isMachineRooted } from "../bindings";
+import {
+  buildBoundHandlers,
+  isMachineRooted,
+  type BoundActionsFn,
+  type RegisteredBindings,
+} from "../bindings";
 import { Store, StoreContext } from "./types";
 import { createComponentLogger } from "../utils/logger";
 
@@ -265,8 +270,12 @@ export const useExecuteActions = () => {
   const machineContext = context.machineContext;
 
   return useCallback(
-    (actions: Action[] | undefined, event?: React.SyntheticEvent) => {
-      return executeActions(actions, dispatch, event, machineContext);
+    (
+      actions: Action[] | undefined,
+      event?: React.SyntheticEvent,
+      args?: readonly unknown[],
+    ) => {
+      return executeActions(actions, dispatch, event, machineContext, args);
     },
     [dispatch, machineContext],
   );
@@ -297,12 +306,14 @@ export const useExecuteActions = () => {
  */
 export const useActions = () => {
   const execute = useExecuteActions();
+  // Handlers accept any call arguments: the first is the event for DOM
+  // placeholders, and all of them are readable via `event/arg(.N)`.
   return (input: Action | Action[]) =>
-    (event?: React.SyntheticEvent) => {
+    (...args: any[]): void => {
       const list: Action[] = Array.isArray(input[0])
         ? (input as Action[])
         : [input as Action];
-      execute(list, event);
+      execute(list, args[0], args);
     };
 };
 
@@ -409,8 +420,14 @@ export const useAsyncOperation = (
  *
  * Returns an empty object (with a console warning) when the id has no entry,
  * so consumers can spread the result unconditionally without crashing UI.
+ *
+ * Ids, params and handler signatures are typed once the app registers its
+ * record via `interface Register { bindings: typeof appBindings }` (ADR 0026).
  */
-export const useBoundActions = <P = unknown>(id: string, params?: P) => {
+export const useBoundActions: BoundActionsFn<RegisteredBindings> = ((
+  id: string,
+  params?: unknown,
+) => {
   const context = useContext(StoreReactContext);
   if (!context) {
     throw new Error("useBoundActions must be used within a StoreProvider");
@@ -437,7 +454,7 @@ export const useBoundActions = <P = unknown>(id: string, params?: P) => {
     }
     return buildBoundHandlers(entry, params, execute, currentMode);
   }, [entry, params, execute, id, currentMode]);
-};
+}) as BoundActionsFn<RegisteredBindings>;
 
 /**
  * Hook to access machine state and utilities.
