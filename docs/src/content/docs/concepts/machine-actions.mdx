@@ -134,7 +134,16 @@ Walk the machine through multiple modes in one tuple. Each step:
 ]
 ```
 
-If any step is invalid, the sequence stops at that step and writes the error to the machine slice.
+The whole sequence is validated before anything runs. If any step is invalid, nothing is committed, and the error (`Sequence failed at step N: ...`) is written to the machine slice.
+
+Validation sees what earlier steps write. Each step's sync writes (its `onExit`/`onEnter` and its `actions`, including inside batches) are applied to a projected copy of state before the next step is checked. So a later invariant can depend on an earlier step:
+
+```ts
+// payment's onEnter saves ['payment', 'method']; confirmed's invariant needs it.
+['machine/sequence', 'checkout', [{ mode: 'payment' }, { mode: 'processing' }, { mode: 'confirmed' }]]
+```
+
+Async results aren't projected, since they arrive later. A step's own `actions` run after its invariant is checked, the same as with `machine/transition`. In a global store, a projected `action/reset` leaves the value unchanged, because the store doesn't expose its initial state ([ADR 0012](https://github.com/your-org/input-actions/blob/main/decisions/0012-sequence-fires-onenter-onexit-hooks.md)).
 
 ## `machine/retry`
 
@@ -248,6 +257,18 @@ Use `canTransitionTo` to disable buttons. Use `validateTransition` if you need t
 ## Machines and bindings
 
 The bindings layer has a machine-aware variant. `useBoundActions(id)` can return different event maps based on `currentMode`, so JSX renders mode-appropriate controls without per-mode conditionals. See the [bindings quickstart](/quickstart/bindings/) and [ADR 0022](https://github.com/your-org/input-actions/blob/main/decisions/0022-machine-rooted-bindings.md).
+
+## Scope
+
+Machines are deliberately flat: named modes, allowed edges, entry invariants and `onEnter`/`onExit` hooks over your store. Transitions name their target, not an event. There are no nested, parallel or final states, no per-edge guards, and no machine-owned context. Each has an equivalent here:
+
+- **Events per mode:** machine-rooted bindings.
+- **Per-edge guards:** `invariants` or `transition-if`.
+- **Parallel regions:** one machine each.
+- **Final states:** `allowedTransitions: []`.
+- **`after` transitions:** `machine/delay` in `onEnter`.
+
+If you need full statecharts, use XState. See [ADR 0027](https://github.com/your-org/input-actions/blob/main/decisions/0027-machine-scope.md).
 
 ## Local machines
 

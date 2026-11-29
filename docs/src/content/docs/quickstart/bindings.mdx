@@ -119,6 +119,10 @@ const h = useBoundActions('filters.color', { field: 'color' });
 
 Static bindings can do the same with the [`event/arg` placeholders](/concepts/action-types/#callback-arguments-eventarg).
 
+### Handler identity
+
+Handlers keep their identity across renders while their inputs are unchanged, so they're safe to pass to `React.memo` children. Params are compared one level deep, so an inline `{ id: todo.id }` is fine without `useMemo`. A fresh nested object or array inside params (`{ ids: [a, b] }`) counts as a change. The handler set also changes when a machine-rooted entry's mode changes. `getBoundActions` from `useLocalActions` follows the same rule.
+
 ## Typed ids, params and handlers
 
 Register your record once and every `useBoundActions` call is checked against it:
@@ -175,6 +179,17 @@ defineBindings({
       },
     },
   },
+});
+```
+
+Mode names are plain strings, so the provider checks them when it mounts and whenever its bindings or machines change. It warns about a `modes` key that isn't a state of the machine, and about a `machine` that isn't configured. Either would otherwise just give you no handlers. A mode the entry leaves out, with no `default`, gets no handlers on purpose, and nothing is warned. To fail a test instead of logging, call `validateBindings` yourself:
+
+```ts
+import { StateMachineValidator, validateBindings } from '@input-actions/core';
+
+test('bindings name real machine states', () => {
+  const { problems } = validateBindings(appBindings, new StateMachineValidator(machines));
+  expect(problems).toEqual([]);
 });
 ```
 

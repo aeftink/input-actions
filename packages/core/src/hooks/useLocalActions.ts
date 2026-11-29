@@ -18,7 +18,15 @@ import {
   StateMachineDefinition,
   StateMachineValidator,
 } from '../types';
-import { buildBoundHandlers, isMachineRooted, type BoundActionsFn } from '../bindings';
+import {
+  buildBoundHandlers,
+  isMachineRooted,
+  reportBindings,
+  type BoundActionsFn,
+  type BoundHandler,
+} from '../bindings';
+import { shallowEqual } from '../utils/shallowEqual';
+import { useShallowStable } from './useShallowStable';
 import { applyAction } from '../store/applyAction';
 import { createComponentLogger } from '../utils/logger';
 
@@ -40,9 +48,9 @@ export function useLocalActions<
   B extends BindingsRecord = BindingsRecord,
 >(
   initialState: T,
-  asyncHandlers: AsyncHandlers = {},
-  stateMachines: StateMachineDefinition[] = [],
-  bindings: B = {} as B,
+  asyncHandlersProp: AsyncHandlers = {},
+  stateMachinesProp: StateMachineDefinition[] = [],
+  bindingsProp: B = {} as B,
 ) {
   const [state, setState] = useState<T>(initialState);
 
@@ -54,6 +62,8 @@ export function useLocalActions<
   // latest commit (closures over `state` would go stale across awaits).
   const stateRef = useRef(state);
   stateRef.current = state;
+  const initialStateRef = useRef(initialState);
+  initialStateRef.current = initialState;
 
   // Forward-ref to the latest dispatch so the executor can re-enter dispatch
   // (for `successActions` / `errorActions`) without circular useCallback deps.
@@ -64,12 +74,17 @@ export function useLocalActions<
   const modeEpochs = useRef<Map<string, number>>(new Map());
   const delayedTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
+  // Inline props (`stateMachines={[a, b]}`, a `= {}` default) are new every
+  // render; keep the previous value while it's shallow-equal so the
+  // validator, executor, context and bound handlers aren't rebuilt.
+  const machines = useShallowStable(stateMachinesProp);
+  const asyncHandlers = useShallowStable(asyncHandlersProp);
+  const bindings = useShallowStable(bindingsProp);
+
   const fsmValidator = useMemo(
     () =>
-      stateMachines.length > 0
-        ? new StateMachineValidator(stateMachines)
-        : undefined,
-    [stateMachines],
+      machines.length > 0 ? new StateMachineValidator(machines) : undefined,
+    [machines],
   );
 
   const machineContext = useMemo<MachineExecutionContext>(
@@ -78,6 +93,10 @@ export function useLocalActions<
       getCurrentState: () => stateRef.current,
       retryTracker: retryTracker.current,
       modeEpochs: modeEpochs.current,
+      // Ref, not a dep: inline initialState objects would rebuild the
+      // context (and every handler) each render.
+      projectAction: (s: any, a: Action) =>
+        applyAction(s, a, initialStateRef.current),
       scheduleCallback: (fn: () => void, delayMs: number) => {
         const timeoutId = setTimeout(() => {
           delayedTimers.current.delete(timeoutId);
@@ -144,12 +163,12 @@ export function useLocalActions<
       // written synchronously so machine validation and async follow-ups in
       // the same tick read the committed value, not the last render's.
       const prev = stateRef.current;
-      const next = applyAction(prev, action, initialState);
+      const next = applyAction(prev, action, initialStateRef.current);
       if (next === prev) return;
       stateRef.current = next;
       setState(next);
     },
-    [initialState, executor, machineContext],
+    [executor, machineContext],
   );
 
   dispatchRef.current = dispatch;
@@ -196,6 +215,26 @@ export function useLocalActions<
     };
   }, []);
 
+  // Flag machine-rooted bindings that name unknown machines or states (#13).
+  useEffect(() => {
+    reportBindings(bindings, fsmValidator, log);
+  }, [bindings, fsmValidator]);
+
+  // Last handler set per id, reused while its inputs are unchanged (params
+  // compared shallowly) so inline params don't rebuild handlers every render.
+  const boundCache = useRef(
+    new Map<
+      string,
+      {
+        entry: unknown;
+        params: unknown;
+        mode: string | undefined;
+        execute: unknown;
+        handlers: Record<string, BoundHandler>;
+      }
+    >(),
+  );
+
   const asyncOps: Record<string, AsyncOperation> =
     state[ASYNC_STATE_KEY] || {};
 
@@ -214,7 +253,25 @@ export function useLocalActions<
     const currentMode = isMachineRooted(entry)
       ? (fsmValidator?.getMode(entry.machine, state) ?? state[entry.machine]?.mode)
       : undefined;
-    return buildBoundHandlers(entry, params, executeActions, currentMode);
+    const cached = boundCache.current.get(id);
+    if (
+      cached &&
+      cached.entry === entry &&
+      cached.mode === currentMode &&
+      cached.execute === executeActions &&
+      shallowEqual(cached.params, params)
+    ) {
+      return cached.handlers;
+    }
+    const handlers = buildBoundHandlers(entry, params, executeActions, currentMode);
+    boundCache.current.set(id, {
+      entry,
+      params,
+      mode: currentMode,
+      execute: executeActions,
+      handlers,
+    });
+    return handlers;
   }) as BoundActionsFn<B>;
 
   const getMachine = (machineName: string) => {

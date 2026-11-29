@@ -48,7 +48,7 @@ export class ReduxAdapter<TState = any> implements Store<TState> {
   }
 
   dispatch(action: Action): void {
-    if (action[0].startsWith('action/async')) {
+    if (action[0].startsWith('action/async') || action[0].startsWith('machine/')) {
       this.logger.warn(
         `ReduxAdapter received '${action[0]}' — async and machine actions are interpreted ` +
           `by the executor inside StoreProvider / useLocalActions, not the adapter's sync dispatch. ` +
