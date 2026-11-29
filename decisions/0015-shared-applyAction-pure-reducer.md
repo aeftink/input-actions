@@ -34,7 +34,7 @@ Each adapter's `dispatch` becomes a thin wrapper: filter out async/machine actio
 
 - **Single source of truth for sync action semantics.** Bug fixes and new action types land in one file. The SimpleAdapter reset divergence becomes impossible.
 - **Pure function** — no logging, no adapter-specific state. Each adapter logs at its level if needed.
-- **Returns new state for change detection.** Adapters that need to compare references (Zustand's spread-strip-respread, Jotai's `set`) can use `next === current` to skip no-ops.
+- **Returns new state for change detection.** Adapters that need to compare references (Zustand's spread-strip-respread, Jotai's `set`) can use `next === current` to skip no-ops. Writes that change nothing (saving the current value, a merge whose keys already match, removing an absent item, deleting an absent key) also return `state` itself, so the adapters' skip covers them and selectors over unchanged slices don't re-render (amended 2026-11-29; see [0013](0013-selector-based-subscriptions.md)).
 - **`action/batch` recurses inside `applyAction`** — folds nested actions into a single next state. Listeners fire once per top-level dispatch rather than per nested action.
 - **Returns input unchanged for out-of-scope actions** (`action/event`, `action/async*`, `machine/*`, unknown types). Adapters route those upstream or ignore them.
 - **Works with both immer-style and immutable adapters.** ReduxAdapter's reducer used to mutate the immer draft; it now returns a fresh value, which immer accepts. Zustand and Jotai are immutable already.
