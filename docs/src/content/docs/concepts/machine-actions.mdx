@@ -47,7 +47,7 @@ const store = createSimpleStore({ light: { mode: 'red' } });
 </StoreProvider>
 ```
 
-Machine state lives at `state[machineName].mode`. The initial state must include the slice — the FSM validator reads from it on every transition.
+Machine state lives at `state[machineName].mode`. If state has no mode for a machine yet, its definition's `initialState` is used — for `useStateMachine`, for bindings, and as the `from` state of the first transition, which then writes the slice. A mode already in state (seeded or hydrated) always wins. Seeding the slice explicitly is still fine and keeps `useStore(s => s.light.mode)` defined from the first render.
 
 ## `machine/transition`
 
@@ -142,19 +142,19 @@ If any step is invalid, the sequence stops at that step and writes the error to 
 ['machine/retry', machineName, targetMode, maxRetries: number, retryActions: Action[]]
 ```
 
-Try the transition up to `maxRetries` times. Between attempts, dispatches `retryActions` — typically the cleanup that needs to happen before the next try. Useful when transitions depend on async state that should be invalidated and refreshed on failure.
+Try the transition up to `maxRetries` times, with exponential backoff between attempts (1s, 2s, 4s, ...). On the attempt that succeeds, the transition's `onExit` / `onEnter` run, then `retryActions`. If every attempt fails, `state[machineName].error` is set to `Retry limit exceeded after N attempts`. Useful when a transition's invariants depend on state that something else is about to fill in.
 
 ```ts
 [
   'machine/retry',
   'connection',
   'connected',
-  3,                                                  // up to 3 attempts
-  [['action/save', ['_async', 'connect'], undefined]] // clear stale lifecycle metadata
+  3,                                       // up to 3 attempts
+  [['action/save', ['ui', 'banner'], null]] // runs once connected
 ]
 ```
 
-The retry counter lives in `state[machineName].retryCount` (or similar — see the FSM source for the exact key). The validator's invariants run on every attempt, so you can gate retries on derived state.
+The attempt count is kept by the provider, not in state. The validator's invariants run on every attempt, so you can gate retries on derived state. Backoff timers belong to the provider (cleared on unmount) and to the current state visit: if the machine changes mode while a retry is waiting, the retry is abandoned and its count reset.
 
 ## `machine/delay`
 
@@ -162,7 +162,9 @@ The retry counter lives in `state[machineName].retryCount` (or similar — see t
 ['machine/delay', machineName, targetMode, delayMs: number, delayedActions: Action[]]
 ```
 
-Schedule the transition + follow-ups after `delayMs`. Returns synchronously; the actual transition fires from a `setTimeout` that the provider tracks and clears on unmount.
+Schedule the transition + follow-ups after `delayMs`. Returns synchronously; the actual transition fires from a timer that the provider tracks and clears on unmount.
+
+The timer belongs to the state visit that scheduled it. If the machine changes mode before it fires — including leaving and coming back to the same state — the delayed transition is dropped silently, rather than firing from the wrong state and writing an error. A state that arms a delay in its `onEnter` therefore gets a fresh timer on every entry.
 
 ```ts
 [
