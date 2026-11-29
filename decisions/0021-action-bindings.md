@@ -83,7 +83,7 @@ The factory form is the entire parameterisation story. It runs at dispatch time,
 
 ### Identity / memoisation
 
-`useBoundActions` memoises the returned handler object on `[entry, params, execute, id]`. For static bindings, all four are stable across renders → the same handler object comes back, which keeps React.memo'd children from re-rendering on parent commits. For factory bindings, `params` is usually a fresh object literal in render → memoisation is effectively per-render, which is fine for direct DOM event handlers. Consumers who want stability for memo'd children can wrap params in `useMemo`.
+`useBoundActions` memoises the returned handler object on `[entry, params, execute, id]`. For static bindings, all four are stable across renders → the same handler object comes back, which keeps React.memo'd children from re-rendering on parent commits. For factory bindings, `params` is usually a fresh object literal in render → memoisation is effectively per-render, which is fine for direct DOM event handlers. Consumers who want stability for memo'd children can wrap params in `useMemo`. *(Amended 2026-11-29: params are now compared shallowly via `useShallowStable`, so an inline `{ id }` with unchanged values keeps the same handlers without `useMemo`. The local `getBoundActions` caches per id under the same rule. The providers also stabilize their `stateMachines`, `asyncHandlers` and `bindings` inputs the same way. Before, an inline array or a `= {}` default rebuilt the dispatch chain, and with it every handler, on every render.)*
 
 ### Types
 
