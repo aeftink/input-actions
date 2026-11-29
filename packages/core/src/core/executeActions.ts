@@ -36,23 +36,53 @@ export function executeActions(
       return;
     }
 
-    // Replace event placeholders with actual values.
-    const processedArgs = args.map((arg) => {
-      if (typeof arg === "string" && arg.startsWith("event/")) {
-        return extractEventData(arg, event);
-      }
-      if (Array.isArray(arg)) {
-        return arg.map((nestedArg) =>
-          typeof nestedArg === "string" && nestedArg.startsWith("event/")
-            ? extractEventData(nestedArg, event)
-            : nestedArg,
-        );
-      }
-      return arg;
-    });
-
-    dispatch([actionType, ...processedArgs] as Action);
+    dispatch(resolveEventArgs(action, event));
   });
+}
+
+const isPlaceholder = (v: unknown): v is string =>
+  typeof v === "string" && v.startsWith("event/");
+
+/**
+ * Replace event placeholders with values from the dispatched event.
+ * Placeholders resolve in an action's own args and one array level down
+ * (paths, push payloads). `action/batch` members are full actions, so each
+ * is resolved recursively — the batch is the only nesting where the event
+ * would otherwise be lost before the members reach the reducer.
+ * Machine members are left as-is: machine actions don't read the event.
+ */
+function resolveEventArgs(action: Action, event?: React.SyntheticEvent): Action {
+  const [actionType, ...args] = action;
+
+  if (actionType === "action/batch") {
+    const members = (args[0] ?? []) as Action[];
+    const resolved: Action[] = [];
+    for (const member of members) {
+      if (member[0] === "action/event") {
+        // Same as top level: run the side effect (preventDefault, ...) now;
+        // it has no state change to carry into the batch.
+        if (event) extractEventData(member[1] as string, event);
+        else log.warn(`Event action ${member[1]} called without event context`);
+        continue;
+      }
+      resolved.push(
+        member[0].startsWith("machine/") ? member : resolveEventArgs(member, event),
+      );
+    }
+    return ["action/batch", resolved];
+  }
+
+  const processedArgs = args.map((arg) => {
+    if (isPlaceholder(arg)) return extractEventData(arg, event);
+    if (Array.isArray(arg)) {
+      return arg.map((nested) =>
+        isPlaceholder(nested) ? extractEventData(nested, event) : nested,
+      );
+    }
+    return arg;
+  });
+
+  return [actionType, ...processedArgs] as Action;
 }
 
 /**
