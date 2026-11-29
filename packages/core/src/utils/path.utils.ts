@@ -10,9 +10,15 @@ function cloneNode(node: any): any {
  * Set a value at a nested path in an object (immutably). Preserves array-ness
  * of intermediate nodes — `setValueAtPath(state, ['items', '0', 'qty'], 2)`
  * keeps `items` as an array, not an object with key "0".
+ *
+ * Writing the value already there (`Object.is`, key present) returns `obj`
+ * itself. Cloning the path anyway would hand every ancestor a new reference,
+ * so object selectors (`s => s.user`) would re-render for a write that
+ * changed nothing; adapters skip the commit when the reference is unchanged.
  */
 export function setValueAtPath<T>(obj: T, path: string[], value: any): T {
   if (path.length === 0) return value;
+  if (isSameAtPath(obj, path, value)) return obj;
 
   const newObj = cloneNode(obj);
   let current = newObj;
@@ -30,6 +36,13 @@ export function setValueAtPath<T>(obj: T, path: string[], value: any): T {
 
   current[path[path.length - 1]] = value;
   return newObj;
+}
+
+function isSameAtPath(obj: any, path: string[], value: any): boolean {
+  const parent = getValueAtPath(obj, path.slice(0, -1));
+  if (parent === null || typeof parent !== 'object') return false;
+  const key = path[path.length - 1];
+  return key in parent && Object.is(parent[key], value);
 }
 
 /**
@@ -63,6 +76,16 @@ export function hasPath(obj: any, path: string[]): boolean {
  */
 export function deleteAtPath<T>(obj: T, path: string[]): T {
   if (path.length === 0) return obj;
+  // Nothing to delete -> same reference (see setValueAtPath).
+  const parent = getValueAtPath(obj, path.slice(0, -1));
+  if (parent === null || typeof parent !== 'object') return obj;
+  const lastKey = path[path.length - 1];
+  if (Array.isArray(parent)) {
+    const idx = Number(lastKey);
+    if (!(Number.isInteger(idx) && idx >= 0 && idx < parent.length)) return obj;
+  } else if (!(lastKey in parent)) {
+    return obj;
+  }
 
   const newObj = cloneNode(obj);
   let current = newObj;
