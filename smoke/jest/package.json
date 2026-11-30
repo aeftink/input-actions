@@ -1,0 +1,28 @@
+{
+  "name": "smoke-jest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "jest": {
+    "testEnvironment": "jsdom",
+    "transform": {},
+    "injectGlobals": true
+  },
+  "dependencies": {
+    "@input-actions/core": "pack",
+    "@input-actions/timers": "pack",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.0.0",
+    "jest": "^30.0.0",
+    "jest-environment-jsdom": "^30.0.0"
+  },
+  "smoke": {
+    "maxNodeMajor": 22,
+    "reason": "Jest's ESM mode fails on Node 24 with 'module is already linked' for any package whose index re-exports modules that share an import. Reproduced without this library."
+  }
+}

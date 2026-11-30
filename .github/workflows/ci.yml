@@ -110,3 +110,27 @@ jobs:
           node-version: ${{ matrix.node }}
       # Load every package's dist in plain Node, no bundler (ADR 0028).
       - run: node --version && node scripts/check-esm.mjs
+
+  # The packed tarballs, as npm would ship them: publint and attw, then a
+  # clean npm install into each consumer in smoke/ (ADR 0028).
+  packages:
+    name: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='./packages/*'
+      - run: pnpm lint:packages
+      # Every consumer except Jest's ESM mode, which is skipped on Node 24.
+      - run: pnpm smoke
+      # Jest's ESM mode on Node 22, where it works.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/smoke.mjs jest
