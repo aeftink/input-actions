@@ -37,7 +37,7 @@
     "directory": "packages/jotai"
   },
   "peerDependencies": {
-    "@input-actions/core": "workspace:*",
+    "@input-actions/core": "workspace:^",
     "jotai": "^2.0.0"
   },
   "devDependencies": {
