@@ -86,3 +86,9 @@ Defer changesets and publishing until the lib is ready to ship.
 - npm org creation, first publish, changesets adoption. The scoping itself is decoupled from these.
 - Per-adapter README files (`packages/redux/README.md`, etc.) are not yet written. Each adapter currently has its `package.json` set up but no individual documentation. Will be added before publishing.
 - The lib's `package.json` `repository.directory` field points at each scoped package's subdirectory — set up for publishing but currently unused.
+
+## Amendment (2026-11-30): peer ranges for publishing
+
+Adapters peer on core with `workspace:^`, not `workspace:*`. pnpm rewrites `workspace:*` to the exact version on publish, which would force an exact core version on users. `workspace:^` publishes as a caret range. Under 1.0 a caret allows only patch releases within the same minor (`^0.1.0` is `>=0.1.0 <0.2.0`), which matches lockstep versioning. Examples and dev dependencies keep `workspace:*`.
+
+Core's React peer is `^18.0.0 || ^19.0.0`, the same as timers. The old `>=16.8.0` was never tested. With React 18 as the floor, core imports `use-sync-external-store/with-selector` rather than the `shim/` entry, because React 18 has `useSyncExternalStore` built in.

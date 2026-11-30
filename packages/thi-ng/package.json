@@ -40,7 +40,7 @@
     "directory": "packages/thi-ng"
   },
   "peerDependencies": {
-    "@input-actions/core": "workspace:*",
+    "@input-actions/core": "workspace:^",
     "@thi.ng/atom": "^5.0.0"
   },
   "devDependencies": {
