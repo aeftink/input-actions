@@ -131,10 +131,11 @@ export const createStoreLogger = (storeType: string) => {
   });
 };
 
-// Configuration helpers
+// Configuration helpers. Each confirms through the logger, so the message
+// appears only at a level that shows it.
 export const enableDebugLogging = (): void => {
   Logger.setGlobalConfig({ level: LogLevel.DEBUG });
-  console.log('🐛 Debug logging enabled for input-actions');
+  logger.info('Debug logging enabled');
 };
 
 export const enableVerboseLogging = (): void => {
@@ -143,12 +144,11 @@ export const enableVerboseLogging = (): void => {
     enableTimestamp: true,
     enableStackTrace: true
   });
-  console.log('📝 Verbose logging enabled for input-actions');
+  logger.info('Verbose logging enabled');
 };
 
 export const disableLogging = (): void => {
   Logger.setGlobalConfig({ level: LogLevel.NONE });
-  console.log('🔇 Logging disabled for input-actions');
 };
 
 export const setProductionLogging = (): void => {
@@ -157,7 +157,6 @@ export const setProductionLogging = (): void => {
     enableTimestamp: false,
     colorize: false
   });
-  console.log('🏭 Production logging mode enabled for input-actions');
 };
 
 export const setDevelopmentLogging = (): void => {
@@ -166,5 +165,5 @@ export const setDevelopmentLogging = (): void => {
     enableTimestamp: true,
     colorize: true
   });
-  console.log('🔧 Development logging mode enabled for input-actions');
+  logger.info('Development logging enabled');
 };

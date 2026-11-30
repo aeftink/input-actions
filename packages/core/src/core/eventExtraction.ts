@@ -1,4 +1,7 @@
 import { EventPlaceholder } from '../types.js';
+import { createComponentLogger } from '../utils/logger.js';
+
+const logger = createComponentLogger('eventExtraction');
 
 /**
  * Extract event data based on placeholder strings
@@ -57,7 +60,7 @@ export function extractEventData(
       return true;
 
     default:
-      console.warn(`Unknown event placeholder: ${placeholder}`);
+      logger.warn(`Unknown event placeholder: ${placeholder}`);
       return undefined;
   }
 }
