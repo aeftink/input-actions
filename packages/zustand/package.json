@@ -37,7 +37,7 @@
     "directory": "packages/zustand"
   },
   "peerDependencies": {
-    "@input-actions/core": "workspace:*",
+    "@input-actions/core": "workspace:^",
     "zustand": "^4.0.0"
   },
   "devDependencies": {

@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { useSyncExternalStoreWithSelector } from "use-sync-external-store/shim/with-selector";
+import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
 import { executeActions } from "../core/executeActions.js";
 import { applyAction } from "./applyAction.js";
 import { useShallowStable } from "../hooks/useShallowStable.js";

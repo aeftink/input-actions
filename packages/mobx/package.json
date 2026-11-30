@@ -38,7 +38,7 @@
     "directory": "packages/mobx"
   },
   "peerDependencies": {
-    "@input-actions/core": "workspace:*",
+    "@input-actions/core": "workspace:^",
     "mobx": "^6.0.0"
   },
   "devDependencies": {
