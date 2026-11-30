@@ -47,3 +47,15 @@ CommonJS peers are read in a way that works natively. RTK 1.9 is CommonJS, so No
 - A CommonJS build can be added later as a non-breaking minor release if a real user needs it. It would bring back the singleton and `require(esm)` work above.
 - The `exports` map closes off deep imports. Timers' clock test helpers move to a public `@input-actions/timers/testing` entry. `@input-actions/timers/dist/clock` stays as a deprecated alias, because family connector imports it, and gets removed before 0.1.0.
 - Consumers can drop workarounds such as Next's `transpilePackages` for these packages.
+
+## Amendment (2026-11-30): `default`, not `import`
+
+The `exports` entries use the `default` condition rather than `import`. It's still one ES module build. The pack smoke test (`pnpm smoke`) showed what `import` cost:
+
+- **CommonJS Jest couldn't find the packages at all.** It resolves with the `require` condition, so even a Babel transform never got a file to transform. With `default`, `babel-jest` plus `transformIgnorePatterns` works, and the docs' testing page now describes that setup.
+- **`require()` from Node failed** with "not exported". With `default`, Node 20.19+ and 22.12+ load the packages through `require(esm)`, because none of them use top-level `await`. There's still only one copy of each module, so the dual-package hazard doesn't come back.
+
+There's still no `require` condition and no CommonJS build. `check:esm` fails if one appears.
+
+Jest's ESM mode (`--experimental-vm-modules`) works on Node 22 but not Node 24. There it fails with `module is already linked` on any package whose index re-exports modules that share an import, which was reproduced with a four-file package unrelated to this library. The smoke job runs that consumer on Node 22.
+

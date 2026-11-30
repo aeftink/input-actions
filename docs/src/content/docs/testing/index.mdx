@@ -127,7 +127,32 @@ The library and its examples use:
 - **@testing-library/react** — for the small subset of tests that need to mount components.
 - **`act()` + `renderHook()`** — for hook-only tests that don't need a full mount.
 
-These are the choices in `packages/core` and across the example projects. The recipes on the next two pages assume the same setup; the patterns translate cleanly to Jest if you prefer. The packages are ES modules only, so under Jest either run it in [ESM mode](https://jestjs.io/docs/ecmascript-modules) or add `@input-actions` to the exceptions in `transformIgnorePatterns`.
+These are the choices in `packages/core` and across the example projects. The recipes on the next two pages assume the same setup; the patterns translate cleanly to Jest if you prefer. 
+
+### Jest
+
+The packages are ES modules only. Jest runs CommonJS by default, so it needs one of two setups. Both are tested on every change.
+
+**Transform the packages with Babel.** This works on any Node version:
+
+```js
+// babel.config.cjs (a project-wide file: a `babel` key in package.json
+// doesn't apply to node_modules)
+module.exports = {
+  presets: [['@babel/preset-env', { targets: { node: 'current' } }]],
+};
+```
+
+```json
+// package.json
+"jest": {
+  "testEnvironment": "jsdom",
+  "transform": { "\\.[cm]?js$": "babel-jest" },
+  "transformIgnorePatterns": ["/node_modules/(?!@input-actions/)"]
+}
+```
+
+**Or run Jest in [ESM mode](https://jestjs.io/docs/ecmascript-modules)** with `node --experimental-vm-modules`. This works on Node 22. On Node 24, Jest's ESM mode fails with `module is already linked` for packages shaped like ours, a Jest bug that isn't specific to this library. Use the Babel setup there.
 
 ## Where to go next
 

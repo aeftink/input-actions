@@ -1,0 +1,19 @@
+{
+  "name": "smoke-types",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc -p tsconfig.bundler.json && tsc -p tsconfig.node16.json && echo 'types: ok'"
+  },
+  "dependencies": {
+    "@input-actions/core": "pack",
+    "@input-actions/redux": "pack",
+    "@input-actions/timers": "pack",
+    "@reduxjs/toolkit": "^2.0.0",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

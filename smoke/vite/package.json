@@ -1,0 +1,15 @@
+{
+  "name": "smoke-vite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vite build && vite build --ssr src/App.js --outDir dist-ssr && node render.js"
+  },
+  "dependencies": {
+    "@input-actions/core": "pack",
+    "@input-actions/timers": "pack",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": { "vite": "^7.0.0" }
+}

@@ -10,9 +10,13 @@
     "lint": "turbo run lint",
     "dev": "turbo run dev",
     "clean": "turbo run clean && rimraf node_modules",
-    "check:esm": "node scripts/check-esm.mjs"
+    "check:esm": "node scripts/check-esm.mjs",
+    "lint:packages": "node scripts/lint-packages.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "publint": "^0.3.25",
     "rimraf": "^5.0.1",
     "turbo": "^2.5.0"
   },

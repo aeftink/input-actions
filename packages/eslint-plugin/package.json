@@ -38,7 +38,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aeftink/input-actions.git",
+    "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/eslint-plugin"
   },
   "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/eslint-plugin#readme",
