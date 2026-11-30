@@ -38,7 +38,7 @@
     "directory": "packages/redux"
   },
   "peerDependencies": {
-    "@input-actions/core": "workspace:*",
+    "@input-actions/core": "workspace:^",
     "@reduxjs/toolkit": "^1.9.0 || ^2.0.0"
   },
   "devDependencies": {
