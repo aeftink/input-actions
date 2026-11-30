@@ -110,7 +110,7 @@ Particularly load-bearing for future work: [0002](decisions/0002-async-lifecycle
 ## What's currently in place
 
 - 44 tests across 3 files: `src/hooks/useLocalActions.test.ts`, `src/store/StoreProvider.test.tsx`, `src/store/adapters/adapters.test.tsx` (parametrized over all three adapters via `useStore`).
-- Logger gating done in `executeActions.ts`. Adapter init paths still have a handful of raw `console.log` calls — separate sweep if anyone cares.
+- Logger gating done throughout `src/`; no raw `console.*` outside `utils/logger.ts`.
 - The `useGlobalState` hook (old API) was removed. Anything importing it is stale.
 - `*.deprecated.{ts,tsx}` files have been deleted; if you see references in old commits, they're gone.
 
