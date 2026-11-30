@@ -1,4 +1,4 @@
-import { EventPlaceholder } from '../types';
+import { EventPlaceholder } from '../types.js';
 
 /**
  * Extract event data based on placeholder strings

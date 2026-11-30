@@ -11,8 +11,8 @@
  * (proxy creation, deep-freeze cascades, etc.).
  */
 import { bench, describe } from 'vitest';
-import type { Action } from '../types';
-import { applyAction } from './applyAction';
+import type { Action } from '../types.js';
+import { applyAction } from './applyAction.js';
 
 /* ---------- State shape fixtures ---------- */
 

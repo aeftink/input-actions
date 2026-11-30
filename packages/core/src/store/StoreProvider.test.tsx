@@ -8,9 +8,9 @@ import {
   useDispatch,
   useStateMachine,
   useStore,
-} from './StoreProvider';
-import { createSimpleStore } from './adapters/SimpleAdapter';
-import type { AsyncHandlers, StateMachineDefinition } from '../types';
+} from './StoreProvider.js';
+import { createSimpleStore } from './adapters/SimpleAdapter.js';
+import type { AsyncHandlers, StateMachineDefinition } from '../types.js';
 
 afterEach(() => {
   vi.useRealTimers();

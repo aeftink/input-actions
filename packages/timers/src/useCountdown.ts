@@ -1,4 +1,4 @@
-import { useClock } from './useClock';
+import { useClock } from './useClock.js';
 
 export interface CountdownView {
   remainingMs: number;

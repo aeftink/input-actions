@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { StateMachineValidator } from './core/fsm';
+import type { StateMachineValidator } from './core/fsm.js';
 import type {
   Action,
   ActionBinding,
@@ -7,7 +7,7 @@ import type {
   BindingsRecord,
   EventBindingMap,
   MachineRootedBindingEntry,
-} from './types';
+} from './types.js';
 
 // Identity helper whose only purpose is type inference at the definition site.
 // Returns its argument unchanged so consumers can `typeof appBindings` later if

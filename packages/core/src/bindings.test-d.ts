@@ -2,9 +2,9 @@
 // (typecheck mode). Uses `BoundActionsFn<typeof record>` directly; the
 // app-wide `Register` augmentation is exercised by the RWA example's build.
 import { describe, expectTypeOf, test } from 'vitest';
-import { defineBindings, type BoundActionsFn, type BoundHandler } from './bindings';
-import { useLocalActions } from './hooks/useLocalActions';
-import { useBoundActions } from './store/StoreProvider';
+import { defineBindings, type BoundActionsFn, type BoundHandler } from './bindings.js';
+import { useLocalActions } from './hooks/useLocalActions.js';
+import { useBoundActions } from './store/StoreProvider.js';
 
 const bindings = defineBindings({
   'static.input': {

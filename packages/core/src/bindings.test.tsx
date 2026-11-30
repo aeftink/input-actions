@@ -1,16 +1,16 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { defineBindings } from './bindings';
-import { useLocalActions } from './hooks/useLocalActions';
+import { defineBindings } from './bindings.js';
+import { useLocalActions } from './hooks/useLocalActions.js';
 import {
   StoreProvider,
   useBoundActions,
   useDispatch,
   useStore,
-} from './store/StoreProvider';
-import { createSimpleStore } from './store/adapters/SimpleAdapter';
-import type { BindingsRecord, StateMachineDefinition } from './types';
+} from './store/StoreProvider.js';
+import { createSimpleStore } from './store/adapters/SimpleAdapter.js';
+import type { BindingsRecord, StateMachineDefinition } from './types.js';
 
 afterEach(() => {
   vi.restoreAllMocks();

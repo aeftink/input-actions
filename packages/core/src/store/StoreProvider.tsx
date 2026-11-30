@@ -9,15 +9,15 @@ import React, {
   useRef,
 } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/shim/with-selector";
-import { executeActions } from "../core/executeActions";
-import { applyAction } from "./applyAction";
-import { useShallowStable } from "../hooks/useShallowStable";
+import { executeActions } from "../core/executeActions.js";
+import { applyAction } from "./applyAction.js";
+import { useShallowStable } from "../hooks/useShallowStable.js";
 import {
   ASYNC_STATE_KEY,
   createAsyncExecutor,
   createAsyncExecutorRefs,
   disposeAsyncExecutorRefs,
-} from "../core/asyncExecutor";
+} from "../core/asyncExecutor.js";
 import {
   Action,
   AsyncHandlers,
@@ -26,16 +26,16 @@ import {
   MachineExecutionContext,
   StateMachineDefinition,
   StateMachineValidator,
-} from "../types";
+} from "../types.js";
 import {
   buildBoundHandlers,
   isMachineRooted,
   reportBindings,
   type BoundActionsFn,
   type RegisteredBindings,
-} from "../bindings";
-import { Store, StoreContext } from "./types";
-import { createComponentLogger } from "../utils/logger";
+} from "../bindings.js";
+import { Store, StoreContext } from "./types.js";
+import { createComponentLogger } from "../utils/logger.js";
 
 const log = createComponentLogger("StoreProvider");
 

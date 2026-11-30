@@ -4,15 +4,15 @@
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, test } from 'vitest';
-import { useLocalActions } from './hooks/useLocalActions';
+import { useLocalActions } from './hooks/useLocalActions.js';
 import {
   StoreProvider,
   useBoundActions,
   useDispatch,
   useExecuteActions,
-} from './store/StoreProvider';
-import { createSimpleStore } from './store/adapters/SimpleAdapter';
-import type { AsyncHandlers, StateMachineDefinition } from './types';
+} from './store/StoreProvider.js';
+import { createSimpleStore } from './store/adapters/SimpleAdapter.js';
+import type { AsyncHandlers, StateMachineDefinition } from './types.js';
 
 const m: StateMachineDefinition = {
   name: 'm',

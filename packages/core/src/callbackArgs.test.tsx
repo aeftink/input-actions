@@ -4,10 +4,10 @@
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { defineBindings } from './bindings';
-import { useLocalActions } from './hooks/useLocalActions';
-import { StoreProvider, useActions, useBoundActions, useStore } from './store/StoreProvider';
-import { createSimpleStore } from './store/adapters/SimpleAdapter';
+import { defineBindings } from './bindings.js';
+import { useLocalActions } from './hooks/useLocalActions.js';
+import { StoreProvider, useActions, useBoundActions, useStore } from './store/StoreProvider.js';
+import { createSimpleStore } from './store/adapters/SimpleAdapter.js';
 
 const bindings = defineBindings({
   'tabs.select': {

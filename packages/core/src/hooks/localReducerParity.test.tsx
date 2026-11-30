@@ -6,10 +6,10 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { useLocalActions } from './useLocalActions';
-import { StoreProvider, useDispatch, useStore } from '../store/StoreProvider';
-import { createSimpleStore } from '../store/adapters/SimpleAdapter';
-import type { Action, StateMachineDefinition } from '../types';
+import { useLocalActions } from './useLocalActions.js';
+import { StoreProvider, useDispatch, useStore } from '../store/StoreProvider.js';
+import { createSimpleStore } from '../store/adapters/SimpleAdapter.js';
+import type { Action, StateMachineDefinition } from '../types.js';
 
 const base = () => ({
   count: 5,

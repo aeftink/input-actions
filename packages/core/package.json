@@ -2,8 +2,16 @@
   "name": "@input-actions/core",
   "version": "0.0.0",
   "description": "Core of the input-actions library — executor, hooks, state machines, async, SimpleStore.",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "README.md"
@@ -65,6 +73,6 @@
     "vitest": "^4.1.5"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=20"
   }
 }

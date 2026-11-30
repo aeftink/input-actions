@@ -2,8 +2,16 @@
   "name": "@input-actions/jotai",
   "version": "0.0.0",
   "description": "Jotai adapter for @input-actions/core.",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "README.md"
@@ -16,7 +24,11 @@
     "clean": "rimraf dist",
     "lint": "oxlint src"
   },
-  "keywords": ["input-actions", "jotai", "adapter"],
+  "keywords": [
+    "input-actions",
+    "jotai",
+    "adapter"
+  ],
   "author": "aeftink",
   "license": "MIT",
   "repository": {
@@ -34,5 +46,8 @@
     "oxlint": "^1.63.0",
     "rimraf": "^5.0.1",
     "typescript": "^5.1.6"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
