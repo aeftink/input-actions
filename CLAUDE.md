@@ -61,6 +61,10 @@ pnpm --filter @input-actions/eslint-plugin test   # RuleTester suite
 pnpm turbo run lint --filter=input-actions-rwa-example   # builds the plugin, then path-lints the RWA
 ```
 
+### Releasing
+
+Every `@input-actions/*` package releases at one version (Changesets `fixed` group). A PR that changes a published package adds a changeset with `pnpm changeset` (or `pnpm changeset --empty` for no release). Merging to main opens or updates the "Version Packages" PR, and merging that publishes from `.github/workflows/release.yml`. Don't edit package versions or `CHANGELOG.md` by hand. See [0029](decisions/0029-release-process.md).
+
 Turbo's `dependsOn: ["^build"]` for build/test means adapter packages build after core, and examples build after their adapter deps. Dependency order is automatic.
 
 ### Working inside a package

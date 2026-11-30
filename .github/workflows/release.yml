@@ -1,0 +1,135 @@
+name: Release
+
+# On every push to main, Changesets picks one of three modes (ADR 0029):
+#   version  pending changesets: open or update the "Version Packages" PR
+#   publish  versions not yet on npm (that PR was merged): pack, check, publish
+#   none     nothing to do
+on:
+  push:
+    branches: [main]
+
+# Reset, then grant per job. Only `publish` can mint an npm OIDC token.
+permissions: {}
+
+# Never cancel a release halfway through.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: 24
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  select-mode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: select-mode
+        uses: changesets/action/select-mode@v2
+
+  version:
+    if: needs.select-mode.outputs.mode == 'version'
+    needs: select-mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # commit the version bump
+      pull-requests: write # open the Version Packages PR
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      # No dependency cache in this workflow: a poisoned cache would run
+      # inside jobs that can push or publish.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: changesets/action/version@v2
+        env:
+          # @changesets/changelog-github looks up PR numbers and authors.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Build and check the tarballs in a job with no write access, then hand
+  # exactly those files to `publish`.
+  pack:
+    if: needs.select-mode.outputs.mode == 'publish'
+    needs: select-mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='./packages/*'
+      # The same checks as CI's `packages` job (ADR 0028).
+      - run: pnpm check:esm
+      - run: pnpm lint:packages
+      - run: pnpm smoke
+      - id: pack
+        uses: changesets/action/pack@v2
+        with:
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Add required reviewers to this environment in the repo settings to
+    # approve each publish by hand.
+    environment: npm
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    permissions:
+      contents: write # git tags and GitHub releases
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Only the Changesets CLI is needed here, and no install scripts run
+      # in a job that can publish.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Trusted publishing needs no secret. NPM_TOKEN is only for the first
+      # release, before the packages exist on npm (see ADR 0029); pnpm falls
+      # back to it when OIDC isn't configured. A project .npmrc can't read
+      # env vars under pnpm, so it goes in the home one.
+      - name: Configure npm token (first release only)
+        if: env.NPM_TOKEN != ''
+        run: echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
+      - uses: changesets/action/publish@v2
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+          create-github-releases: true
+        env:
+          # Trusted publishing turns provenance on by itself; token publishes
+          # need it asked for. pnpm reads PNPM_CONFIG_*, not NPM_CONFIG_*.
+          PNPM_CONFIG_PROVENANCE: 'true'
