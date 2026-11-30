@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { Action } from '../types';
-import { applyAction } from './applyAction';
+import type { Action } from '../types.js';
+import { applyAction } from './applyAction.js';
 
 const init = { user: { name: 'a', age: 1 }, list: ['x', 'y'], n: 0, flag: false };
 const apply = (a: Action, s = init) => applyAction(s, a, init);

@@ -4,7 +4,7 @@ import {
   AsyncHandlers,
   AsyncOperation,
   AsyncOptions,
-} from '../types';
+} from '../types.js';
 
 export const ASYNC_STATE_KEY = '_async';
 

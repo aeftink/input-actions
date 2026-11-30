@@ -1,4 +1,4 @@
-import { Action } from '../types';
+import { Action } from '../types.js';
 
 /**
  * Generic interface that any state management library must implement

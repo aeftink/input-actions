@@ -1,4 +1,4 @@
-import { Action, AsyncConcurrencyStrategy } from '../types';
+import { Action, AsyncConcurrencyStrategy } from '../types.js';
 
 /**
  * Action helper functions for common patterns

@@ -19,7 +19,7 @@ env:
   NODE_VERSION: 24
   TURBO_TELEMETRY_DISABLED: 1
 
-# Three independent jobs so each shows up as its own required status check.
+# Independent jobs so each shows up as its own required status check.
 # Turbo orders work inside each job (`^build`), so lint/test build whatever
 # they depend on themselves; the turbo cache keeps the repeat work cheap.
 jobs:
@@ -84,3 +84,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # core, eslint-plugin, timers, integration (all adapters), RWA.
       - run: pnpm test
+
+  esm:
+    name: esm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The engines floor and the current LTS.
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      # pnpm 11 itself needs Node 22.13+, so install and build on the LTS,
+      # then switch to the matrix version just to load the output.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter='./packages/*'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # Load every package's dist in plain Node, no bundler (ADR 0028).
+      - run: node --version && node scripts/check-esm.mjs

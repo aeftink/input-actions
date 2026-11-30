@@ -127,7 +127,7 @@ The library and its examples use:
 - **@testing-library/react** — for the small subset of tests that need to mount components.
 - **`act()` + `renderHook()`** — for hook-only tests that don't need a full mount.
 
-These are the choices in `packages/core` and across the example projects. The recipes on the next two pages assume the same setup; the patterns translate cleanly to Jest if you prefer.
+These are the choices in `packages/core` and across the example projects. The recipes on the next two pages assume the same setup; the patterns translate cleanly to Jest if you prefer. The packages are ES modules only, so under Jest either run it in [ESM mode](https://jestjs.io/docs/ecmascript-modules) or add `@input-actions` to the exceptions in `transformIgnorePatterns`.
 
 ## Where to go next
 

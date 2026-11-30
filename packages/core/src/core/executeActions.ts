@@ -1,7 +1,7 @@
 // core/executeActions.ts - Action executor with machine action support
-import { Action, MachineExecutionContext } from "../types";
-import { createComponentLogger } from "../utils/logger";
-import { extractEventData } from "./eventExtraction";
+import { Action, MachineExecutionContext } from "../types.js";
+import { createComponentLogger } from "../utils/logger.js";
+import { extractEventData } from "./eventExtraction.js";
 
 const log = createComponentLogger("executeActions");
 

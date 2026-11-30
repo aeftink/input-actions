@@ -7,8 +7,8 @@ import type {
   Action,
   StateMachineDefinition,
   TransitionResult,
-} from '../types';
-import { createComponentLogger } from '../utils/logger';
+} from '../types.js';
+import { createComponentLogger } from '../utils/logger.js';
 
 const log = createComponentLogger('StateMachineValidator');
 

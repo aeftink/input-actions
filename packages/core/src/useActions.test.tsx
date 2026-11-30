@@ -1,13 +1,13 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { useLocalActions } from './hooks/useLocalActions';
+import { useLocalActions } from './hooks/useLocalActions.js';
 import {
   StoreProvider,
   useActions,
   useStore,
-} from './store/StoreProvider';
-import { createSimpleStore } from './store/adapters/SimpleAdapter';
+} from './store/StoreProvider.js';
+import { createSimpleStore } from './store/adapters/SimpleAdapter.js';
 
 function wrap(store: ReturnType<typeof createSimpleStore>) {
   return ({ children }: { children: React.ReactNode }) => (

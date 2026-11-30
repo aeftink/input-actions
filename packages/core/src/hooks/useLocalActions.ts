@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { executeActions as coreExecuteActions } from '../core/executeActions';
+import { executeActions as coreExecuteActions } from '../core/executeActions.js';
 import {
   ASYNC_STATE_KEY,
   createAsyncExecutor,
   createAsyncExecutorRefs,
   disposeAsyncExecutorRefs,
   getAsyncOpFromState,
-} from '../core/asyncExecutor';
+} from '../core/asyncExecutor.js';
 import {
   Action,
   AsyncHandlers,
@@ -17,18 +17,18 @@ import {
   MachineExecutionContext,
   StateMachineDefinition,
   StateMachineValidator,
-} from '../types';
+} from '../types.js';
 import {
   buildBoundHandlers,
   isMachineRooted,
   reportBindings,
   type BoundActionsFn,
   type BoundHandler,
-} from '../bindings';
-import { shallowEqual } from '../utils/shallowEqual';
-import { useShallowStable } from './useShallowStable';
-import { applyAction } from '../store/applyAction';
-import { createComponentLogger } from '../utils/logger';
+} from '../bindings.js';
+import { shallowEqual } from '../utils/shallowEqual.js';
+import { useShallowStable } from './useShallowStable.js';
+import { applyAction } from '../store/applyAction.js';
+import { createComponentLogger } from '../utils/logger.js';
 
 const log = createComponentLogger('useLocalActions');
 
