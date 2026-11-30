@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, test } from 'vitest';
-import { shallowEqual } from '../index';
-import { StoreProvider, useDispatch, useStore } from '../store/StoreProvider';
-import { createSimpleStore } from '../store/adapters/SimpleAdapter';
+import { shallowEqual } from '../index.js';
+import { StoreProvider, useDispatch, useStore } from '../store/StoreProvider.js';
+import { createSimpleStore } from '../store/adapters/SimpleAdapter.js';
 
 const same = { a: 1 };
 

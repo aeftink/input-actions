@@ -1,8 +1,8 @@
 // src/store/adapters/SimpleAdapter.ts
-import { Action } from '../../types';
-import { createStoreLogger } from '../../utils/logger';
-import { applyAction } from '../applyAction';
-import { Store } from '../types';
+import { Action } from '../../types.js';
+import { createStoreLogger } from '../../utils/logger.js';
+import { applyAction } from '../applyAction.js';
+import { Store } from '../types.js';
 
 /**
  * Simple store implementation using just plain JavaScript objects.

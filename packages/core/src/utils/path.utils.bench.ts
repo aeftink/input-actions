@@ -9,7 +9,7 @@
  * primary dispatch path — but worth a baseline to catch regressions.
  */
 import { bench, describe } from 'vitest';
-import { deleteAtPath, setValueAtPath } from './path.utils';
+import { deleteAtPath, setValueAtPath } from './path.utils.js';
 
 /* ---------- Helpers ---------- */
 

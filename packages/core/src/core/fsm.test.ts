@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { useLocalActions } from '../hooks/useLocalActions';
-import type { StateMachineDefinition } from '../types';
-import { StateMachineValidator } from './fsm';
+import { useLocalActions } from '../hooks/useLocalActions.js';
+import type { StateMachineDefinition } from '../types.js';
+import { StateMachineValidator } from './fsm.js';
 
 afterEach(() => {
   vi.useRealTimers();

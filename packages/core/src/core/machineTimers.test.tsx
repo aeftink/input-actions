@@ -5,11 +5,11 @@
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { useLocalActions } from '../hooks/useLocalActions';
-import { StoreProvider, useDispatch, useStateMachine, useStore } from '../store/StoreProvider';
-import { createSimpleStore } from '../store/adapters/SimpleAdapter';
-import type { Action, StateMachineDefinition } from '../types';
-import { StateMachineValidator } from './fsm';
+import { useLocalActions } from '../hooks/useLocalActions.js';
+import { StoreProvider, useDispatch, useStateMachine, useStore } from '../store/StoreProvider.js';
+import { createSimpleStore } from '../store/adapters/SimpleAdapter.js';
+import type { Action, StateMachineDefinition } from '../types.js';
+import { StateMachineValidator } from './fsm.js';
 
 afterEach(() => {
   vi.useRealTimers();

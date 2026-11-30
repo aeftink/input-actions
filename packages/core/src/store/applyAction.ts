@@ -1,9 +1,9 @@
-import { Action } from '../types';
+import { Action } from '../types.js';
 import {
   deleteAtPath,
   getValueAtPath,
   setValueAtPath,
-} from '../utils/path.utils';
+} from '../utils/path.utils.js';
 
 /**
  * Apply a sync action to a state object and return the next state.
