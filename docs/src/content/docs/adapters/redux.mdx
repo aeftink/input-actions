@@ -3,7 +3,7 @@ title: Redux Toolkit
 description: Time-travel debugging and the Redux DevTools experience, with the input-actions vocabulary on top.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 `@input-actions/redux` wraps a Redux Toolkit store. Every action you dispatch flows through a single Redux slice as `inputActions/executeAction`, so the Redux DevTools browser extension lights up — with the *original action tuple* visible as the payload.
 
@@ -15,36 +15,17 @@ pnpm add @input-actions/redux @reduxjs/toolkit
 
 ## Setup
 
-<Tabs>
-  <TabItem label="Async (recommended)">
-    ```ts
-    import { createReduxStore } from '@input-actions/redux';
+```ts
+import { createReduxStoreSync } from '@input-actions/redux';
 
-    export const store = await createReduxStore({
-      user: { name: '' },
-      count: 0,
-      _async: {},
-    });
-    ```
-    Top-level `await` requires Vite's `target: 'esnext'` (or equivalent). Awaits the dynamic `@reduxjs/toolkit` import internally.
-  </TabItem>
-  <TabItem label="Sync">
-    ```ts
-    import {
-      ensureReduxToolkitLoaded,
-      createReduxStoreSync,
-    } from '@input-actions/redux';
+export const store = createReduxStoreSync({
+  user: { name: '' },
+  count: 0,
+  _async: {},
+});
+```
 
-    await ensureReduxToolkitLoaded();
-    export const store = createReduxStoreSync({
-      user: { name: '' },
-      count: 0,
-      _async: {},
-    });
-    ```
-    Equivalent — useful when you want to manage the loader call site yourself.
-  </TabItem>
-</Tabs>
+`@reduxjs/toolkit` is a static import, so creating the store is synchronous. It works at module scope and during SSR. `createReduxStore` and `ensureReduxToolkitLoaded` still exist for code that already awaits them, and they resolve immediately.
 
 Hand the store to the provider exactly like the built-in `SimpleStore`:
 

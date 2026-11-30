@@ -110,3 +110,17 @@ Time-changing state is fundamentally different from application state:
 `@input-actions/core` is for what the user/app *intends*. `@input-actions/timers` is for what the *environment* is doing. Keeping them separate makes the discipline clear: anything that needs `useSyncExternalStore` against an *outside-React* source belongs in its own module — exactly what this package is for time, and exactly the shape you'd reach for if you were building hooks for mouse position, scroll position, or online/offline.
 
 See the [data-flow concept page](https://github.com/your-org/input-actions/blob/main/docs/src/content/docs/concepts/data-flow.mdx) for the principle.
+
+## Testing
+
+The clock is a module-level singleton, so tests that mount these hooks should reset it between cases. The helpers are on a separate entry point:
+
+```ts
+import { __advanceForTest, __resetForTest } from '@input-actions/timers/testing';
+
+beforeEach(() => __resetForTest());
+
+// Move the clock and notify subscribers synchronously, without fake timers.
+act(() => __advanceForTest(Date.now() + 60_000));
+```
+

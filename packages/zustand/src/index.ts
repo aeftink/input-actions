@@ -1,6 +1,8 @@
 import type { Action, Store } from '@input-actions/core';
 import { applyAction, createStoreLogger } from '@input-actions/core';
 
+const loadLogger = createStoreLogger('ZustandAdapter');
+
 
 // Dynamic import for Zustand (web-only)
 let create: any = null;
@@ -8,27 +10,16 @@ let zustandLoaded = false;
 
 // Load Zustand asynchronously
 const loadZustand = async (): Promise<boolean> => {
-  if (zustandLoaded) {
-    console.log('Zustand already loaded');
-    return true;
-  }
+  if (zustandLoaded) return true;
 
   try {
-    console.log('Loading Zustand...');
     const zustand = await import('zustand');
-    console.log('Zustand import successful:', zustand);
-
     create = zustand.create;
-
-    console.log('Zustand function assigned:', {
-      create: typeof create
-    });
-
     zustandLoaded = true;
-    console.log('Zustand loaded successfully');
+    loadLogger.debug('Zustand loaded');
     return true;
   } catch (error) {
-    console.error('Failed to load Zustand:', error);
+    loadLogger.error('Failed to load Zustand', error);
     return false;
   }
 };
