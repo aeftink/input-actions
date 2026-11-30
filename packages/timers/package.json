@@ -8,15 +8,15 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "default": "./dist/index.js"
     },
     "./testing": {
       "types": "./dist/testing.d.ts",
-      "import": "./dist/testing.js"
+      "default": "./dist/testing.js"
     },
     "./dist/clock": {
       "types": "./dist/clock.d.ts",
-      "import": "./dist/clock.js"
+      "default": "./dist/clock.js"
     },
     "./package.json": "./package.json"
   },
@@ -47,7 +47,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aeftink/input-actions.git",
+    "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/timers"
   },
   "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/timers#readme",

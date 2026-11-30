@@ -1,0 +1,21 @@
+{
+  "name": "smoke-node",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node index.js" },
+  "dependencies": {
+    "@input-actions/core": "pack",
+    "@input-actions/redux": "pack",
+    "@input-actions/zustand": "pack",
+    "@input-actions/jotai": "pack",
+    "@input-actions/mobx": "pack",
+    "@input-actions/thi-ng": "pack",
+    "@input-actions/timers": "pack",
+    "@reduxjs/toolkit": "^2.0.0",
+    "zustand": "^4.0.0",
+    "jotai": "^2.0.0",
+    "mobx": "^6.0.0",
+    "@thi.ng/atom": "^5.0.0",
+    "react": "^19.0.0"
+  }
+}
