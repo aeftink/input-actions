@@ -14,8 +14,10 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
+  "sideEffects": false,
   "publishConfig": {
     "access": "public"
   },
@@ -35,6 +37,10 @@
     "type": "git",
     "url": "https://github.com/aeftink/input-actions.git",
     "directory": "packages/zustand"
+  },
+  "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/zustand#readme",
+  "bugs": {
+    "url": "https://github.com/aeftink/input-actions/issues"
   },
   "peerDependencies": {
     "@input-actions/core": "workspace:*",

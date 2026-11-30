@@ -5,6 +5,9 @@ import {
   AsyncOperation,
   AsyncOptions,
 } from '../types.js';
+import { createComponentLogger } from '../utils/logger.js';
+
+const logger = createComponentLogger('asyncExecutor');
 
 export const ASYNC_STATE_KEY = '_async';
 
@@ -210,7 +213,7 @@ export function createAsyncExecutor(
     ];
 
     if (!asyncHandlers[operationType]) {
-      console.error(`Unknown async operation: ${operationType}`);
+      logger.error(`Unknown async operation: ${operationType}`);
       return;
     }
 
