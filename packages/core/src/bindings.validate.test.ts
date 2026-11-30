@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { validateBindings } from './bindings';
-import { StateMachineValidator } from './core/fsm';
-import type { BindingsRecord, StateMachineDefinition } from './types';
+import { validateBindings } from './bindings.js';
+import { StateMachineValidator } from './core/fsm.js';
+import type { BindingsRecord, StateMachineDefinition } from './types.js';
 
 const door: StateMachineDefinition = {
   name: 'door',

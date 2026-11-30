@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { useShallowStable } from './useShallowStable';
+import { useShallowStable } from './useShallowStable.js';
 
 describe('useShallowStable', () => {
   test('keeps the first value while later ones are shallow-equal', () => {

@@ -9,8 +9,8 @@
  * call, and an expensive invariant can dominate the cost.
  */
 import { bench, describe } from 'vitest';
-import type { StateMachineDefinition } from '../types';
-import { StateMachineValidator } from './fsm';
+import type { StateMachineDefinition } from '../types.js';
+import { StateMachineValidator } from './fsm.js';
 
 function makeRingMachine(stateCount: number): StateMachineDefinition {
   // Ring topology: each state allows exactly one transition forward.

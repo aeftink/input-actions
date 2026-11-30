@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { shallowEqual } from '../utils/shallowEqual';
+import { shallowEqual } from '../utils/shallowEqual.js';
 
 /**
  * Returns the previous value while the new one is shallow-equal to it, so a

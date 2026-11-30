@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { deleteAtPath, setValueAtPath } from './path.utils';
+import { deleteAtPath, setValueAtPath } from './path.utils.js';
 
 describe('setValueAtPath', () => {
   test('sets a top-level key', () => {

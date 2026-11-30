@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, type ReactNode } from 'react';
-import { useDispatch } from './StoreProvider';
-import type { Action } from '../types';
+import { useDispatch } from './StoreProvider.js';
+import type { Action } from '../types.js';
 
 /**
  * Merges a batch of server-fetched actions into the existing store on first

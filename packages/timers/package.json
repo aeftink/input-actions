@@ -2,8 +2,24 @@
   "name": "@input-actions/timers",
   "version": "0.0.0",
   "description": "Time-based primitives (clock, countdown, expiry, time-ago) backed by a single shared external store. Companion to @input-actions/core for state that doesn't belong in the application store.",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./dist/clock": {
+      "types": "./dist/clock.d.ts",
+      "import": "./dist/clock.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
     "README.md"
@@ -17,7 +33,14 @@
     "test": "vitest run",
     "lint": "oxlint src"
   },
-  "keywords": ["input-actions", "timer", "countdown", "clock", "react", "useSyncExternalStore"],
+  "keywords": [
+    "input-actions",
+    "timer",
+    "countdown",
+    "clock",
+    "react",
+    "useSyncExternalStore"
+  ],
   "author": "aeftink",
   "license": "MIT",
   "repository": {
@@ -41,5 +64,8 @@
     "typescript": "^5.1.6",
     "vite": "^6.0.0",
     "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

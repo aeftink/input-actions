@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getSnapshot, subscribe } from './clock';
+import { getSnapshot, subscribe } from './clock.js';
 
 /**
  * Subscribe to the shared clock. Returns the current `Date.now()` and

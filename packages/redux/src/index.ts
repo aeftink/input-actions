@@ -1,6 +1,12 @@
-import { configureStore, createSlice } from '@reduxjs/toolkit';
+import * as toolkit from '@reduxjs/toolkit';
 import type { Action, Store } from '@input-actions/core';
 import { applyAction, createStoreLogger } from '@input-actions/core';
+
+// RTK 1.9 is CommonJS only, and Node can't see its named exports from an ES
+// module, so they arrive on `default`. RTK 2 and bundlers give real named
+// exports. Reading through the namespace works for both.
+const rtk = (toolkit as unknown as { default?: typeof toolkit }).default ?? toolkit;
+const { configureStore, createSlice } = rtk;
 
 /**
  * Redux adapter. `@reduxjs/toolkit` is a peer dependency and is statically

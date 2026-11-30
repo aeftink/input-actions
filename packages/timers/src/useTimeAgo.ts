@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getSnapshot, subscribe } from './clock';
+import { getSnapshot, subscribe } from './clock.js';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

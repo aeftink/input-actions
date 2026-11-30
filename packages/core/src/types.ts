@@ -153,8 +153,8 @@ export interface TransitionResult {
 // in a types file). Re-exported below so consumers of `'./types'` see no
 // change; `import type` here gives us the type reference for the field on
 // MachineExecutionContext without creating a runtime import cycle.
-import type { StateMachineValidator } from './core/fsm';
-export { StateMachineValidator } from './core/fsm';
+import type { StateMachineValidator } from './core/fsm.js';
+export { StateMachineValidator } from './core/fsm.js';
 
 // Machine execution context
 export interface MachineExecutionContext {

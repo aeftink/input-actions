@@ -1,10 +1,10 @@
 // @input-actions/core public API.
 
 // Core Types (Action, AsyncOptions, FSM types, ...).
-export * from './types';
+export * from './types.js';
 
 // Local Actions Hook.
-export { useLocalActions } from './hooks/useLocalActions';
+export { useLocalActions } from './hooks/useLocalActions.js';
 
 // Store abstraction + hooks.
 export {
@@ -17,10 +17,10 @@ export {
     useExecuteActions,
     useStateMachine,
     useStore,
-} from './store/StoreProvider';
+} from './store/StoreProvider.js';
 
 // Action bindings — see ADR 0021.
-export { defineBindings, validateBindings } from './bindings';
+export { defineBindings, validateBindings } from './bindings.js';
 export type {
   BindingParams,
   BoundActionsFn,
@@ -28,35 +28,35 @@ export type {
   BoundHandlers,
   Register,
   RegisteredBindings,
-} from './bindings';
+} from './bindings.js';
 
 // Selector equality helper for useStore (ADR 0013).
-export { shallowEqual } from './utils/shallowEqual';
-export * from './store/types';
+export { shallowEqual } from './utils/shallowEqual.js';
+export * from './store/types.js';
 
 // Built-in SimpleStore (only adapter shipped with core; others are
 // `@input-actions/<name>` packages).
-export { createSimpleStore, SimpleStore } from './store/adapters/SimpleAdapter';
+export { createSimpleStore, SimpleStore } from './store/adapters/SimpleAdapter.js';
 
 // SSR hydration helper — wraps client trees in server-component pages to
 // merge initial server data into the existing store on first render.
-export { HydrateStore } from './store/HydrateStore';
+export { HydrateStore } from './store/HydrateStore.js';
 
 // Shared applyAction reducer — exported for adapter authors.
-export { applyAction } from './store/applyAction';
+export { applyAction } from './store/applyAction.js';
 
 // Core utilities.
-export { extractEventData } from './core/eventExtraction';
-export { executeActions } from './core/executeActions';
+export { extractEventData } from './core/eventExtraction.js';
+export { executeActions } from './core/executeActions.js';
 
 // Form Utilities.
-export * from './form/validation';
+export * from './form/validation.js';
 export {
     getInitialValueAtPath, getValueAtPath, setValueAtPath
-} from './utils/path.utils';
+} from './utils/path.utils.js';
 
 // Action Helpers.
-export * from './actions/helpers';
+export * from './actions/helpers.js';
 
 // Logger System.
 export {
@@ -74,7 +74,7 @@ export {
     setDevelopmentLogging,
     setProductionLogging,
     warn,
-} from './utils/logger';
+} from './utils/logger.js';
 
 // Re-export React types for convenience.
 export type { ComponentType, ReactNode } from 'react';

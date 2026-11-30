@@ -1,9 +1,9 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { StoreProvider, useStore } from './StoreProvider';
-import { createSimpleStore } from './adapters/SimpleAdapter';
-import { HydrateStore } from './HydrateStore';
+import { StoreProvider, useStore } from './StoreProvider.js';
+import { createSimpleStore } from './adapters/SimpleAdapter.js';
+import { HydrateStore } from './HydrateStore.js';
 
 type S = { users: Record<string, { id: string; name: string }>; counter: number };
 

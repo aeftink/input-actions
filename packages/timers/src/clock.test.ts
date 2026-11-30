@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { __resetForTest, getSnapshot, subscribe } from './clock';
+import { __resetForTest, getSnapshot, subscribe } from './clock.js';
 
 afterEach(() => {
   __resetForTest();
