@@ -1,0 +1,42 @@
+name: StackBlitz examples
+
+# Regenerates the `stackblitz` branch: standalone copies of examples/ with
+# `workspace:` ranges pinned to the published versions, so the docs' "Open in
+# StackBlitz" links install from npm. release.yml calls this after every
+# publish. To run it by hand, pick a release tag as the ref, so the example
+# code matches the versions on npm.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stackblitz-examples
+  cancel-in-progress: false
+
+jobs:
+  update-branch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # force-push the stackblitz branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Only node and git; no dependencies are installed.
+      - run: node scripts/stackblitz-examples.mjs "$RUNNER_TEMP/examples"
+      # One commit, replaced on every run: the branch is build output.
+      - name: Push the stackblitz branch
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          git switch --orphan stackblitz
+          git clean -fdxq
+          cp -R "$RUNNER_TEMP/examples/." .
+          git add -A
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -m "Examples at $version (generated from ${GITHUB_SHA::7})"
+          git push --force origin stackblitz

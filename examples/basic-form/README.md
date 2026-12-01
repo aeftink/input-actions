@@ -15,9 +15,8 @@ This example demonstrates the core features of `input-actions` using **local sta
 - Consistent action patterns throughout
 
 ### ⚡ **Async Operations with Concurrency Control**
-- **Prevent**: Form submission that prevents double-clicks
+- **Prevent**: Form submission and email validation ignore new calls while one is running
 - **Debounce**: Auto-save that waits for user to stop typing
-- **Cancel**: Email validation that cancels previous requests
 
 ### 🔧 **Action Types**
 - **`action/save`** - Update form field values
