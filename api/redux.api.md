@@ -4,8 +4,8 @@
 
 ```ts
 
-import type { Action } from '@input-actions/core';
-import type { Store } from '@input-actions/core';
+import type { Action } from '@input-actions/core/adapter';
+import type { Store } from '@input-actions/core/adapter';
 
 // @public
 export function createReduxStore<TState = any>(initialState: TState): Promise<Store<TState>>;

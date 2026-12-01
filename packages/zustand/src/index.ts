@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import type { Action, Store } from '@input-actions/core';
-import { applyAction, createStoreLogger } from '@input-actions/core';
+import type { Action, Store } from '@input-actions/core/adapter';
+import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
 /**
  * Zustand adapter. `zustand` is a peer dependency and is statically
