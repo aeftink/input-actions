@@ -18,6 +18,73 @@ Most React state management gives you imperative knobs — `setState`, `dispatch
 
 The same action syntax works for local component state, global stores (Redux/Zustand/Jotai/Simple), async operations with concurrency control, and state machines.
 
+### Flows: machines and bindings
+
+The same idea scales to flows. A state machine says which modes exist and what each one does on entry. Bindings say what each control does in each mode. Components only render the handlers they're given:
+
+```tsx
+const orderMachine: StateMachineDefinition = {
+  name: 'order',
+  initialState: 'editing',
+  states: {
+    editing: { allowedTransitions: ['submitting'] },
+    submitting: {
+      allowedTransitions: ['confirmed', 'failed'],
+      // Entering the mode starts the request. Its outcome picks the next mode.
+      onEnter: [['action/async', 'placeOrder', 'placeOrder', {
+        onSuccess: [['machine/transition', 'order', 'confirmed']],
+        onError: [['machine/transition', 'order', 'failed']],
+      }]],
+    },
+    failed: { allowedTransitions: ['submitting', 'editing'] },
+    confirmed: { allowedTransitions: [] },
+  },
+};
+
+// What each control does depends on the mode, and it's all declared here.
+const bindings = defineBindings({
+  'order.controls': {
+    machine: 'order',
+    modes: {
+      editing: { onSubmit: [['machine/transition', 'order', 'submitting']] },
+      // `submitting` has no entry, so no buttons while the request is in flight.
+      failed: {
+        onRetry: [['machine/transition', 'order', 'submitting']],
+        onEdit: [['machine/transition', 'order', 'editing']],
+      },
+      confirmed: { onNewOrder: [['action/reset']] },
+    },
+  },
+});
+
+function OrderControls() {
+  const on = useBoundActions('order.controls');
+  return (
+    <>
+      {on.onSubmit && <button onClick={on.onSubmit}>Place order</button>}
+      {on.onRetry && <button onClick={on.onRetry}>Try again</button>}
+      {on.onEdit && <button onClick={on.onEdit}>Edit order</button>}
+      {on.onNewOrder && <button onClick={on.onNewOrder}>New order</button>}
+    </>
+  );
+}
+```
+
+```tsx
+const store = createSimpleStore({ order: { mode: 'editing' }, _async: {} });
+
+<StoreProvider
+  store={store}
+  stateMachines={[orderMachine]}
+  bindings={bindings}
+  asyncHandlers={{ placeOrder: ({ signal }) => fetch('/api/orders', { method: 'POST', signal }) }}
+>
+  <OrderControls />
+</StoreProvider>
+```
+
+The component never reads the mode or calls an API. Double submits can't happen, because the submit handler doesn't exist while the request is in flight. A transition the machine doesn't allow is blocked. The whole flow is data you can read in one place, log and test. See [machine-rooted bindings](https://github.com/aeftink/input-actions/blob/main/decisions/0022-machine-rooted-bindings.md) and the [bindings guide](https://aeftink.github.io/input-actions/quickstart/bindings/).
+
 ## Features
 
 - **Same actions, local or global** — `useLocalActions` and `StoreProvider` accept identical tuples
