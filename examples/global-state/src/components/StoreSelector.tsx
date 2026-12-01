@@ -45,6 +45,9 @@ function StoreSelector({ currentStore, onStoreChange }: StoreSelectorProps) {
                 value={option.value}
                 checked={currentStore === option.value}
                 onChange={() => onStoreChange(option.value)}
+                // The card's onClick would otherwise switch the store a
+                // second time for the same click.
+                onClick={(e) => e.stopPropagation()}
                 className="store-radio"
               />
               <label className="store-label">

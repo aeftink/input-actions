@@ -2,6 +2,7 @@ import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Card, Flex, Grid, Heading, Progress, Select, Slider, Text } from '@radix-ui/themes';
 import { Action, useExecuteActions, useStore } from '@input-actions/core';
 import type { AppStore, Project } from '../store';
+import { createSampleProjectActions } from '../store/projectActions';
 
 function ProjectManagement() {
   // Reads only the projects slice — user/ui changes don't re-render.
@@ -9,33 +10,7 @@ function ProjectManagement() {
   const exec = useExecuteActions();
   const actions = (list: Action[]) => () => exec(list);
 
-  const createSampleProject = () => {
-    const newProject: Project = {
-      id: Date.now().toString(),
-      name: 'Sample Project',
-      description: 'A sample project created with Redux actions',
-      status: 'planning',
-      priority: 'medium',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      tags: ['sample', 'redux'],
-      progress: 0
-    };
-
-    actions([
-      ['action/batch', [
-        ['action/push', ['projects', 'items'], newProject],
-        ['action/increment', ['user', 'stats', 'projectsCreated'], 1],
-        ['action/push', ['ui', 'notifications'], {
-          id: Date.now().toString() + '_notif',
-          type: 'success',
-          message: `Project "${newProject.name}" created successfully!`,
-          timestamp: new Date().toISOString(),
-          read: false
-        }]
-      ]]
-    ])();
-  };
+  const createSampleProject = () => exec(createSampleProjectActions());
 
   const updateProjectStatus = (projectId: string, newStatus: Project['status']) => {
     actions([

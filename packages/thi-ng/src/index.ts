@@ -114,6 +114,11 @@ export class ThingAdapter<TState = any> implements Store<TState> {
     return this.history?.canRedo() ?? false;
   }
 
+  /**
+   * Empty the undo and redo stacks. State is unchanged, so subscribers are
+   * not notified: a component showing `canUndo()` / `canRedo()` has to
+   * re-render itself after calling this.
+   */
   clearHistory(): void {
     this.history?.clear();
   }

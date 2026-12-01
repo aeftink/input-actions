@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   StoreProvider,
+  useActions,
   useAsyncOperation,
   useAsyncOperations,
   useDispatch,
@@ -208,6 +209,15 @@ describe('useAsyncOperation / useStateMachine — narrowed subscriptions', () =>
       dispatchHook.current.dispatch(['action/save', ['user', 'name'], 'Alex']);
     });
     expect(renderCount).toBe(1);
+  });
+});
+
+describe('useActions', () => {
+  test('an empty list builds a handler that does nothing', () => {
+    const store = createSimpleStore({ n: 1 });
+    const { result } = renderHook(() => useActions(), { wrapper: makeWrapper(store) });
+    expect(() => act(() => result.current([])({}))).not.toThrow();
+    expect(store.getState()).toEqual({ n: 1 });
   });
 });
 

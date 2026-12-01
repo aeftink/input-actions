@@ -197,7 +197,9 @@ export function useLocalActions<
   const actions = useCallback(
     (input: Action | Action[]) =>
       (...args: any[]): void => {
-        const list: Action[] = Array.isArray(input[0])
+        // `[]` is an empty list, not a malformed tuple: it does nothing.
+        const list: Action[] =
+          input.length === 0 || Array.isArray(input[0])
           ? (input as Action[])
           : [input as Action];
         executeActions(list, args[0], args);

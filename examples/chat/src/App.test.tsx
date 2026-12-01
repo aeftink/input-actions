@@ -93,7 +93,7 @@ describe('chat', () => {
     expect(texts).toEqual(['first', 'second']);
   });
 
-  test('offline messages wait in the outbox, which is flushed when the machine enters connected', async () => {
+  test('offline messages wait in the outbox and are sent, in order, on connect', async () => {
     await renderApp();
     typeDraft('one');
     fireEvent.click(screen.getByRole('button', { name: 'Queue' }));
@@ -107,12 +107,16 @@ describe('chat', () => {
     expect(screen.getByText('two')).toBeTruthy();
     expect(screen.getByText('No messages yet. Say hi 👋')).toBeTruthy();
 
-    // onEnter('connected') runs flushOutbox, which empties the outbox.
-    // (The queued sends it fans out are not asserted: they're dispatched
-    // through the raw store, which ignores async actions — see handlers.ts.)
+    // onEnter('connected') runs flushOutbox, which empties the outbox and
+    // queues one send per message (350ms each). The panel stays up until
+    // the sends finish.
     await connect();
+    await advance(700);
     expect(screen.queryByRole('heading', { name: 'Outbox' })).toBeNull();
-    expect(screen.queryByText('one')).toBeNull();
+    const texts = Array.from(document.querySelectorAll('.message-text')).map(
+      (el) => el.textContent,
+    );
+    expect(texts).toEqual(['one', 'two']);
   });
 
   test('switching channels loads history, and search is debounced over loaded messages', async () => {
