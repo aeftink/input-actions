@@ -37,6 +37,11 @@ export class StateMachineValidator {
     return state?.[machineName]?.mode ?? this.machines.get(machineName)?.initialState;
   }
 
+  /** Names of the configured machines. */
+  getMachineNames(): string[] {
+    return [...this.machines.keys()];
+  }
+
   /** Declared state names of a machine, or undefined if it isn't configured. */
   getStates(machineName: string): string[] | undefined {
     const machine = this.machines.get(machineName);

@@ -29,6 +29,7 @@ import { shallowEqual } from '../utils/shallowEqual.js';
 import { useShallowStable } from './useShallowStable.js';
 import { applyAction } from '../store/applyAction.js';
 import { createComponentLogger } from '../utils/logger.js';
+import { machineView, type MachineView } from '../core/machineView.js';
 
 const log = createComponentLogger('useLocalActions');
 
@@ -274,44 +275,10 @@ export function useLocalActions<
     return handlers;
   }) as BoundActionsFn<B>;
 
-  const getMachine = (machineName: string) => {
-    // No mode in state yet -> the definition's initialState (ADR 0025).
-    // Typed `string` to match useStateMachine (see the note there).
-    const currentMode = (fsmValidator?.getMode(machineName, state) ??
-      state[machineName]?.mode) as string;
-    // Same shape as global useStateMachine, including the last rejection.
-    const error: string | undefined = state[machineName]?.error;
-    if (!fsmValidator) {
-      return {
-        currentMode,
-        error,
-        allowedTransitions: [] as string[],
-        canTransitionTo: () => false,
-        validateTransition: () => ({
-          allowed: false,
-          error: 'No state machines configured',
-          newMode: currentMode,
-        }),
-      };
-    }
-    return {
-      currentMode,
-      error,
-      allowedTransitions: fsmValidator.getAllowedTransitions(
-        machineName,
-        currentMode,
-      ),
-      canTransitionTo: (target: string) =>
-        fsmValidator.canTransition(machineName, state, currentMode, target),
-      validateTransition: (target: string) =>
-        fsmValidator.validateTransition(
-          machineName,
-          state,
-          currentMode,
-          target,
-        ),
-    };
-  };
+  /** The local counterpart of `useStateMachine`; same {@link MachineView}. */
+  const getMachine = (machineName: string): MachineView =>
+    machineView(fsmValidator, machineName, state, () => stateRef.current, 'getMachine');
+
 
   return {
     state,

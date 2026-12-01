@@ -122,9 +122,9 @@ Particularly load-bearing for future work: [0002](decisions/0002-async-lifecycle
 - The `useGlobalState` hook (old API) was removed. Anything importing it is stale.
 - `*.deprecated.{ts,tsx}` files have been deleted; if you see references in old commits, they're gone.
 
-## Known gaps (low priority, document don't fix unless asked)
+## Global hooks and local getters
 
-- `useStateMachine` (global) and `getMachine` (local) are not symmetric — one's a hook, one's a function on the local hook return. Both return the same shape.
+Global reads are hooks (`useStateMachine`, `useBoundActions`, `useAsyncOperation`); the local equivalents are functions on the `useLocalActions` return (`getMachine`, `getBoundActions`, `getAsyncOp`), since that hook already re-renders on every change. Machine views of both kinds come from one function, `machineView` in `src/core/machineView.ts`; change the shape there, not in the hooks.
 
 ## When asked to do an example pass
 

@@ -252,7 +252,32 @@ function Controls() {
 }
 ```
 
+It returns a `MachineView`:
+
+| Field | Value |
+|---|---|
+| `currentMode` | The mode this render shows (`initialState` before the first transition). |
+| `error` | The last rejected transition's message, cleared by the next successful one. |
+| `allowedTransitions` | Modes `currentMode` declares it can move to. Invariants aren't checked. |
+| `canTransitionTo(mode)` | Whether a transition to `mode` would be accepted now. |
+| `validateTransition(mode)` | The full result, including the invariant's error message. |
+
 Use `canTransitionTo` to disable buttons. Use `validateTransition` if you need the validator's error message ahead of dispatching.
+
+The fields describe the render; the two methods check against the latest state when you call them. So a click handler asks the same question the transition it's about to dispatch will, even if an invariant reads state this component doesn't subscribe to.
+
+`useStateMachine` re-renders only when that machine's slice changes. Like any hook, it can't be called in a loop or a condition. To pick machines at render time, use `useMachines`, which returns `getMachine(name)` for any configured machine and re-renders when any of them changes:
+
+```tsx
+import { useMachines } from '@input-actions/core';
+
+function MachineList({ names }: { names: string[] }) {
+  const { getMachine } = useMachines();
+  return names.map((name) => <li key={name}>{name}: {getMachine(name).currentMode}</li>);
+}
+```
+
+`useMachines` is `@beta`.
 
 ## Machines and bindings
 
@@ -282,7 +307,7 @@ const { state, actions, getMachine } = useLocalActions(
 );
 ```
 
-The local `getMachine(name)` function mirrors the global `useStateMachine` hook. Test machine logic in isolation; promote to a global store when it needs to be shared.
+The local `getMachine(name)` returns the same `MachineView` as the global `useStateMachine` hook. It's a function rather than a hook because `useLocalActions` already re-renders on every change, so it follows the same pattern as `getBoundActions` (local) and `useBoundActions` (global). Test machine logic in isolation; promote to a global store when it needs to be shared.
 
 ## See it in action
 
