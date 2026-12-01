@@ -45,7 +45,7 @@ CommonJS peers are read in a way that works natively. RTK 1.9 is CommonJS, so No
 - Jest users need ESM mode or a transform for `@input-actions/*`. Vitest, Vite, Next and webpack need nothing.
 - A new relative import without `.js` fails the build. A bare import of a CommonJS-only package's named exports fails `check:esm`.
 - A CommonJS build can be added later as a non-breaking minor release if a real user needs it. It would bring back the singleton and `require(esm)` work above.
-- The `exports` map closes off deep imports. Timers' clock test helpers move to a public `@input-actions/timers/testing` entry. `@input-actions/timers/dist/clock` stays as a deprecated alias, because family connector imports it, and gets removed before 0.1.0.
+- The `exports` map closes off deep imports. Timers' clock test helpers move to a public `@input-actions/timers/testing` entry. `@input-actions/timers/dist/clock` shipped in 0.1.0 as a deprecated alias for the one app that imported it, and was removed in 0.1.1.
 - Consumers can drop workarounds such as Next's `transpilePackages` for these packages.
 
 ## Amendment (2026-11-30): `default`, not `import`

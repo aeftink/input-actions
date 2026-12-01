@@ -13,9 +13,8 @@ describe('@input-actions/timers/testing', () => {
     testing.__resetForTest();
   });
 
-  it('is exported, and the old dist/clock path still resolves', () => {
+  it('is exported, and internal dist files are not', () => {
     expect(pkg.exports['./testing'].default).toBe('./dist/testing.js');
-    // Deprecated: family connector imports this path. Remove before 0.1.0.
-    expect(pkg.exports['./dist/clock'].default).toBe('./dist/clock.js');
+    expect(Object.keys(pkg.exports)).not.toContain('./dist/clock');
   });
 });

@@ -14,10 +14,6 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
-    "./dist/clock": {
-      "types": "./dist/clock.d.ts",
-      "default": "./dist/clock.js"
-    },
     "./package.json": "./package.json"
   },
   "files": [
