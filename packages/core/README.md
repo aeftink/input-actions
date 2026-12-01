@@ -13,9 +13,7 @@ Most React state management gives you imperative knobs — `setState`, `dispatch
 <input onChange={(e) => setState(prev => ({ ...prev, name: e.target.value }))} />
 
 // Write:
-<input onChange={(e) => executeActions([
-  ['action/save', ['name'], 'event/target.value']
-], e)} />
+<input onChange={actions(['action/save', ['name'], 'event/target.value'])} />
 ```
 
 The same action syntax works for local component state, global stores (Redux/Zustand/Jotai/Simple), async operations with concurrency control, and state machines.
@@ -49,10 +47,10 @@ npm install @input-actions/mobx    mobx            # autorun/reaction outside Re
 Component-local state with the full action API.
 
 ```tsx
-import { useLocalActions } from 'input-actions';
+import { useLocalActions } from '@input-actions/core';
 
 function Form() {
-  const { state, dispatch, executeActions } = useLocalActions({
+  const { state, actions } = useLocalActions({
     name: '',
     email: '',
   });
@@ -61,15 +59,13 @@ function Form() {
     <form>
       <input
         value={state.name}
-        onChange={(e) => executeActions([
-          ['action/save', ['name'], 'event/target.value']
-        ], e)}
+        onChange={actions(['action/save', ['name'], 'event/target.value'])}
       />
       <input
         value={state.email}
-        onChange={(e) => dispatch(['action/save', ['email'], e.target.value])}
+        onChange={actions(['action/save', ['email'], 'event/target.value'])}
       />
-      <button type="button" onClick={() => dispatch(['action/reset'])}>
+      <button type="button" onClick={actions(['action/reset'])}>
         Reset
       </button>
     </form>
@@ -77,7 +73,7 @@ function Form() {
 }
 ```
 
-Two ways to dispatch. `dispatch(action)` runs one action. `executeActions(actions, event)` runs an array and resolves event placeholders like `'event/target.value'` against the supplied event.
+`actions(...)` builds an event handler. Pass one tuple, or an array of tuples to run in order. Event placeholders like `'event/target.value'` are read from the event the handler receives. Outside an event handler, `dispatch(action)` runs a single action directly.
 
 ## Global state — `StoreProvider`
 
@@ -88,10 +84,12 @@ import {
   StoreProvider,
   createSimpleStore,
   useStore,
-  useDispatch,
-} from 'input-actions';
+  useActions,
+} from '@input-actions/core';
 
-const store = createSimpleStore({ count: 0, _async: {} });
+const initialState = { count: 0, _async: {} };
+type AppState = typeof initialState;
+const store = createSimpleStore(initialState);
 
 function App() {
   return (
@@ -104,13 +102,13 @@ function App() {
 function Counter() {
   // Narrow subscription: re-renders only when state.count changes, not on
   // every dispatch. Pass no selector to subscribe to all state changes.
-  const count = useStore<typeof store, number>(s => s.count);
-  const dispatch = useDispatch();
+  const count = useStore<AppState, number>(s => s.count);
+  const actions = useActions();
 
   return (
     <>
       <span>{count}</span>
-      <button onClick={() => dispatch(['action/increment', ['count'], 1])}>+</button>
+      <button onClick={actions(['action/increment', ['count'], 1])}>+</button>
     </>
   );
 }
@@ -128,15 +126,18 @@ Default equality is `Object.is`, matching `useSelector` from react-redux. Use a 
 
 The `_async: {}` slice in initial state holds async operation metadata. Required for Redux/Zustand/Jotai adapters that pre-allocate state shape; SimpleStore creates it lazily but the explicit form is clearer.
 
-For array dispatches with event placeholders, the global equivalent of the local hook's `executeActions` is `useExecuteActions()`:
+`useActions()` is the global counterpart of the local hook's `actions`, with the same single-tuple and array forms:
 
 ```tsx
-const executeActions = useExecuteActions();
+const actions = useActions();
 // ...
-onChange={(e) => executeActions([
-  ['action/save', ['query'], 'event/target.value']
-], e)}
+<form onSubmit={actions([
+  ['action/event', 'event/preventDefault'],
+  ['action/async-prevent', 'submit', 'submitForm'],
+])}>
 ```
+
+`useDispatch()` returns `dispatch` for code outside event handlers, such as effects.
 
 ## Action reference
 
@@ -269,7 +270,7 @@ Both fire if both present — `onSuccess` first, then `successActions`.
 Define machines, pass them to the provider, dispatch transitions like any other action.
 
 ```tsx
-import { StateMachineDefinition } from 'input-actions';
+import type { StateMachineDefinition } from '@input-actions/core';
 
 const chatMachine: StateMachineDefinition = {
   name: 'chat',
@@ -307,19 +308,20 @@ Invalid transitions are blocked and write an error to `state[name].error` instea
 ## Store adapters
 
 ```tsx
-import {
-  createSimpleStore,
-  createReduxStore,
-  createZustandStore,
-  createJotaiStore,
-  createThingStore,
-} from 'input-actions';
+import { createSimpleStore } from '@input-actions/core';
+import { createReduxStoreSync } from '@input-actions/redux';
+import { createZustandStoreSync } from '@input-actions/zustand';
+import { createJotaiStoreSync } from '@input-actions/jotai';
+import { createThingStoreSync } from '@input-actions/thi-ng';
+import { createMobxStoreSync } from '@input-actions/mobx';
 
-const simple = createSimpleStore({ count: 0, _async: {} });
-const redux = await createReduxStore({ count: 0, _async: {} });    // async
-const zustand = await createZustandStore({ count: 0, _async: {} }); // async
-const jotai = await createJotaiStore({ count: 0, _async: {} });    // async
-const thing = await createThingStore({ count: 0, _async: {} }, { history: true }); // async, with undo/redo
+const initial = { count: 0, _async: {} };
+const simple = createSimpleStore(initial);
+const redux = createReduxStoreSync(initial);
+const zustand = createZustandStoreSync(initial);
+const jotai = createJotaiStoreSync(initial);
+const thing = createThingStoreSync(initial, { history: true }); // with undo/redo
+const mobx = createMobxStoreSync(initial);
 ```
 
 | Adapter | Dependencies | Use when |
@@ -335,7 +337,7 @@ const thing = await createThingStore({ count: 0, _async: {} }, { history: true }
 
 ## Event placeholders
 
-Inside `executeActions(actions, event)`, string args starting with `'event/'` are replaced with event data:
+In a handler built with `actions(...)`, string args starting with `'event/'` are replaced with event data:
 
 - `'event/target.value'`
 - `'event/target.checked'`
@@ -349,9 +351,7 @@ Inside `executeActions(actions, event)`, string args starting with `'event/'` ar
 - `'event/type'`
 
 ```tsx
-onChange={(e) => executeActions([
-  ['action/save', ['name'], 'event/target.value']
-], e)}
+onChange={actions(['action/save', ['name'], 'event/target.value'])}
 ```
 
 Direct event manipulation:
@@ -369,17 +369,17 @@ The action tuples don't change — moving from local to global is a one-componen
 
 ```tsx
 // Before:
-const { state, dispatch } = useLocalActions(initialState);
+const { state, actions } = useLocalActions(initialState);
 
 // After:
 const state = useStore<AppState>();
-const dispatch = useDispatch();
+const actions = useActions();
 ```
 
 ## TypeScript
 
 ```tsx
-import { Action, AsyncOptions, StateMachineDefinition } from 'input-actions';
+import type { Action, AsyncOptions, StateMachineDefinition } from '@input-actions/core';
 
 const update: Action = ['action/save', ['count'], 42];
 ```
@@ -388,7 +388,7 @@ The `Action` union covers every variant. `ActionType` is an alias for `Action[0]
 
 ## Examples
 
-Four runnable examples in `examples/`:
+Runnable examples live in the repo's [`examples/`](https://github.com/aeftink/input-actions/tree/main/examples) folder:
 
 | | Demonstrates |
 |---|---|
@@ -400,10 +400,11 @@ Four runnable examples in `examples/`:
 | `thing/` | thi.ng adapter with built-in undo/redo via `History` |
 | `mobx/` | MobX adapter with `autorun` / `reaction` observing state outside React |
 
-Each is a Vite app:
+Each is a Vite app in the pnpm workspace:
 
 ```sh
-cd examples/chat-cart && npm install && npm run dev
+pnpm install
+pnpm --filter input-actions-chat-cart-example dev
 ```
 
 ## License
