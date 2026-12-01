@@ -1,85 +1,98 @@
-# input-actions monorepo
+# input-actions
 
-Stateless, data-driven state management for React. Every state change is a tuple, not a callback.
+[![npm](https://img.shields.io/npm/v/@input-actions/core)](https://www.npmjs.com/package/@input-actions/core)
+[![CI](https://github.com/aeftink/input-actions/actions/workflows/ci.yml/badge.svg)](https://github.com/aeftink/input-actions/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/@input-actions/core)](LICENSE)
+
+State management for React where every state change is data, not a callback.
+
+```tsx
+<input onChange={actions(['action/save', ['name'], 'event/target.value'])} />
+```
+
+The same tuples drive component state, a global store (on Redux, Zustand, Jotai, MobX, thi.ng or a built-in store), async calls with concurrency control, and state machines.
+
+**[Documentation](https://aeftink.github.io/input-actions/)** · [Install](https://aeftink.github.io/input-actions/getting-started/) · [Concepts](https://aeftink.github.io/input-actions/concepts/actions-as-data/) · [Examples](examples/)
+
+## Install
+
+```sh
+npm install @input-actions/core
+```
+
+React 18 or 19, Node 20+. The packages are ES modules only; Vite, Next, webpack and Vitest load them with no configuration.
+
+## 30 seconds
+
+```tsx
+import { useLocalActions } from '@input-actions/core';
+
+function SignupForm() {
+  const { state, actions } = useLocalActions({ name: '', newsletter: false });
+
+  return (
+    <>
+      <input
+        value={state.name}
+        onChange={actions(['action/save', ['name'], 'event/target.value'])}
+      />
+      <label>
+        <input
+          type="checkbox"
+          checked={state.newsletter}
+          onChange={actions(['action/toggle', ['newsletter']])}
+        />
+        Subscribe
+      </label>
+      <button onClick={actions(['action/reset'])}>Reset</button>
+    </>
+  );
+}
+```
+
+`actions(...)` turns tuples into event handlers. `'event/target.value'` is read from the event when the handler runs, so the tuple stays plain data you can log, batch, test or keep in config.
+
+To share state, wrap the tree in a `StoreProvider` and use the same tuples with `useActions()`. See [Global state](https://aeftink.github.io/input-actions/quickstart/global-state/).
+
+## What else it does
+
+- **Async with concurrency control.** `['action/async', 'search', 'runSearch', 'cancel', query]` runs a handler and tracks it in state. The strategies are `allow`, `prevent`, `cancel`, `queue` and `debounce`.
+- **State machines.** Declare modes, allowed transitions, guards, and `onEnter`/`onExit` actions. Changing mode is an action too: `['machine/transition', 'order', 'submitting']`.
+- **Bindings.** Move behavior out of JSX into one typed registry. A binding can depend on a machine's mode, so a component renders only the controls valid right now. The [core README](packages/core/README.md#flows-machines-and-bindings) has a full example.
+- **Type-checked paths.** `@input-actions/eslint-plugin` checks every action's path against your state type.
+
+## Packages
+
+| Package | |
+|---|---|
+| [`@input-actions/core`](packages/core/) | Hooks, executor, machines, bindings, and the built-in store. |
+| [`@input-actions/redux`](packages/redux/) | Redux Toolkit adapter. |
+| [`@input-actions/zustand`](packages/zustand/) | Zustand adapter. |
+| [`@input-actions/jotai`](packages/jotai/) | Jotai adapter. |
+| [`@input-actions/mobx`](packages/mobx/) | MobX adapter. |
+| [`@input-actions/thi-ng`](packages/thi-ng/) | `@thi.ng/atom` adapter, with undo and redo. |
+| [`@input-actions/timers`](packages/timers/) | Clock, countdown, expiry and time-ago hooks. |
+| [`@input-actions/eslint-plugin`](packages/eslint-plugin/) | Lint rule that checks action paths against your state type. |
+
+Every package releases at the same version.
 
 ## Why it exists
 
-If you've read either of these articles and wondered what a TypeScript-React take looks like, this is it:
+Two articles describe the problem and the approach:
 
-- Abhinav Omprakash, [*What makes frontend development tricky*](https://www.abhinavomprakash.com/posts/what-makes-frontend-development-tricky/) — the failure modes that motivated the design.
-- Christian Johansen, [*Stateless, data-driven UIs*](https://cjohansen.no/stateless-data-driven-uis/) — the approach this library implements.
+- Abhinav Omprakash, [*What makes frontend development tricky*](https://www.abhinavomprakash.com/posts/what-makes-frontend-development-tricky/): the failure modes that motivated the design.
+- Christian Johansen, [*Stateless, data-driven UIs*](https://cjohansen.no/stateless-data-driven-uis/): the approach this library implements in TypeScript and React.
 
-Components are visual building blocks that take data and render. State lives in one place. Every state change is a tuple a small executor interprets. UI props are pure derivations from state. Five adapters (Simple, Redux, Zustand, Jotai, thi.ng, MobX), async with concurrency strategies, and built-in state machines — all expressing the same underlying model.
+Components take data and render. State lives in one place, and every change is a tuple a small executor interprets. [ADR 0020](decisions/0020-design-philosophy-stateless-data-driven-uis.md) has the full rationale, and [`examples/date-form/`](examples/date-form/) rebuilds the articles' validation form.
 
-See [ADR 0020](decisions/0020-design-philosophy-stateless-data-driven-uis.md) for the full design rationale. The [`examples/date-form/`](examples/date-form/) example rebuilds the validation form from both articles using `input-actions` — the closest mirror of Christian's solution, in TypeScript-React.
+## Examples
 
-## Library docs
+Twelve runnable apps in [`examples/`](examples/), from a [basic form](examples/basic-form/) to a [chat app](examples/chat/) that uses every async strategy, a [checkout wizard](examples/checkout/) driven by a state machine, and a subset of the [Cypress Real World App](examples/RWA/).
 
-The core library lives in [`packages/core/`](packages/core/) (npm: `@input-actions/core`). See its [README](packages/core/README.md) for the full API, action reference, and integration patterns. Each adapter is its own package alongside.
+## Contributing
 
-## Layout
-
-```
-/
-├── packages/
-│   ├── core/                 ← @input-actions/core — hooks, executor, machines, SimpleStore
-│   ├── redux/                ← @input-actions/redux  — peerDep @reduxjs/toolkit
-│   ├── zustand/              ← @input-actions/zustand — peerDep zustand
-│   ├── jotai/                ← @input-actions/jotai   — peerDep jotai
-│   ├── thi-ng/               ← @input-actions/thi-ng  — peerDep @thi.ng/atom (built-in undo/redo)
-│   ├── mobx/                 ← @input-actions/mobx    — peerDep mobx (autorun/reaction outside React)
-│   └── integration-tests/    ← @input-actions/integration-tests (private; cross-adapter parametrized tests)
-├── examples/
-│   ├── basic-form/           ← @input-actions/core + useLocalActions
-│   ├── chat-cart/            ← @input-actions/core, two state machines + a local form
-│   ├── global-state/         ← @input-actions/{core,redux,zustand} — multi-backend dashboard
-│   ├── jotai/                ← @input-actions/{core,jotai} + Jotai atomWithStorage on a shared store
-│   ├── redux/                ← @input-actions/{core,redux} — DevTools dashboard
-│   ├── thing/                ← @input-actions/{core,thi-ng} — built-in undo/redo
-│   ├── mobx/                 ← @input-actions/{core,mobx} — autorun/reaction outside React
-│   ├── date-form/            ← Johansen/Omprakash article example — pure prepareUIData + actions-as-data
-│   ├── bindings/             ← inline vs. `defineBindings` side-by-side over one shared store
-│   ├── chat/                 ← comprehensive: FSM + all 5 async strategies + machine-rooted bindings + local/global mix on RTK
-│   ├── checkout/             ← global state chart driving a six-step checkout wizard on RTK
-│   └── RWA/                  ← Cypress Real World App subset on RTK: auth FSM, multi-step new-tx FSM, paged feed, optimistic likes
-├── docs/                     ← documentation site (Astro Starlight)
-├── decisions/                ← ADRs (see decisions/README.md)
-├── CLAUDE.md                 ← operational hand-off for AI sessions
-└── turbo.json                ← monorepo build pipeline
-```
-
-## Quick start
-
-```sh
-corepack enable                    # one-time, enables pnpm via Node's bundled corepack
-pnpm install                       # installs everything in the workspace
-pnpm build                         # turbo: builds the lib, then examples
-pnpm test                          # turbo: runs the lib's vitest suite
-pnpm lint                          # turbo: oxlint across packages
-```
-
-Run a single example's dev server:
-
-```sh
-pnpm --filter input-actions-chat-cart-example dev
-```
-
-## Why a monorepo with scoped packages
-
-- **One `node_modules` for the whole workspace.** No duplicate React copies, no duplicated tooling.
-- **Each adapter is its own publishable package.** Users install only what they need — `@input-actions/core` is required; adapters are à la carte.
-- **`workspace:*` deps everywhere internally.** Changes in core or any adapter are picked up immediately by dependents on the next `pnpm build`. Turbo runs builds in dependency order.
-- **No versioning ceremony until publish.** All packages stay at `0.0.0` pre-publish. Changesets can be introduced later when first publish becomes a real concern.
-
-## Library docs (per package)
-
-- [`@input-actions/core`](packages/core/README.md) — full library docs, action reference, hooks
-- [`@input-actions/redux`](packages/redux/README.md)
-- [`@input-actions/zustand`](packages/zustand/README.md)
-- [`@input-actions/jotai`](packages/jotai/README.md)
-- [`@input-actions/thi-ng`](packages/thi-ng/README.md)
-- [`@input-actions/mobx`](packages/mobx/README.md)
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the repo layout, commands and release process. Design decisions are recorded in [`decisions/`](decisions/).
 
 ## License
 
-MIT
+[MIT](LICENSE)
