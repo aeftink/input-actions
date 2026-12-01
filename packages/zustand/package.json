@@ -1,6 +1,6 @@
 {
   "name": "@input-actions/zustand",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Zustand adapter for @input-actions/core.",
   "type": "module",
   "main": "dist/index.js",
