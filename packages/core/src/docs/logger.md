@@ -5,7 +5,7 @@ The input-actions package includes a configurable logging system that allows you
 ## Quick Start
 
 ```typescript
-import { Logger, LogLevel, enableDebugLogging, disableLogging } from 'input-actions';
+import { configureLogging, LogLevel, enableDebugLogging, disableLogging } from '@input-actions/core';
 
 // Enable debug logging for development
 enableDebugLogging();
@@ -28,7 +28,7 @@ The logger supports four log levels (in order of severity):
 
 ### Development Mode
 ```typescript
-import { setDevelopmentLogging } from 'input-actions';
+import { setDevelopmentLogging } from '@input-actions/core';
 
 // Shows all logs with colors and timestamps
 setDevelopmentLogging();
@@ -36,7 +36,7 @@ setDevelopmentLogging();
 
 ### Production Mode
 ```typescript
-import { setProductionLogging } from 'input-actions';
+import { setProductionLogging } from '@input-actions/core';
 
 // Only shows errors, no colors or timestamps
 setProductionLogging();
@@ -44,9 +44,9 @@ setProductionLogging();
 
 ### Custom Configuration
 ```typescript
-import { Logger } from 'input-actions';
+import { configureLogging, LogLevel } from '@input-actions/core';
 
-Logger.setGlobalConfig({
+configureLogging({
   level: LogLevel.INFO,
   prefix: '[MyApp]',
   enableTimestamp: true,
@@ -61,7 +61,7 @@ Logger.setGlobalConfig({
 ## Component-Specific Logging
 
 ```typescript
-import { createComponentLogger } from 'input-actions';
+import { createComponentLogger } from '@input-actions/core';
 
 function MyComponent() {
   const logger = createComponentLogger('MyComponent');
@@ -77,22 +77,22 @@ function MyComponent() {
 
 ```typescript
 // In your app initialization
-import { Logger, LogLevel } from 'input-actions';
+import { configureLogging, LogLevel } from '@input-actions/core';
 
 if (process.env.NODE_ENV === 'development') {
-  Logger.setGlobalConfig({
+  configureLogging({
     level: LogLevel.DEBUG,
     enableTimestamp: true,
     colorize: true
   });
 } else if (process.env.NODE_ENV === 'production') {
-  Logger.setGlobalConfig({
+  configureLogging({
     level: LogLevel.ERROR,
     enableTimestamp: false,
     colorize: false
   });
 } else if (process.env.NODE_ENV === 'test') {
-  Logger.setGlobalConfig({
+  configureLogging({
     level: LogLevel.NONE // Disable logging during tests
   });
 }
@@ -103,10 +103,10 @@ if (process.env.NODE_ENV === 'development') {
 You can redirect logs to your preferred logging service:
 
 ```typescript
-import { Logger, LogLevel } from 'input-actions';
+import { configureLogging, LogLevel } from '@input-actions/core';
 
 // Send to analytics service
-Logger.setGlobalConfig({
+configureLogging({
   customHandler: (level, message, ...args) => {
     if (level >= LogLevel.ERROR) {
       // Send errors to error tracking service
@@ -135,7 +135,7 @@ Logger.setGlobalConfig({
 To debug the SimpleStore binding issue you encountered:
 
 ```typescript
-import { enableVerboseLogging } from 'input-actions';
+import { enableVerboseLogging } from '@input-actions/core';
 
 // Enable maximum logging detail
 enableVerboseLogging();
@@ -171,29 +171,29 @@ With default configuration, you'll see logs like:
 
 ### No Logs Appearing
 ```typescript
-import { Logger, LogLevel } from 'input-actions';
+import { configureLogging, LogLevel } from '@input-actions/core';
 
 // Check current log level
 console.log('Current log level:', Logger.getGlobalConfig().level);
 
 // Temporarily enable all logs
-Logger.setGlobalConfig({ level: LogLevel.DEBUG });
+configureLogging({ level: LogLevel.DEBUG });
 ```
 
 ### Too Many Logs
 ```typescript
-import { Logger, LogLevel } from 'input-actions';
+import { configureLogging, LogLevel } from '@input-actions/core';
 
 // Only show warnings and errors
-Logger.setGlobalConfig({ level: LogLevel.WARN });
+configureLogging({ level: LogLevel.WARN });
 ```
 
 ### Logs in Wrong Format
 ```typescript
-import { Logger } from 'input-actions';
+import { configureLogging } from '@input-actions/core';
 
 // Customize the format
-Logger.setGlobalConfig({
+configureLogging({
   prefix: '[YourApp]',
   enableTimestamp: false,
   colorize: false

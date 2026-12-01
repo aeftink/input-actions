@@ -16,7 +16,10 @@ export interface LoggerConfig {
 }
 
 export class Logger {
-  private config: LoggerConfig;
+  // Only what this logger sets itself (usually its prefix). Everything else
+  // is read from the global config at log time: core creates its loggers at
+  // import, so a copy taken then would ignore `configureLogging` afterwards.
+  private overrides: Partial<LoggerConfig>;
   private static globalConfig: LoggerConfig = {
     level: LogLevel.WARN, // Default to only showing warnings and errors
     prefix: '[input-actions]',
@@ -25,7 +28,11 @@ export class Logger {
   };
 
   constructor(config?: Partial<LoggerConfig>) {
-    this.config = { ...Logger.globalConfig, ...config };
+    this.overrides = { ...config };
+  }
+
+  private get config(): LoggerConfig {
+    return { ...Logger.globalConfig, ...this.overrides };
   }
 
   static setGlobalConfig(config: Partial<LoggerConfig>): void {
@@ -53,19 +60,22 @@ export class Logger {
   }
 
   private log(level: LogLevel, message: string, ...args: any[]): void {
-    if (level < this.config.level) {
-      return; // Skip logging if below configured level
+    // Checked without building the merged config: most calls are debug
+    // messages at the default WARN level, on the dispatch path.
+    if (level < (this.overrides.level ?? Logger.globalConfig.level)) {
+      return;
     }
+    const config = this.config;
 
-    if (this.config.customHandler) {
-      this.config.customHandler(level, message, ...args);
+    if (config.customHandler) {
+      config.customHandler(level, message, ...args);
       return;
     }
 
-    const timestamp = this.config.enableTimestamp ?
+    const timestamp = config.enableTimestamp ?
       `[${new Date().toISOString()}] ` : '';
 
-    const prefix = this.config.prefix ? `${this.config.prefix} ` : '';
+    const prefix = config.prefix ? `${config.prefix} ` : '';
 
     const levelString = this.getLevelString(level);
 
@@ -83,7 +93,7 @@ export class Logger {
         break;
       case LogLevel.ERROR:
         console.error(fullMessage, ...args);
-        if (this.config.enableStackTrace) {
+        if (config.enableStackTrace) {
           console.trace();
         }
         break;
@@ -129,6 +139,20 @@ export const createStoreLogger = (storeType: string) => {
   return new Logger({
     prefix: `[input-actions:${storeType}]`
   });
+};
+
+/**
+ * Configure logging for every input-actions logger, including the ones
+ * core creates internally. Merges into the current config.
+ *
+ * ```ts
+ * configureLogging({ level: LogLevel.DEBUG });      // see the executor's flow
+ * configureLogging({ level: LogLevel.NONE });       // silence the library
+ * configureLogging({ customHandler: sendToSentry }); // route elsewhere
+ * ```
+ */
+export const configureLogging = (config: Partial<LoggerConfig>): void => {
+  Logger.setGlobalConfig(config);
 };
 
 // Configuration helpers. Each confirms through the logger, so the message

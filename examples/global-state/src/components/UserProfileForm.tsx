@@ -1,10 +1,10 @@
-import { executeActions, useDispatch, useStore } from '@input-actions/core';
+import { useExecuteActions, useStore } from '@input-actions/core';
 
 function UserProfileForm() {
   // Subscribe only to the user slice — cart/todo dispatches won't re-render
   // this form.
   const user = useStore<any, any>((s) => s.user);
-  const dispatch = useDispatch();
+  const executeActions = useExecuteActions();
 
   return (
     <div className="form-container">
@@ -24,7 +24,7 @@ function UserProfileForm() {
                 placeholder="Enter your full name"
                 onInput={(e) => executeActions([
                   ['action/save', ['user', 'name'], 'event/target.value']
-                ], dispatch, e)}
+                ], e)}
               />
             </label>
           </div>
@@ -38,7 +38,7 @@ function UserProfileForm() {
                 placeholder="Enter your email"
                 onInput={(e) => executeActions([
                   ['action/save', ['user', 'email'], 'event/target.value']
-                ], dispatch, e)}
+                ], e)}
               />
             </label>
           </div>
@@ -52,7 +52,7 @@ function UserProfileForm() {
                 rows={4}
                 onInput={(e) => executeActions([
                   ['action/save', ['user', 'bio'], 'event/target.value']
-                ], dispatch, e)}
+                ], e)}
               />
               <small>{user.bio.length} characters</small>
             </label>
@@ -69,7 +69,7 @@ function UserProfileForm() {
                 value={user.preferences.theme}
                 onChange={(e) => executeActions([
                   ['action/save', ['user', 'preferences', 'theme'], 'event/target.value']
-                ], dispatch, e)}
+                ], e)}
               >
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
@@ -85,7 +85,7 @@ function UserProfileForm() {
                 value={user.preferences.language}
                 onChange={(e) => executeActions([
                   ['action/save', ['user', 'preferences', 'language'], 'event/target.value']
-                ], dispatch, e)}
+                ], e)}
               >
                 <option value="en">English</option>
                 <option value="es">Español</option>
@@ -102,7 +102,7 @@ function UserProfileForm() {
                 checked={user.preferences.notifications}
                 onChange={(e) => executeActions([
                   ['action/toggle', ['user', 'preferences', 'notifications']]
-                ], dispatch, e)}
+                ], e)}
               />
               Enable notifications
             </label>
@@ -123,7 +123,7 @@ function UserProfileForm() {
                   language: 'en'
                 }
               }]
-            ], dispatch)}
+            ])}
             className="button secondary"
           >
             Reset Profile
@@ -133,7 +133,7 @@ function UserProfileForm() {
             type="button"
             onClick={() => executeActions([
               ['action/save', ['ui', 'loading'], true]
-            ], dispatch)}
+            ])}
             className="button primary"
             disabled={!user.name || !user.email}
           >

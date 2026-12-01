@@ -1,7 +1,7 @@
 import {
     createSimpleStore,
     executeActions as executeActionsCore,
-    Logger,
+    configureLogging,
     LogLevel,
     Store,
     StoreProvider,
@@ -25,7 +25,7 @@ import TodoList from './components/TodoList.tsx';
 import UserProfileForm from './components/UserProfileForm.tsx';
 
 // Enable debug logging to see what's happening
-Logger.setGlobalConfig({ level: LogLevel.DEBUG });
+configureLogging({ level: LogLevel.DEBUG });
 
 // Initial application state
 const initialState = {
