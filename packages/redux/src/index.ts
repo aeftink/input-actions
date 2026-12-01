@@ -1,3 +1,8 @@
+/**
+ * Store adapter for Redux Toolkit: app state in a Redux store, with Redux DevTools outside production.
+ *
+ * @packageDocumentation
+ */
 import * as toolkit from '@reduxjs/toolkit';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';

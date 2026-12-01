@@ -78,6 +78,8 @@ export type EventAction =
  *   `force`, `sequence`, `retry`, `delay`).
  *
  * The helpers (`save`, `push`, `asyncAction`, …) build the same tuples.
+ * Each variant's arguments are described on the
+ * {@link https://aeftink.github.io/input-actions/concepts/action-types/ | action types page}.
  */
 export type Action =
   | ['action/save', string[], any]

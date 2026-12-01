@@ -35,6 +35,4 @@ export function useExpiry(target: number | null, onExpire: () => void): void;
 // @public
 export function useTimeAgo(timestamp: number): string;
 
-// (No @packageDocumentation comment for this package)
-
 ```

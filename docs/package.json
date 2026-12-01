@@ -20,8 +20,17 @@
     "sharp": "^0.33.0"
   },
   "devDependencies": {
+    "@input-actions/jotai": "workspace:*",
+    "@input-actions/mobx": "workspace:*",
+    "@input-actions/redux": "workspace:*",
+    "@input-actions/thi-ng": "workspace:*",
+    "@input-actions/timers": "workspace:*",
+    "@input-actions/zustand": "workspace:*",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
+    "starlight-typedoc": "0.23.3",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
     "typescript": "^5.6.0"
   }
 }

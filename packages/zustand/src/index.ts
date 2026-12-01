@@ -1,3 +1,8 @@
+/**
+ * Store adapter for Zustand: app state in a Zustand store you can share with other Zustand code.
+ *
+ * @packageDocumentation
+ */
 import { create } from 'zustand';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';

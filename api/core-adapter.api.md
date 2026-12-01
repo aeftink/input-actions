@@ -23,6 +23,4 @@ export interface Store<TState = any> {
     subscribe(listener: (state: TState) => void): () => void;
 }
 
-// (No @packageDocumentation comment for this package)
-
 ```

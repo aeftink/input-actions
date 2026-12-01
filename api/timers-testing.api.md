@@ -16,6 +16,4 @@ export function getSnapshot(): number;
 // @public
 export function subscribe(listener: Listener): () => void;
 
-// (No @packageDocumentation comment for this package)
-
 ```

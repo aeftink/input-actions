@@ -1,3 +1,8 @@
+/**
+ * What a store adapter package needs: the shared reducer and a logger.
+ *
+ * @packageDocumentation
+ */
 // @input-actions/core/adapter: what a store adapter package needs, apart
 // from the public types it shares with apps (`Store`, `Action`).
 //
