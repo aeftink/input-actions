@@ -85,7 +85,7 @@ The sync variant is useful when you want a top-level `await ensure...Loaded()` a
 
 - `<StoreProvider store={store}>` + `useStore`, `useActions`, `useDispatch`, `useExecuteActions`, `useBoundActions`, `useStateMachine`, `useAsyncOperation`(s).
 - Every action variant — sync, async (all five concurrency strategies), state-machine, bindings.
-- The `applyAction` reducer ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) — all adapters commit sync actions through the same pure function. Adding a new sync action type updates one file; every adapter inherits it.
+- The `applyAction` reducer ([ADR 0015](https://github.com/aeftink/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) — all adapters commit sync actions through the same pure function. Adding a new sync action type updates one file; every adapter inherits it.
 
 ## What's different per adapter
 

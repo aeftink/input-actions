@@ -145,7 +145,7 @@ test('cart.line.onDecrement removes the line when qty would hit 0', () => {
 
 ## applyAction — the sync reducer
 
-`applyAction(state, action, initial)` is exported from `@input-actions/core`. It's the same pure function every adapter routes sync actions through ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)). Test app-specific state transitions by calling it directly.
+`applyAction(state, action, initial)` is exported from `@input-actions/core`. It's the same pure function every adapter routes sync actions through ([ADR 0015](https://github.com/aeftink/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)). Test app-specific state transitions by calling it directly.
 
 ```ts
 import { describe, expect, test } from 'vitest';
@@ -195,7 +195,7 @@ describe('applyAction', () => {
 This is the reducer-level test that's painful to write in plain React (because there *is* no reducer). Every sync action variant gets exercised here without a store, adapter, or component.
 
 <Aside type="tip" title="Library coverage">
-  The library's own test suite exhaustively covers <code>applyAction</code> across every action variant ([source](https://github.com/your-org/input-actions/tree/main/packages/core/src)). Your tests should focus on *your* action-using helpers and selectors — not re-prove the library's behaviour.
+  The library's own test suite exhaustively covers <code>applyAction</code> across every action variant ([source](https://github.com/aeftink/input-actions/tree/main/packages/core/src)). Your tests should focus on *your* action-using helpers and selectors — not re-prove the library's behaviour.
 </Aside>
 
 ## State machine validator

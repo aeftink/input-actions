@@ -5,7 +5,7 @@ description: renderHook + render patterns for useLocalActions and StoreProvider;
 
 import { Aside } from '@astrojs/starlight/components';
 
-For the small layer of tests that still need to *run* a component — to verify wiring, subscriptions, and full flows. The recipes below mirror the patterns the library uses in its own test suite ([`packages/core/src/**/*.test.{ts,tsx}`](https://github.com/your-org/input-actions/tree/main/packages/core/src)).
+For the small layer of tests that still need to *run* a component — to verify wiring, subscriptions, and full flows. The recipes below mirror the patterns the library uses in its own test suite ([`packages/core/src/**/*.test.{ts,tsx}`](https://github.com/aeftink/input-actions/tree/main/packages/core/src)).
 
 <Aside type="note" title="Read this first">
   If the logic you're testing is a pure function, a binding entry, an async handler, or a state-machine transition, it belongs on the [unit testing page](/testing/unit/) — don't reach for `render()`. The recipes here are for cases where the React lifecycle, subscriptions, or async timing are actually under test.
@@ -89,7 +89,7 @@ test('async-prevent blocks duplicates while in flight', async () => {
 });
 ```
 
-The deferred-handler factory is in [`packages/core/src/hooks/useLocalActions.test.ts`](https://github.com/your-org/input-actions/tree/main/packages/core/src/hooks/useLocalActions.test.ts) and is used identically by the StoreProvider tests. It's the canonical pattern for async tests — no fake timers, no global mocks, just promise control.
+The deferred-handler factory is in [`packages/core/src/hooks/useLocalActions.test.ts`](https://github.com/aeftink/input-actions/tree/main/packages/core/src/hooks/useLocalActions.test.ts) and is used identically by the StoreProvider tests. It's the canonical pattern for async tests — no fake timers, no global mocks, just promise control.
 
 ### `act` with async resolvers
 
@@ -413,4 +413,4 @@ Keep these tests few and focused on wiring. The logic of "increment increments" 
 
 - **[Unit testing recipes](/testing/unit/)** — the broader set of tests that don't need rendering.
 - **[Action types reference](/concepts/action-types/)** — every action variant you might dispatch in a test.
-- The library's own [test suite](https://github.com/your-org/input-actions/tree/main/packages/core/src) is the canonical reference for these patterns.
+- The library's own [test suite](https://github.com/aeftink/input-actions/tree/main/packages/core/src) is the canonical reference for these patterns.

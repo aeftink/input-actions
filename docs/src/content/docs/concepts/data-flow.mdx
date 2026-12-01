@@ -22,7 +22,7 @@ Event → Action tuple → Executor → applyAction (reducer) → Store → Sele
 1. **An event happens.** A click, an input change, a `setInterval` callback, an async resolution.
 2. **An action tuple is produced.** Either inline via `actions(['action/save', path, value])`, via a registered binding (`useBoundActions('id')`), or programmatically (`useDispatch()`, `store.dispatch(...)`).
 3. **The executor interprets it.** Resolves event placeholders (`'event/target.value'` → the actual value), runs async strategies, validates machine transitions, dispatches follow-up actions.
-4. **`applyAction` mutates state.** The shared pure reducer ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) computes the next state. Same function across every adapter.
+4. **`applyAction` mutates state.** The shared pure reducer ([ADR 0015](https://github.com/aeftink/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) computes the next state. Same function across every adapter.
 5. **The store commits.** Each adapter wires this differently (Redux dispatches a slice action, Zustand calls `set`, etc.), but consumers don't see those internals.
 6. **Selectors derive.** `useStore((s) => prepareX(s))` runs against the new state. The result is what the component sees.
 7. **The component renders.** Pure visual building blocks — they take data and render.
@@ -36,7 +36,7 @@ Two surfaces where *your code* runs in this pipeline:
 
 ## What the articles framed as data-flow problems
 
-The library is designed to solve a specific cluster of problems documented in two articles ([ADR 0020](https://github.com/your-org/input-actions/blob/main/decisions/0020-design-philosophy-stateless-data-driven-uis.md)):
+The library is designed to solve a specific cluster of problems documented in two articles ([ADR 0020](https://github.com/aeftink/input-actions/blob/main/decisions/0020-design-philosophy-stateless-data-driven-uis.md)):
 
 - **Component-local state can't coordinate.** Cross-field validation, sibling synchronization — solved by lifting to a single source of truth (the store).
 - **Callback cascades.** `onError → parent → onErrorResolved` between siblings — solved by both siblings reading the same store slice.
@@ -345,7 +345,7 @@ Floods Redux DevTools with ticking entries; time-travel becomes meaningless; tes
 
 Put a *single stable fact* in the application store (the timestamp `expiresAt`). Put the *changing environment value* (the wall clock) in a **module-scope external store**. Components subscribe to whichever they need — usually both, at the leaf where the value is displayed.
 
-For time, [`@input-actions/timers`](https://github.com/your-org/input-actions/tree/main/packages/timers) ships exactly this. One shared 1Hz `setInterval` per page, lazy-started, lazy-stopped. Hooks (`useClock`, `useCountdown`, `useTimeAgo`, `useExpiry`) wrap the subscribable with selectors that narrow the re-render trigger to the derived value.
+For time, [`@input-actions/timers`](https://github.com/aeftink/input-actions/tree/main/packages/timers) ships exactly this. One shared 1Hz `setInterval` per page, lazy-started, lazy-stopped. Hooks (`useClock`, `useCountdown`, `useTimeAgo`, `useExpiry`) wrap the subscribable with selectors that narrow the re-render trigger to the derived value.
 
 ```tsx
 import { useStore } from '@input-actions/core';
@@ -395,7 +395,7 @@ External stores cover *environment* state. If you have **transient component sta
 
 ### Where this shows up in the examples
 
-The [RWA example](https://github.com/your-org/input-actions/tree/main/examples/RWA) uses `@input-actions/timers` end-to-end:
+The [RWA example](https://github.com/aeftink/input-actions/tree/main/examples/RWA) uses `@input-actions/timers` end-to-end:
 
 - **`OfferBanner`** — `useCountdown(expiresAt)` for the 10-minute "Send Bonus" countdown.
 - **`OfferExpiryWatch`** — `useExpiry(expiresAt, () => dispatch(...))` for the one-shot cleanup.
@@ -463,9 +463,9 @@ The library makes both sides ergonomic. The discipline is yours: keep the store 
 
 ## Where this shows up in the examples
 
-- **`examples/checkout/`** uses [`prepare.ts`](https://github.com/your-org/input-actions/blob/main/examples/checkout/src/prepare.ts) for *all* read-side derivations (`prepareCart`, `prepareTotals`, `prepareWizardGate`). The async handler in [`handlers.ts`](https://github.com/your-org/input-actions/blob/main/examples/checkout/src/handlers.ts) is where wire-shape → domain-shape happens for the order object.
-- **`examples/date-form/`** uses one centralized [`prepareUIData(state)`](https://github.com/your-org/input-actions/blob/main/examples/date-form/src/prepare.ts) — the maximalist form. Mirrors the Johansen article most closely.
-- **`examples/chat/`** normalizes incoming server messages in the [`sendMessage` handler](https://github.com/your-org/input-actions/blob/main/examples/chat/src/handlers.ts) before pushing into `messagesByChannel`. Derives presence, search results, and outbox views in components via selectors.
+- **`examples/checkout/`** uses [`prepare.ts`](https://github.com/aeftink/input-actions/blob/main/examples/checkout/src/prepare.ts) for *all* read-side derivations (`prepareCart`, `prepareTotals`, `prepareWizardGate`). The async handler in [`handlers.ts`](https://github.com/aeftink/input-actions/blob/main/examples/checkout/src/handlers.ts) is where wire-shape → domain-shape happens for the order object.
+- **`examples/date-form/`** uses one centralized [`prepareUIData(state)`](https://github.com/aeftink/input-actions/blob/main/examples/date-form/src/prepare.ts) — the maximalist form. Mirrors the Johansen article most closely.
+- **`examples/chat/`** normalizes incoming server messages in the [`sendMessage` handler](https://github.com/aeftink/input-actions/blob/main/examples/chat/src/handlers.ts) before pushing into `messagesByChannel`. Derives presence, search results, and outbox views in components via selectors.
 
 ## Where to go next
 

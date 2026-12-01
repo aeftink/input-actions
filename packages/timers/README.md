@@ -109,7 +109,7 @@ Time-changing state is fundamentally different from application state:
 
 `@input-actions/core` is for what the user/app *intends*. `@input-actions/timers` is for what the *environment* is doing. Keeping them separate makes the discipline clear: anything that needs `useSyncExternalStore` against an *outside-React* source belongs in its own module — exactly what this package is for time, and exactly the shape you'd reach for if you were building hooks for mouse position, scroll position, or online/offline.
 
-See the [data-flow concept page](https://github.com/your-org/input-actions/blob/main/docs/src/content/docs/concepts/data-flow.mdx) for the principle.
+See the [data-flow concept page](https://github.com/aeftink/input-actions/blob/main/docs/src/content/docs/concepts/data-flow.mdx) for the principle.
 
 ## Testing
 

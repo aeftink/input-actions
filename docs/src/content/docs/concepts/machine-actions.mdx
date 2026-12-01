@@ -120,7 +120,7 @@ Use sparingly. The point of an FSM is that transitions are constrained; reaching
 
 Walk the machine through multiple modes in one tuple. Each step:
 - Validates the transition from the current mode.
-- Fires `onExit` for the leaving mode, then `onEnter` for the entering mode ([ADR 0012](https://github.com/your-org/input-actions/blob/main/decisions/0012-sequence-fires-onenter-onexit-hooks.md)).
+- Fires `onExit` for the leaving mode, then `onEnter` for the entering mode ([ADR 0012](https://github.com/aeftink/input-actions/blob/main/decisions/0012-sequence-fires-onenter-onexit-hooks.md)).
 - Dispatches the step's optional `actions` array.
 
 ```ts
@@ -143,7 +143,7 @@ Validation sees what earlier steps write. Each step's sync writes (its `onExit`/
 ['machine/sequence', 'checkout', [{ mode: 'payment' }, { mode: 'processing' }, { mode: 'confirmed' }]]
 ```
 
-Async results aren't projected, since they arrive later. A step's own `actions` run after its invariant is checked, the same as with `machine/transition`. In a global store, a projected `action/reset` leaves the value unchanged, because the store doesn't expose its initial state ([ADR 0012](https://github.com/your-org/input-actions/blob/main/decisions/0012-sequence-fires-onenter-onexit-hooks.md)).
+Async results aren't projected, since they arrive later. A step's own `actions` run after its invariant is checked, the same as with `machine/transition`. In a global store, a projected `action/reset` leaves the value unchanged, because the store doesn't expose its initial state ([ADR 0012](https://github.com/aeftink/input-actions/blob/main/decisions/0012-sequence-fires-onenter-onexit-hooks.md)).
 
 ## `machine/retry`
 
@@ -256,7 +256,7 @@ Use `canTransitionTo` to disable buttons. Use `validateTransition` if you need t
 
 ## Machines and bindings
 
-The bindings layer has a machine-aware variant. `useBoundActions(id)` can return different event maps based on `currentMode`, so JSX renders mode-appropriate controls without per-mode conditionals. See the [bindings quickstart](/quickstart/bindings/) and [ADR 0022](https://github.com/your-org/input-actions/blob/main/decisions/0022-machine-rooted-bindings.md).
+The bindings layer has a machine-aware variant. `useBoundActions(id)` can return different event maps based on `currentMode`, so JSX renders mode-appropriate controls without per-mode conditionals. See the [bindings quickstart](/quickstart/bindings/) and [ADR 0022](https://github.com/aeftink/input-actions/blob/main/decisions/0022-machine-rooted-bindings.md).
 
 ## Scope
 
@@ -268,7 +268,7 @@ Machines are deliberately flat: named modes, allowed edges, entry invariants and
 - **Final states:** `allowedTransitions: []`.
 - **`after` transitions:** `machine/delay` in `onEnter`.
 
-If you need full statecharts, use XState. See [ADR 0027](https://github.com/your-org/input-actions/blob/main/decisions/0027-machine-scope.md).
+If you need full statecharts, use XState. See [ADR 0027](https://github.com/aeftink/input-actions/blob/main/decisions/0027-machine-scope.md).
 
 ## Local machines
 
@@ -286,4 +286,4 @@ The local `getMachine(name)` function mirrors the global `useStateMachine` hook.
 
 ## See it in action
 
-The [chat example](https://github.com/your-org/input-actions/tree/main/examples/chat) drives its connection lifecycle through a machine, including `onEnter('connected')` outbox flushing. The [bindings example](https://github.com/your-org/input-actions/tree/main/examples/bindings) includes a small wizard that pairs the FSM with machine-rooted bindings.
+The [chat example](https://github.com/aeftink/input-actions/tree/main/examples/chat) drives its connection lifecycle through a machine, including `onEnter('connected')` outbox flushing. The [bindings example](https://github.com/aeftink/input-actions/tree/main/examples/bindings) includes a small wizard that pairs the FSM with machine-rooted bindings.

@@ -7,7 +7,7 @@ import { Aside, CardGrid, Card } from '@astrojs/starlight/components';
 
 The [Data flow](/concepts/data-flow/) page introduced the distinction between **state the store should hold** (what the user/app *intends*) and **state observed via external subscribables** (what the *environment* is doing). This page goes deeper on the second category — what it includes, the specific challenges each one raises, and the patterns that handle them well.
 
-The library ships one such subscribable today, [`@input-actions/timers`](https://github.com/your-org/input-actions/tree/main/packages/timers). The other categories are sketches you'll mostly build yourself; the patterns generalize cleanly.
+The library ships one such subscribable today, [`@input-actions/timers`](https://github.com/aeftink/input-actions/tree/main/packages/timers). The other categories are sketches you'll mostly build yourself; the patterns generalize cleanly.
 
 ## What "orthogonal" means here
 
@@ -48,7 +48,7 @@ Putting orthogonal state in the store breaks several disciplines at once:
 2. **Subscriber re-render cascades.** Any consumer with a coarse selector re-renders on every tick. Many consumers compound the cost.
 3. **Test noise.** Tests asserting on dispatched action history have to filter out tick-noise to find the actions that actually represent the user's behaviour.
 4. **Wrong source of truth.** The DOM already knows the scroll position. The browser already knows whether it's online. `Date.now()` already knows the time. Mirroring those values into the store creates two sources to keep in sync — exactly the failure mode the store was meant to avoid.
-5. **Store-as-model gets violated.** [ADR 0020](https://github.com/your-org/input-actions/blob/main/decisions/0020-design-philosophy-stateless-data-driven-uis.md) frames the store as the user/app's intentional model. Tick-state contradicts that.
+5. **Store-as-model gets violated.** [ADR 0020](https://github.com/aeftink/input-actions/blob/main/decisions/0020-design-philosophy-stateless-data-driven-uis.md) frames the store as the user/app's intentional model. Tick-state contradicts that.
 
 ## The shape that handles all of them
 
@@ -460,5 +460,5 @@ The discipline is to keep each kind of state in the source of truth that matches
 ## Where to go next
 
 - **[Data flow](/concepts/data-flow/)** — the broader pipeline, with the orthogonal-concern category briefly introduced.
-- **[`@input-actions/timers` package](https://github.com/your-org/input-actions/tree/main/packages/timers)** — the in-library example of this pattern.
-- **[RWA example](https://github.com/your-org/input-actions/tree/main/examples/RWA)** — shows the package in action: `OfferBanner` (selector-narrowed display), `OfferExpiryWatch` (one-shot dispatch bridge), and per-row `useTimeAgo` (shared-clock leaves).
+- **[`@input-actions/timers` package](https://github.com/aeftink/input-actions/tree/main/packages/timers)** — the in-library example of this pattern.
+- **[RWA example](https://github.com/aeftink/input-actions/tree/main/examples/RWA)** — shows the package in action: `OfferBanner` (selector-narrowed display), `OfferExpiryWatch` (one-shot dispatch bridge), and per-row `useTimeAgo` (shared-clock leaves).

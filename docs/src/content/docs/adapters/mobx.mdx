@@ -99,7 +99,7 @@ Because every input-actions dispatch mutates the same observable, the action voc
 - **mobx-react `observer`** — works on the underlying observable; components that use it re-render on MobX's terms.
 - **MobX devtools** — sees the box like any other observable.
 
-The escape hatch is intentional. From the [adapter docs](https://github.com/your-org/input-actions/blob/main/packages/mobx/src/index.ts):
+The escape hatch is intentional. From the [adapter docs](https://github.com/aeftink/input-actions/blob/main/packages/mobx/src/index.ts):
 
 > Adapter-specific extension: the underlying MobX `observable.box`.
 > Use it with `autorun(() => log(box.get()))`, `reaction(() => box.get(), fn)`,
@@ -108,4 +108,4 @@ The escape hatch is intentional. From the [adapter docs](https://github.com/your
 
 ## See it in action
 
-The [mobx example](https://github.com/your-org/input-actions/tree/main/examples/mobx) wires `autorun` to `document.title` and uses a `reaction` for a separate debug log — both observe the same store that drives the React UI through `useStore`.
+The [mobx example](https://github.com/aeftink/input-actions/tree/main/examples/mobx) wires `autorun` to `document.title` and uses a `reaction` for a separate debug log — both observe the same store that drives the React UI through `useStore`.

@@ -7,11 +7,11 @@ import { Aside } from '@astrojs/starlight/components';
 
 Every state change in `input-actions` is a tuple whose first element names what the action does. The full set divides into three families: **sync state**, **async**, and **state machine**. Plus event placeholders, which are values you can put inside any action that get resolved at dispatch time.
 
-The full union is `Action` in `@input-actions/core` ([source](https://github.com/your-org/input-actions/blob/main/packages/core/src/types.ts)) — single source of truth. New variants are added there; everything downstream derives.
+The full union is `Action` in `@input-actions/core` ([source](https://github.com/aeftink/input-actions/blob/main/packages/core/src/types.ts)) — single source of truth. New variants are added there; everything downstream derives.
 
 ## Sync state actions
 
-These mutate state via the shared `applyAction` reducer. Same effect across every adapter ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)).
+These mutate state via the shared `applyAction` reducer. Same effect across every adapter ([ADR 0015](https://github.com/aeftink/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)).
 
 ### `action/save`
 
@@ -208,7 +208,7 @@ Handlers from `actions(...)` and `useBoundActions` accept any arguments, so they
 
 ## Async actions
 
-Async actions are calls to a named `asyncHandler`. The library tracks lifecycle metadata under `state._async[opId]` ([ADR 0008](https://github.com/your-org/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md)). Handlers receive `{signal: AbortSignal}` as their last argument so cancellation flows through.
+Async actions are calls to a named `asyncHandler`. The library tracks lifecycle metadata under `state._async[opId]` ([ADR 0008](https://github.com/aeftink/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md)). Handlers receive `{signal: AbortSignal}` as their last argument so cancellation flows through.
 
 ### `action/async`
 
@@ -347,4 +347,4 @@ The [Actions as data](/concepts/actions-as-data/) page covers the underlying ide
 
 ## How are new action types added?
 
-Edit `Action` in `packages/core/src/types.ts`, then update `applyAction.ts` (sync actions) or the async/machine executors (async + machine actions). Every adapter inherits the new type automatically — that's the [ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md) payoff. Add a test in `packages/core/src/store/StoreProvider.test.tsx` or `useLocalActions.test.ts`.
+Edit `Action` in `packages/core/src/types.ts`, then update `applyAction.ts` (sync actions) or the async/machine executors (async + machine actions). Every adapter inherits the new type automatically — that's the [ADR 0015](https://github.com/aeftink/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md) payoff. Add a test in `packages/core/src/store/StoreProvider.test.tsx` or `useLocalActions.test.ts`.
