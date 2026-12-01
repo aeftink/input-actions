@@ -1,6 +1,6 @@
 import { atom, createStore } from 'jotai';
-import type { Action, Store } from '@input-actions/core';
-import { applyAction, createStoreLogger } from '@input-actions/core';
+import type { Action, Store } from '@input-actions/core/adapter';
+import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
 /**
  * Jotai adapter — wraps the whole app state in a single root atom held in a

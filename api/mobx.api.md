@@ -4,19 +4,19 @@
 
 ```ts
 
-import type { Action } from '@input-actions/core';
-import type { Store } from '@input-actions/core';
+import type { Action } from '@input-actions/core/adapter';
+import type { Store } from '@input-actions/core/adapter';
 
-// @public (undocumented)
+// @public
 export const createMobxStore: <TState = any>(initialState: TState, options?: MobxAdapterOptions) => Promise<MobxAdapter<TState>>;
 
-// @public (undocumented)
+// @public
 export const createMobxStoreSync: <TState = any>(initialState: TState, options?: MobxAdapterOptions) => MobxAdapter<TState>;
 
-// @public (undocumented)
+// @public
 export const ensureMobxLoaded: () => Promise<boolean>;
 
-// @public (undocumented)
+// @public
 export const isMobxAvailable: () => boolean;
 
 // @public

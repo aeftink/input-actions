@@ -1,6 +1,6 @@
 import * as toolkit from '@reduxjs/toolkit';
-import type { Action, Store } from '@input-actions/core';
-import { applyAction, createStoreLogger } from '@input-actions/core';
+import type { Action, Store } from '@input-actions/core/adapter';
+import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
 // RTK 1.9 is CommonJS only, and Node can't see its named exports from an ES
 // module, so they arrive on `default`. RTK 2 and bundlers give real named
