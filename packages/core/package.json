@@ -1,6 +1,6 @@
 {
   "name": "@input-actions/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Core of the input-actions library \u2014 executor, hooks, state machines, async, SimpleStore.",
   "type": "module",
   "main": "dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@input-actions/timers",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Time-based primitives (clock, countdown, expiry, time-ago) backed by a single shared external store. Companion to @input-actions/core for state that doesn't belong in the application store.",
   "type": "module",
   "main": "dist/index.js",
