@@ -27,8 +27,18 @@ function tick(): void {
   for (const fn of listeners) fn();
 }
 
+// While the tick isn't running, `nowMs` isn't advancing: on the server,
+// where nothing subscribes, and in the browser between the last subscriber
+// leaving and the next arriving. Catch up on read, at most once per tick
+// period, so repeated reads in one render agree (React requires it).
+function catchUp(): void {
+  const t = Date.now();
+  if (t - nowMs >= TICK_MS) nowMs = t;
+}
+
 function startIfNeeded(): void {
   if (intervalId !== null) return;
+  catchUp();
   intervalId = setInterval(tick, TICK_MS);
 }
 
@@ -54,8 +64,13 @@ export function subscribe(listener: Listener): () => void {
   };
 }
 
-/** useSyncExternalStore-compatible snapshot. Current wall-clock ms. */
+/**
+ * useSyncExternalStore-compatible snapshot: wall-clock ms, at most one
+ * tick period old. Also the server snapshot, so server renders use the
+ * request's time rather than when the module loaded.
+ */
 export function getSnapshot(): number {
+  if (intervalId === null) catchUp();
   return nowMs;
 }
 
