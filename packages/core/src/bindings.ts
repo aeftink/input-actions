@@ -158,10 +158,12 @@ export type BoundHandler = (...args: any[]) => void;
  * Unregistered, ids are `string`, params `unknown` and handlers loose — the
  * same as before. `getBoundActions` from `useLocalActions` infers from the
  * record it's given and needs no registration.
+ * @beta Experimental. The typed bindings registry (ADR 0026) is new; its shape may change before 1.0.
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface Register {}
 
+/** @beta Experimental. The typed bindings registry (ADR 0026) is new; its shape may change before 1.0. */
 export type RegisteredBindings = Register extends { bindings: infer B extends BindingsRecord }
   ? B
   : BindingsRecord;

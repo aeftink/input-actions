@@ -126,6 +126,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run build --filter='./packages/*'
+      # Fails when a package's public API changed without its report in api/
+      # being updated, so every API change shows up in review (ADR 0031).
+      - run: pnpm api:check
       - run: pnpm lint:packages
       # Every consumer except Jest's ESM mode, which is skipped on Node 24.
       - run: pnpm smoke

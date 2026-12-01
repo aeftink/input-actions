@@ -2,10 +2,12 @@
  * Common validation utilities
  */
 
+/** @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0. */
 export const DATE_FORMAT = "YYYY-MM-DD";
 
 /**
  * Check if a string matches the required date format (YYYY-MM-DD)
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validDateFormat(value: string | undefined): boolean {
   if (!value || value.trim() === '') return true;
@@ -14,6 +16,7 @@ export function validDateFormat(value: string | undefined): boolean {
 
 /**
  * Validate a date string and return an error message if invalid
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validateDate(value: string | undefined): string | undefined {
   if (!value || value.trim() === '') return undefined;
@@ -25,6 +28,7 @@ export function validateDate(value: string | undefined): string | undefined {
 
 /**
  * Check if the first date is before the second date
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function before(from: string, to: string): boolean {
   if (!validDateFormat(from) || !validDateFormat(to)) return false;
@@ -33,6 +37,7 @@ export function before(from: string, to: string): boolean {
 
 /**
  * Check if two dates form a valid range (both valid and first before second)
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validRange(from: string | undefined, to: string | undefined): boolean {
   if (!from || !to || !validDateFormat(from) || !validDateFormat(to)) return false;
@@ -41,6 +46,7 @@ export function validRange(from: string | undefined, to: string | undefined): bo
 
 /**
  * Email validation
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validEmail(email: string | undefined): boolean {
   if (!email) return false;
@@ -50,6 +56,7 @@ export function validEmail(email: string | undefined): boolean {
 
 /**
  * Password strength validation
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validatePassword(password: string | undefined): {
   isValid: boolean;
@@ -86,6 +93,7 @@ export function validatePassword(password: string | undefined): {
 
 /**
  * URL validation
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validUrl(url: string | undefined): boolean {
   if (!url) return false;
@@ -99,6 +107,7 @@ export function validUrl(url: string | undefined): boolean {
 
 /**
  * Phone number validation (simple)
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function validPhone(phone: string | undefined): boolean {
   if (!phone) return false;
@@ -108,6 +117,7 @@ export function validPhone(phone: string | undefined): boolean {
 
 /**
  * Required field validation
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function required(value: any): boolean {
   if (value === null || value === undefined) return false;
@@ -118,28 +128,33 @@ export function required(value: any): boolean {
 
 /**
  * Min/max length validation
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function minLength(value: string | undefined, min: number): boolean {
   return (value?.length || 0) >= min;
 }
 
+/** @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0. */
 export function maxLength(value: string | undefined, max: number): boolean {
   return (value?.length || 0) <= max;
 }
 
 /**
  * Numeric validation
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function isNumeric(value: string | undefined): boolean {
   if (!value) return false;
   return !isNaN(Number(value));
 }
 
+/** @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0. */
 export function minValue(value: string | number | undefined, min: number): boolean {
   const num = typeof value === 'string' ? Number(value) : value;
   return num !== undefined && num >= min;
 }
 
+/** @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0. */
 export function maxValue(value: string | number | undefined, max: number): boolean {
   const num = typeof value === 'string' ? Number(value) : value;
   return num !== undefined && num <= max;
@@ -147,11 +162,13 @@ export function maxValue(value: string | number | undefined, max: number): boole
 
 /**
  * Generic validator function type
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export type Validator<T = any> = (value: T) => boolean | string | { isValid: boolean; errors: string[] };
 
 /**
  * Combine multiple validators
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export function combineValidators<T>(...validators: Validator<T>[]): Validator<T> {
   return (value: T) => {
@@ -178,6 +195,7 @@ export function combineValidators<T>(...validators: Validator<T>[]): Validator<T
 
 /**
  * Common validator presets
+ * @beta Experimental. The form validators may move to a separate forms package, or go, in the review before 1.0.
  */
 export const validators = {
   required: (message = 'This field is required') => (value: any) =>

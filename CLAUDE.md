@@ -61,6 +61,10 @@ pnpm --filter @input-actions/eslint-plugin test   # RuleTester suite
 pnpm turbo run lint --filter=input-actions-rwa-example   # builds the plugin, then path-lints the RWA
 ```
 
+### Public API
+
+`api/` holds an api-extractor report for every published entry point. After changing an export or an exported signature, run `pnpm build` then `pnpm api:update` and commit the report; CI's `pnpm api:check` fails otherwise. Deprecate instead of removing, mark unsettled APIs `@beta` with a reason, and follow the semver rules in [0031](decisions/0031-api-surface-and-semver.md).
+
 ### Releasing
 
 Every `@input-actions/*` package releases at one version (Changesets `fixed` group). A PR that changes a published package adds a changeset with `pnpm changeset` (or `pnpm changeset --empty` for no release). Merging to main opens or updates the "Version Packages" PR, and merging that publishes from `.github/workflows/release.yml`. Don't edit package versions or `CHANGELOG.md` by hand. See [0029](decisions/0029-release-process.md).
