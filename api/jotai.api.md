@@ -19,7 +19,7 @@ export const ensureJotaiLoaded: () => Promise<boolean>;
 // @public
 export const isJotaiAvailable: () => boolean;
 
-// @public (undocumented)
+// @public
 export class JotaiAdapter<TState = any> implements Store<TState> {
     constructor(initialState: TState, options?: JotaiAdapterOptions);
     // (undocumented)

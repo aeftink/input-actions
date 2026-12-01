@@ -4,7 +4,7 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
 export type Action = ['action/save', string[], any] | ['action/toggle', string[]] | ['action/increment', string[], number?] | ['action/decrement', string[], number?] | ['action/push', string[], any] | ['action/remove', string[], any] | ['action/delete', string[]] | ['action/merge', string[], Record<string, any>] | ['action/reset', string[]?] | ['action/batch', Action[]] | ['action/event', EventAction] | ['action/async', string, string, (AsyncConcurrencyStrategy | AsyncOptions)?, ...any[]] | ['action/async-prevent', string, string, ...any[]] | ['action/async-cancel', string, string, ...any[]] | ['action/async-queue', string, string, ...any[]] | ['action/async-debounce', string, string, number?, ...any[]] | ['machine/transition', string, string, ...Action[]] | ['machine/transition-if', string, string, Action[], Action[]] | ['machine/force', string, string, ...Action[]] | ['machine/sequence', string, Array<{
     mode: string;
     actions?: Action[];
@@ -13,7 +13,7 @@ export type Action = ['action/save', string[], any] | ['action/toggle', string[]
 // @public
 export function applyAction<TState>(state: TState, action: Action, initialState: TState): TState;
 
-// @public (undocumented)
+// @public
 export const createStoreLogger: (storeType: string) => Logger;
 
 // @public

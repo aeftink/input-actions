@@ -73,6 +73,7 @@ export class SimpleStore<TState = any> implements Store<TState> {
   }
 }
 
+/** A dependency-free store for `StoreProvider`. The default choice when you don't need another library's ecosystem. */
 export const createSimpleStore = <TState = any>(
   initialState: TState,
 ): Store<TState> => {

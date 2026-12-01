@@ -1,3 +1,4 @@
+/** Severity of a log message. A logger prints messages at or above its `level`; `NONE` prints nothing. */
 export enum LogLevel {
   DEBUG = 0,
   INFO = 1,
@@ -6,15 +7,27 @@ export enum LogLevel {
   NONE = 4
 }
 
+/** Settings for {@link configureLogging} and {@link Logger}. */
 export interface LoggerConfig {
+  /** Lowest level that is printed. Default `WARN`. */
   level: LogLevel;
+  /** Text before each message. Default `[input-actions]`; each component logger sets its own. */
   prefix?: string;
+  /** Start each message with an ISO timestamp. Default true. */
   enableTimestamp?: boolean;
+  /** Print a stack trace after each error. Default false. */
   enableStackTrace?: boolean;
+  /** Color the level tag with ANSI codes. Default true. */
   colorize?: boolean;
+  /** Receives every message at or above `level` instead of the console. */
   customHandler?: (level: LogLevel, message: string, ...args: any[]) => void;
 }
 
+/**
+ * A logger whose settings fall back to the global config at log time, so
+ * {@link configureLogging} reaches loggers created before it was called.
+ * Create one with {@link createComponentLogger}.
+ */
 export class Logger {
   // Only what this logger sets itself (usually its prefix). Everything else
   // is read from the global config at log time: core creates its loggers at
@@ -27,6 +40,7 @@ export class Logger {
     colorize: true
   };
 
+  /** @param config - Settings that override the global config for this logger only. */
   constructor(config?: Partial<LoggerConfig>) {
     this.overrides = { ...config };
   }
@@ -35,26 +49,32 @@ export class Logger {
     return { ...Logger.globalConfig, ...this.overrides };
   }
 
+  /** Merge `config` into the settings every logger reads. Same as {@link configureLogging}. */
   static setGlobalConfig(config: Partial<LoggerConfig>): void {
     Logger.globalConfig = { ...Logger.globalConfig, ...config };
   }
 
+  /** The current global settings. */
   static getGlobalConfig(): LoggerConfig {
     return Logger.globalConfig;
   }
 
+  /** Log at `DEBUG`: normal flow, hidden by default. */
   debug(message: string, ...args: any[]): void {
     this.log(LogLevel.DEBUG, message, ...args);
   }
 
+  /** Log at `INFO`. */
   info(message: string, ...args: any[]): void {
     this.log(LogLevel.INFO, message, ...args);
   }
 
+  /** Log at `WARN`: misuse or a recoverable problem. */
   warn(message: string, ...args: any[]): void {
     this.log(LogLevel.WARN, message, ...args);
   }
 
+  /** Log at `ERROR`: a hard failure. */
   error(message: string, ...args: any[]): void {
     this.log(LogLevel.ERROR, message, ...args);
   }
@@ -127,14 +147,14 @@ export const info = (message: string, ...args: any[]) => logger.info(message, ..
 export const warn = (message: string, ...args: any[]) => logger.warn(message, ...args);
 export const error = (message: string, ...args: any[]) => logger.error(message, ...args);
 
-// Component-specific loggers
+/** A logger whose messages start with `[input-actions:<componentName>]`. */
 export const createComponentLogger = (componentName: string) => {
   return new Logger({
     prefix: `[input-actions:${componentName}]`
   });
 };
 
-// Store-specific loggers
+/** A logger for a store adapter, prefixed `[input-actions:<storeType>]`. */
 export const createStoreLogger = (storeType: string) => {
   return new Logger({
     prefix: `[input-actions:${storeType}]`
@@ -157,11 +177,14 @@ export const configureLogging = (config: Partial<LoggerConfig>): void => {
 
 // Configuration helpers. Each confirms through the logger, so the message
 // appears only at a level that shows it.
+
+/** Show every message, including the executor's `DEBUG` flow. */
 export const enableDebugLogging = (): void => {
   Logger.setGlobalConfig({ level: LogLevel.DEBUG });
   logger.info('Debug logging enabled');
 };
 
+/** `DEBUG` level, with timestamps and a stack trace after each error. */
 export const enableVerboseLogging = (): void => {
   Logger.setGlobalConfig({
     level: LogLevel.DEBUG,
@@ -171,10 +194,12 @@ export const enableVerboseLogging = (): void => {
   logger.info('Verbose logging enabled');
 };
 
+/** Silence all input-actions logging (`LogLevel.NONE`). */
 export const disableLogging = (): void => {
   Logger.setGlobalConfig({ level: LogLevel.NONE });
 };
 
+/** Errors only, without timestamps or colors. */
 export const setProductionLogging = (): void => {
   Logger.setGlobalConfig({
     level: LogLevel.ERROR,
@@ -183,6 +208,7 @@ export const setProductionLogging = (): void => {
   });
 };
 
+/** `DEBUG` level, with timestamps and colors. */
 export const setDevelopmentLogging = (): void => {
   Logger.setGlobalConfig({
     level: LogLevel.DEBUG,

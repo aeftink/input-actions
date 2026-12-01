@@ -12,6 +12,11 @@ import { createComponentLogger } from '../utils/logger.js';
 
 const log = createComponentLogger('StateMachineValidator');
 
+/**
+ * Checks transitions against a set of machine definitions. `StoreProvider`
+ * and `useLocalActions` build one from their `stateMachines`; construct one
+ * yourself to unit-test machines or to pass to `validateBindings`.
+ */
 export class StateMachineValidator {
   private machines: Map<string, StateMachineDefinition> = new Map();
 

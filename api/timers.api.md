@@ -4,13 +4,10 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
 export interface CountdownView {
-    // (undocumented)
     isActive: boolean;
-    // (undocumented)
     isExpired: boolean;
-    // (undocumented)
     remainingMs: number;
 }
 

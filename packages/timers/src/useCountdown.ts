@@ -1,8 +1,12 @@
 import { useClock } from './useClock.js';
 
+/** What `useCountdown` returns. All false/0 when `expiresAt` is null. */
 export interface CountdownView {
+  /** Milliseconds left, never negative. */
   remainingMs: number;
+  /** The target is set and still in the future. */
   isActive: boolean;
+  /** The target is set and has passed. */
   isExpired: boolean;
 }
 

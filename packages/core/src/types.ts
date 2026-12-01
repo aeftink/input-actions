@@ -1,12 +1,18 @@
 // types.ts - Complete types including FSM support
 
-// Action discriminator derived from the Action tuple union below. Single
-// source of truth — adding a new variant to `Action` automatically extends
-// this. Previously a hand-maintained literal union, which silently drifted
-// when machine actions were added.
+// Derived from the Action union, so a new variant extends it automatically.
+/** The first element of every {@link Action}: `'action/save'`, `'machine/transition'`, … */
 export type ActionType = Action[0];
 
-// Async concurrency strategies
+/**
+ * What `action/async` does when its operation id is already running:
+ *
+ * - `allow`: start another call alongside it.
+ * - `prevent`: ignore the new call.
+ * - `cancel`: abort the running call and start the new one.
+ * - `queue`: start the new call after the running ones finish, in order.
+ * - `debounce`: start only after the calls stop for `delay` ms.
+ */
 export type AsyncConcurrencyStrategy =
   | 'allow'
   | 'prevent'
@@ -14,17 +20,26 @@ export type AsyncConcurrencyStrategy =
   | 'queue'
   | 'debounce';
 
-// Options bag accepted in the strategy slot of `action/async`.
-// Lets callers declare follow-up actions at the call site instead of
-// returning them from handlers.
+/**
+ * Options accepted in the strategy slot of `action/async`, to declare
+ * follow-up actions at the call site instead of returning them from the
+ * handler.
+ */
 export interface AsyncOptions {
+  /** Default `'allow'`. */
   strategy?: AsyncConcurrencyStrategy;
+  /** Dispatched after the handler resolves. The result is at `_async[id].data`. */
   onSuccess?: Action[];
+  /** Dispatched after the handler rejects. The message is at `_async[id].error`. */
   onError?: Action[];
-  delay?: number; // for `debounce` strategy
+  /** Wait in ms for the `debounce` strategy. */
+  delay?: number;
 }
 
-// Event placeholders for late binding
+/**
+ * Strings that stand for a value read from the triggering event when the
+ * action runs, e.g. `['action/save', ['name'], 'event/target.value']`.
+ */
 export type EventPlaceholder =
   | 'event/target.value'
   | 'event/target.checked'
@@ -45,12 +60,24 @@ export type EventPlaceholder =
   | 'event/arg'
   | `event/arg.${number}`;
 
-// Event actions for direct event manipulation
+/** The event methods `['action/event', …]` can call. */
 export type EventAction =
   | 'event/preventDefault'
   | 'event/stopPropagation';
 
-// Core action structure
+/**
+ * A state change as data. Every hook, binding and adapter takes these tuples.
+ *
+ * - `action/*` (sync): `save`, `toggle`, `increment`, `decrement`, `push`,
+ *   `remove`, `delete`, `merge`, `reset` and `batch` take a path into state.
+ * - `action/event`: call `preventDefault` or `stopPropagation`.
+ * - `action/async*`: run a named async handler under an operation id, with a
+ *   {@link AsyncConcurrencyStrategy}.
+ * - `machine/*`: change a machine's mode (`transition`, `transition-if`,
+ *   `force`, `sequence`, `retry`, `delay`).
+ *
+ * The helpers (`save`, `push`, `asyncAction`, …) build the same tuples.
+ */
 export type Action =
   | ['action/save', string[], any]
   | ['action/toggle', string[]]
@@ -62,7 +89,7 @@ export type Action =
   | ['action/merge', string[], Record<string, any>]
   | ['action/reset', string[]?]
   | ['action/batch', Action[]]
-  | ['action/event', EventAction] // New action for event handling
+  | ['action/event', EventAction]
   | ['action/async', string, string, (AsyncConcurrencyStrategy | AsyncOptions)?, ...any[]]
   | ['action/async-prevent', string, string, ...any[]]
   | ['action/async-cancel', string, string, ...any[]]
@@ -76,22 +103,39 @@ export type Action =
   | ['machine/retry', string, string, number, Action[]]
   | ['machine/delay', string, string, number, Action[]];
 
-// Async operation state
+/**
+ * Lifecycle of one async operation, stored at `state._async[id]`. It's
+ * metadata, not a cache: put the data you keep in your own state through
+ * `onSuccess` or the handler's returned actions.
+ */
 export interface AsyncOperation {
+  /** The operation id given to `action/async`. */
   id: string;
+  /** `cancelled`: a newer call with the `cancel` strategy aborted it. */
   status: 'idle' | 'loading' | 'success' | 'error' | 'cancelled';
+  /** The handler's resolved value. */
   data?: any;
+  /** The rejection's message. */
   error?: string;
+  /** `Date.now()` when the call started. */
   startTime?: number;
+  /** `Date.now()` when it settled. */
   endTime?: number;
+  /** The strategy the call ran with. */
   strategy?: AsyncConcurrencyStrategy;
+  /** Not set by the library; the executor keeps controllers outside state. */
   abortController?: AbortController;
 }
 
-// Async handler type
+/**
+ * An async function the `action/async` family calls by name. It receives the
+ * action's extra arguments (placeholders resolved) followed by an options
+ * object with an `AbortSignal` as `signal`. Resolving with
+ * `{ successActions: Action[] }` dispatches those actions after `onSuccess`.
+ */
 export type AsyncHandler = (...args: any[]) => Promise<any>;
 
-// Async handlers collection
+/** Async handlers by name, passed to `StoreProvider` or `useLocalActions`. */
 export interface AsyncHandlers {
   [key: string]: AsyncHandler;
 }
@@ -103,49 +147,69 @@ export interface AsyncHandlers {
 // one entry per instance.
 // Factories also receive the handler's call arguments after `params`, so a
 // non-DOM callback (`onSelect(tab)`) can be read without a placeholder.
+/** Actions for one event: a list, or a function of the component's `params` and the call's arguments. */
 export type ActionBinding<P = any> =
   | Action[]
   | ((params: P, ...args: any[]) => Action[]);
 // Per-event map. Keys are event names ('onChange', 'onClick', ...).
+/** Event names (`onClick`, `onChange`, …) to their actions. */
 export type EventBindingMap = Record<string, ActionBinding>;
 // Machine-rooted entry: behaviour grouped by current machine mode. Reads
 // like the FSM definition itself. `default` covers modes not enumerated in
 // `modes`. Discriminator is the presence of `machine` at the entry root.
+/** A binding whose events depend on a machine's current mode (ADR 0022). */
 export interface MachineRootedBindingEntry {
+  /** The machine whose mode picks the event map. */
   machine: string;
+  /** An event map per mode. */
   modes: Record<string, EventBindingMap>;
+  /** Used in modes not listed in `modes`. Without it, those modes have no handlers. */
   default?: EventBindingMap;
 }
 // A bindings entry is either a flat event map (Phase 1) or a machine-rooted
 // shape (Phase 2). Components consume both transparently via `useBoundActions`.
 // Machine-rooted goes first in the union so TS narrows via the `machine`
 // discriminator before falling through to the index-signature event map.
+/** One entry of a bindings record: a plain event map or a machine-rooted one. */
 export type BindingEntry = MachineRootedBindingEntry | EventBindingMap;
 // Full bindings record, keyed by component-or-action id.
+/** Bindings by id, as passed to `defineBindings` and read with `useBoundActions(id)`. */
 export type BindingsRecord = Record<string, BindingEntry>;
 
-// FSM Types
+/** One mode of a {@link StateMachineDefinition}. */
 export interface StateDefinition {
+  /** Modes this one can move to. `[]` makes it final. */
   allowedTransitions: string[];
+  /** Run after entering this mode. */
   onEnter?: Action[];
+  /** Run when leaving this mode, before the next mode's `onEnter`. */
   onExit?: Action[];
-  invariants?: (state: any) => string | null; // Return error message if invalid
+  /** Checked before entering this mode: return an error message to reject the transition, or null to allow it. */
+  invariants?: (state: any) => string | null;
 }
 
+/** A finite state machine. Its mode lives at `state[name].mode`. */
 export interface StateMachineDefinition {
+  /** Also the key of its slice of state. */
   name: string;
   /**
    * Mode used when state has no `state[name].mode` yet. A mode present in
    * state (seeded or hydrated) always takes precedence.
    */
   initialState: string;
+  /** Every mode, by name. */
   states: Record<string, StateDefinition>;
 }
 
+/** The outcome of checking a transition. */
 export interface TransitionResult {
+  /** Whether the transition would be accepted. */
   allowed: boolean;
+  /** Why it was rejected. */
   error?: string;
+  /** The target mode if allowed, otherwise the current one. */
   newMode: string;
+  /** The `onExit` and `onEnter` actions the transition would run. */
   sideEffects?: Action[];
 }
 
@@ -156,7 +220,7 @@ export interface TransitionResult {
 import type { StateMachineValidator } from './core/fsm.js';
 export { StateMachineValidator } from './core/fsm.js';
 
-// Machine execution context
+/** @deprecated Internal: what the executor needs to run machine actions. */
 export interface MachineExecutionContext {
   fsmValidator?: StateMachineValidator;
   getCurrentState?: () => any;
@@ -219,23 +283,23 @@ export interface ButtonProps extends UIComponentProps {
   enabled?: boolean;
 }
 
-// Generic state type
+/** Any state object. Use your own state type where you can. */
 export type AppState = Record<string, any>;
 
-// Event extraction context
+/** @deprecated Unused by the library. */
 export interface EventExtractionContext {
   event?: React.SyntheticEvent;
   target?: HTMLElement;
 }
 
-// Hook options
+/** @deprecated Unused: `useLocalActions` takes positional arguments. */
 export interface LocalActionsOptions<T> {
   initialState: T;
   asyncHandlers?: AsyncHandlers;
 }
 
-// Store subscription callback
+/** @deprecated Unused. See `Store['subscribe']`. */
 export type StoreSubscriptionCallback<T> = (state: T) => void;
 
-// Store unsubscribe function
+/** @deprecated Unused. See `Store['subscribe']`. */
 export type StoreUnsubscribe = () => void;
