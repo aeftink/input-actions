@@ -2,8 +2,19 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
+import rehypeBaseLinks from './plugins/rehype-base-links.mjs';
+
+// GitHub Pages serves the site at aeftink.github.io/input-actions/.
+const site = 'https://aeftink.github.io';
+const base = '/input-actions';
 
 export default defineConfig({
+  site,
+  base,
+  trailingSlash: 'always',
+  markdown: {
+    rehypePlugins: [[rehypeBaseLinks, { base }]],
+  },
   integrations: [
     react(),
     starlight({
@@ -14,7 +25,7 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/your-org/input-actions',
+          href: 'https://github.com/aeftink/input-actions',
         },
       ],
       sidebar: [

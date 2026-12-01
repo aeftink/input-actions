@@ -83,7 +83,7 @@ Half the code, two fewer contexts, no reducer to maintain.
 | useReducer + Context | input-actions |
 |---|---|
 | Action shape `{ type: '…', …payload }` | Tuple `['action/…', path, value?]` |
-| Custom `reducer(state, action)` | `applyAction` — pure reducer shared across adapters ([ADR 0015](https://github.com/your-org/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) |
+| Custom `reducer(state, action)` | `applyAction` — pure reducer shared across adapters ([ADR 0015](https://github.com/aeftink/input-actions/blob/main/decisions/0015-shared-applyAction-pure-reducer.md)) |
 | `useReducer(reducer, initial)` | `createSimpleStore(initial)` (or any adapter) |
 | Two contexts: state + dispatch | One `<StoreProvider store={store}>` |
 | `useContext(StateCtx)` | `useStore((s) => …)` with selector subscriptions |

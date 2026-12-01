@@ -64,7 +64,7 @@ Zustand is ~1 kB and depends only on React. Picking this adapter:
 - Keeps the *backend* footprint tiny while still giving you the full input-actions vocabulary (async strategies, machines, bindings).
 - Looks familiar to teams already using zustand — the rest of the codebase can interop with the adapter's underlying store if needed.
 
-The adapter wraps Zustand's `create()` once and exposes the standard `Store<T>` shape. Stable reference contract for `useSyncExternalStore` is preserved (the adapter caches its spread against the inner state — required to avoid an infinite render loop, see [ADR 0014](https://github.com/your-org/input-actions/blob/main/decisions/0014-pnpm-turbo-monorepo.md)).
+The adapter wraps Zustand's `create()` once and exposes the standard `Store<T>` shape. Stable reference contract for `useSyncExternalStore` is preserved (the adapter caches its spread against the inner state — required to avoid an infinite render loop, see [ADR 0014](https://github.com/aeftink/input-actions/blob/main/decisions/0014-pnpm-turbo-monorepo.md)).
 
 ## Native Zustand tooling
 
@@ -78,4 +78,4 @@ Every async strategy and machine action flows through the executor exactly as wi
 
 ## See it in action
 
-The [global-state example](https://github.com/your-org/input-actions/tree/main/examples/global-state) demonstrates this adapter alongside Redux for direct comparison — same UI, same state, two backends.
+The [global-state example](https://github.com/aeftink/input-actions/tree/main/examples/global-state) demonstrates this adapter alongside Redux for direct comparison — same UI, same state, two backends.

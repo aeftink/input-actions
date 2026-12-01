@@ -5,7 +5,7 @@ description: A six-step checkout wizard driven by one global state chart — des
 
 import { Aside, Card, CardGrid, Steps } from '@astrojs/starlight/components';
 
-This guide walks through the [`examples/checkout/`](https://github.com/your-org/input-actions/tree/main/examples/checkout) example: a six-step checkout wizard built on `@input-actions/redux`, driven entirely by one global state machine. By the end you'll see how the library's FSM + bindings + async action features compose into a real-world wizard that's almost free of imperative UI plumbing.
+This guide walks through the [`examples/checkout/`](https://github.com/aeftink/input-actions/tree/main/examples/checkout) example: a six-step checkout wizard built on `@input-actions/redux`, driven entirely by one global state machine. By the end you'll see how the library's FSM + bindings + async action features compose into a real-world wizard that's almost free of imperative UI plumbing.
 
 ```
    cart ──→ address ──→ shipping ──→ payment ──→ review ──→ submitting
@@ -237,7 +237,7 @@ export function createAsyncHandlers(store) {
 }
 ```
 
-Handlers close over the store so they can dispatch follow-up actions internally (saving the rates, the tax, the order). That's the normalisation pattern from [ADR 0008](https://github.com/your-org/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md): `_async` is lifecycle metadata; the *data* the user cares about (the order) goes into a domain slice.
+Handlers close over the store so they can dispatch follow-up actions internally (saving the rates, the tax, the order). That's the normalisation pattern from [ADR 0008](https://github.com/aeftink/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md): `_async` is lifecycle metadata; the *data* the user cares about (the order) goes into a domain slice.
 
 The throw in `chargeCard` becomes `_async.charge.status === 'error'`, which in turn triggers the `onError` actions — which transition the machine to `failed`. The whole error path is encoded in data.
 
@@ -452,7 +452,7 @@ The whole router. `useStateMachine('checkout')` reads `currentMode`; the map dis
 ## Run it
 
 ```sh
-git clone https://github.com/your-org/input-actions
+git clone https://github.com/aeftink/input-actions
 cd input-actions
 pnpm install
 pnpm --filter input-actions-checkout-example dev
@@ -462,7 +462,7 @@ Opens at `http://localhost:3009/`. Install Redux DevTools (browser extension) an
 
 ## Source
 
-Full source: [`examples/checkout/`](https://github.com/your-org/input-actions/tree/main/examples/checkout). The example's own README has the file-by-file layout.
+Full source: [`examples/checkout/`](https://github.com/aeftink/input-actions/tree/main/examples/checkout). The example's own README has the file-by-file layout.
 
 ## Where to go next
 
