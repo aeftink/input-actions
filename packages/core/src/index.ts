@@ -31,9 +31,12 @@ export {
     useBoundActions,
     useDispatch,
     useExecuteActions,
+    useMachines,
     useStateMachine,
     useStore,
 } from './store/StoreProvider.js';
+
+export type { MachineView } from './core/machineView.js';
 
 // Action bindings — see ADR 0021.
 export { defineBindings, validateBindings } from './bindings.js';

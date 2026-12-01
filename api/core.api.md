@@ -360,6 +360,15 @@ export interface MachineRootedBindingEntry {
     modes: Record<string, EventBindingMap>;
 }
 
+// @public
+export interface MachineView {
+    allowedTransitions: string[];
+    canTransitionTo(targetMode: string): boolean;
+    currentMode: string;
+    error: string | undefined;
+    validateTransition(targetMode: string): TransitionResult;
+}
+
 // @beta
 export function maxLength(value: string | undefined, max: number): boolean;
 
@@ -466,6 +475,7 @@ export class StateMachineValidator {
     constructor(machines: StateMachineDefinition[]);
     canTransition(machineName: string, currentState: any, fromMode: string | undefined, toMode: string): boolean;
     getAllowedTransitions(machineName: string, currentMode: string | undefined): string[];
+    getMachineNames(): string[];
     getMode(machineName: string, state: any): string | undefined;
     getStates(machineName: string): string[] | undefined;
     getTransitionHooks(machineName: string, fromMode: string | undefined, toMode: string): Action[] | null;
@@ -591,44 +601,17 @@ export function useLocalActions<T extends Record<string, any>, B extends Binding
     getError: (operationId: string) => string | undefined;
     getData: (operationId: string) => any;
     getAsyncOp: (operationId: string) => AsyncOperation | undefined;
-    getMachine: (machineName: string) => {
-        currentMode: string;
-        error: string | undefined;
-        allowedTransitions: string[];
-        canTransitionTo: () => boolean;
-        validateTransition: () => {
-            allowed: boolean;
-            error: string;
-            newMode: string;
-        };
-    } | {
-        currentMode: string;
-        error: string | undefined;
-        allowedTransitions: string[];
-        canTransitionTo: (target: string) => boolean;
-        validateTransition: (target: string) => TransitionResult;
-    };
+    getMachine: (machineName: string) => MachineView;
     getBoundActions: BoundActionsFn<B>;
 };
 
-// @public
-export const useStateMachine: (machineName: string) => {
-    currentMode: string;
-    error: string | undefined;
-    allowedTransitions: string[];
-    canTransitionTo: () => boolean;
-    validateTransition: () => {
-        allowed: boolean;
-        error: string;
-        newMode: string;
-    };
-} | {
-    currentMode: string;
-    error: string | undefined;
-    allowedTransitions: string[];
-    canTransitionTo: (targetMode: string) => boolean;
-    validateTransition: (targetMode: string) => TransitionResult;
+// @beta
+export const useMachines: () => {
+    getMachine: (machineName: string) => MachineView;
 };
+
+// @public
+export const useStateMachine: (machineName: string) => MachineView;
 
 // @public
 export const useStore: <TState = any, Selected = TState>(selector?: (state: TState) => Selected, isEqual?: (a: Selected, b: Selected) => boolean) => Selected;

@@ -36,6 +36,8 @@ import {
 } from "../bindings.js";
 import { Store, StoreContext } from "./types.js";
 import { createComponentLogger } from "../utils/logger.js";
+import { machineView, type MachineView } from "../core/machineView.js";
+import { shallowEqual } from "../utils/shallowEqual.js";
 
 const log = createComponentLogger("StoreProvider");
 
@@ -44,7 +46,6 @@ const EMPTY_MACHINES: StateMachineDefinition[] = [];
 const EMPTY_BINDINGS: BindingsRecord = {};
 
 // Misconfiguration warnings fire once per machine name, not every render.
-const warnedNoValidator = new Set<string>();
 
 interface EnhancedStoreContext<TState = any> extends StoreContext<TState> {
   asyncHandlers: AsyncHandlers;
@@ -483,69 +484,61 @@ export const useBoundActions: BoundActionsFn<RegisteredBindings> = ((
 }) as BoundActionsFn<RegisteredBindings>;
 
 /**
- * Hook to access machine state and utilities.
+ * A machine's current mode, last error and transition checks. Re-renders
+ * only when that machine's slice of state changes.
+ *
+ * Takes one machine by name; to choose machines at render time (a list, or
+ * a name that depends on props), use {@link useMachines}.
  */
-export const useStateMachine = (machineName: string) => {
+export const useStateMachine = (machineName: string): MachineView => {
   const context = useContext(StoreReactContext);
   if (!context) {
     throw new Error("useStateMachine must be used within a StoreProvider");
   }
-  const store = context.store;
+  // Subscribe only to this machine's slice. Invariants may read any part of
+  // state; the view's methods read it from the store when called.
+  const slice = useStore<any, any>((state) => state[machineName]);
+  return machineView(
+    context.machineContext.fsmValidator,
+    machineName,
+    { [machineName]: slice },
+    context.store.getState,
+    'useStateMachine',
+  );
+};
 
-  // Subscribe only to this machine's slice. The validator methods read full
-  // state on-demand via `store.getState()` — invariants may reference any
-  // part of state, but introspection is computed at call time, not via
-  // subscription.
-  const machineSlice = useStore<any, any>((state) => state[machineName]);
-  // No mode in state yet -> the definition's initialState (ADR 0025), so a
-  // registered machine always has one. Typed `string` (it was `any`): only an
-  // unregistered name with no slice reads undefined, and that already warns.
-  const currentMode = (context.machineContext.fsmValidator?.getMode(machineName, {
-    [machineName]: machineSlice,
-  }) ?? machineSlice?.mode) as string;
-  // Last rejected-transition message; cleared by the next successful one.
-  const error: string | undefined = machineSlice?.error;
-
-  const { fsmValidator } = context.machineContext;
-
-  if (!fsmValidator) {
-    if (!warnedNoValidator.has(machineName)) {
-      warnedNoValidator.add(machineName);
-      log.warn(
-        `useStateMachine(${machineName}): No FSM validator available. Add stateMachines to StoreProvider.`,
-      );
-    }
-    return {
-      currentMode,
-      error,
-      allowedTransitions: [] as string[],
-      canTransitionTo: () => false,
-      validateTransition: () => ({
-        allowed: false,
-        error: "No FSM validator",
-        newMode: currentMode,
-      }),
-    };
+/**
+ * `getMachine(name)` for any configured machine, the global counterpart of
+ * `useLocalActions().getMachine`. Unlike {@link useStateMachine} it can be
+ * called in loops, conditions and handlers. Re-renders when any configured
+ * machine's slice changes.
+ *
+ * @beta Added in 0.2; the subscription scope may narrow.
+ */
+export const useMachines = (): { getMachine: (machineName: string) => MachineView } => {
+  const context = useContext(StoreReactContext);
+  if (!context) {
+    throw new Error("useMachines must be used within a StoreProvider");
   }
-
-  return {
-    currentMode,
-    error,
-    allowedTransitions:
-      fsmValidator.getAllowedTransitions?.(machineName, currentMode) || [],
-    canTransitionTo: (targetMode: string) =>
-      fsmValidator.canTransition?.(
-        machineName,
-        store.getState(),
-        currentMode,
-        targetMode,
-      ) || false,
-    validateTransition: (targetMode: string) =>
-      fsmValidator.validateTransition(
-        machineName,
-        store.getState(),
-        currentMode,
-        targetMode,
-      ),
-  };
+  const { fsmValidator } = context.machineContext;
+  const names = fsmValidator?.getMachineNames() ?? [];
+  const slices = useStore<any, Record<string, unknown>>(
+    (state) => Object.fromEntries(names.map((n) => [n, state[n]])),
+    shallowEqual,
+  );
+  const { store } = context;
+  return useMemo(
+    () => ({
+      getMachine: (machineName: string) =>
+        machineView(
+          fsmValidator,
+          machineName,
+          // A name outside the configured set isn't subscribed; read it now.
+          machineName in slices ? slices : store.getState(),
+          store.getState,
+          'useMachines',
+        ),
+    }),
+    [fsmValidator, slices, store],
+  );
 };
