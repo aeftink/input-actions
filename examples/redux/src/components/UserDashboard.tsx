@@ -2,6 +2,7 @@ import { PlusIcon } from '@radix-ui/react-icons';
 import { Box, Button, Card, Checkbox, Flex, Grid, Heading, Select, Text, TextField } from '@radix-ui/themes';
 import { Action, useExecuteActions, useStore } from '@input-actions/core';
 import type { AppStore, Notification } from '../store';
+import { createSampleProjectActions } from '../store/projectActions';
 
 function UserDashboard() {
   // Dashboard reads two slices — split so project-only or notification-only
@@ -35,9 +36,10 @@ function UserDashboard() {
     {
       icon: '🏗️',
       label: 'Create Project',
+      // Same actions as the Projects tab's button, then show the new project.
       action: () => actions([
-        ['action/save', ['ui', 'modal', 'isOpen'], true],
-        ['action/save', ['ui', 'modal', 'type'], 'createProject']
+        ...createSampleProjectActions(),
+        ['action/save', ['ui', 'activeTab'], 'projects']
       ])()
     },
     {

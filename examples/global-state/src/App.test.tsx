@@ -147,6 +147,35 @@ describe('shopping cart', () => {
     expect(screen.getByText('Your cart is empty. Add some products!')).toBeTruthy();
     expect(inspectorStat('Cart Items:')).toBe('0');
   });
+
+  test('a discount applies to the total, capped at 50%', () => {
+    render(<App />);
+    openTab('Shopping Cart');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add to Cart' })[0]); // Laptop, $999.99
+    const discount = screen.getByLabelText('Discount (%)');
+
+    fireEvent.change(discount, { target: { value: '10' } });
+    expect(screen.getByText('Discount (10%):')).toBeTruthy();
+    expect(summary('Total:')).toBe('$899.99');
+
+    fireEvent.change(discount, { target: { value: '80' } });
+    expect(discount).toHaveProperty('value', '50');
+  });
+});
+
+describe('store selector', () => {
+  test('clicking a radio button switches the store once', async () => {
+    render(<App />);
+    const log = vi.mocked(console.log);
+    log.mockClear();
+    fireEvent.click(document.querySelector('input[type=radio][value=redux]')!);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    expect(currentBackend()).toBe('Current: Redux Store');
+    const switches = log.mock.calls.filter(([msg]) => String(msg).startsWith('Switching from'));
+    expect(switches).toHaveLength(1);
+  });
 });
 
 describe('todo list', () => {

@@ -95,11 +95,8 @@ describe('thi.ng example', () => {
     expect(store.canUndo()).toBe(false);
     expect(store.canRedo()).toBe(false);
     expect(screen.getByText('Keep me')).toBeTruthy();
-    // The buttons only refresh on the next store change: clearHistory() does
-    // not notify subscribers, so HistoryBar re-renders when state next moves.
-    fireEvent.change(draftInput(), { target: { value: 'x' } });
-    fireEvent.click(button('← Undo'));
     expect(button('← Undo').disabled).toBe(true);
-    expect(screen.getByText('Keep me')).toBeTruthy();
+    expect(button('Redo →').disabled).toBe(true);
+    expect(button('Clear history').disabled).toBe(true);
   });
 });

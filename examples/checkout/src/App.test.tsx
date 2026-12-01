@@ -1,32 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { Action, StateMachineDefinition } from '@input-actions/core';
+import type { Action } from '@input-actions/core';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // The Redux store is a module singleton, so each test imports a fresh graph.
-// `fixChargeTuple` swaps in a corrected `submitting` onEnter — see the
-// `test.fails` below for the bug it works around.
-async function renderApp({ fixChargeTuple = false } = {}) {
+async function renderApp() {
   vi.resetModules();
-  if (fixChargeTuple) {
-    vi.doMock('./machine', async (importOriginal) => {
-      const mod = await importOriginal<typeof import('./machine')>();
-      const submitting = mod.checkoutMachine.states.submitting;
-      const [, opId, handler, options] = submitting.onEnter![0] as [string, string, string, object];
-      const checkoutMachine: StateMachineDefinition = {
-        ...mod.checkoutMachine,
-        states: {
-          ...mod.checkoutMachine.states,
-          submitting: {
-            ...submitting,
-            onEnter: [['action/async', opId, handler, { strategy: 'prevent', ...options }]],
-          },
-        },
-      };
-      return { ...mod, checkoutMachine };
-    });
-  } else {
-    vi.doUnmock('./machine');
-  }
   const { default: App } = await import('./App');
   render(<App />);
 }
@@ -117,10 +95,7 @@ describe('checkout wizard', () => {
     expect(mode()).toBe('submitting');
   });
 
-  // BUG: machine.ts puts an options object on `action/async-prevent`, but only
-  // `action/async` reads onSuccess/onError from it, so the charge completes
-  // and the machine never leaves `submitting`. Flip to `test` once fixed.
-  test.fails('a successful charge moves the real app on to confirmed', async () => {
+  test('a successful charge moves on to confirmed', async () => {
     approveCharges();
     await renderApp();
     await walkToReview();
@@ -131,7 +106,7 @@ describe('checkout wizard', () => {
 
   test('a confirmed order shows its total and auto-resets to the cart after 5s', async () => {
     approveCharges();
-    await renderApp({ fixChargeTuple: true });
+    await renderApp();
     await walkToReview();
     next();
     await advance(1200);
@@ -149,7 +124,7 @@ describe('checkout wizard', () => {
 
   test('a declined card lands on failed; Try again re-charges and confirms', async () => {
     declineCharges();
-    await renderApp({ fixChargeTuple: true });
+    await renderApp();
     await walkToReview();
     next();
     await advance(1200);

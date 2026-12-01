@@ -148,6 +148,14 @@ describe('useLocalActions — queue strategy', () => {
   });
 });
 
+describe('useLocalActions — actions()', () => {
+  test('an empty list builds a handler that does nothing', () => {
+    const { result } = renderHook(() => useLocalActions({ n: 1 }));
+    expect(() => act(() => result.current.actions([])({}))).not.toThrow();
+    expect(result.current.state).toEqual({ n: 1 });
+  });
+});
+
 describe('useLocalActions — debounce strategy', () => {
   test('coalesces rapid dispatches and fires once after the delay', async () => {
     vi.useFakeTimers();

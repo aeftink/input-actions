@@ -170,8 +170,10 @@ function ShoppingCart() {
                       min="0"
                       max="50"
                       value={cart.discount}
+                      // Clamping needs the typed number, so read it from the
+                      // event here; a placeholder string can't be converted.
                       onChange={(e) => executeActions([
-                        ['action/save', ['cart', 'discount'], Math.min(50, Math.max(0, Number('event/target.value') || 0))]
+                        ['action/save', ['cart', 'discount'], Math.min(50, Math.max(0, Number(e.target.value) || 0))]
                       ], e)}
                       className="discount-input"
                     />
