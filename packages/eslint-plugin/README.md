@@ -1,6 +1,6 @@
 # @input-actions/eslint-plugin
 
-Type-aware lint rules for [input-actions](../../README.md). One rule today:
+Type-aware lint rules for [input-actions](https://github.com/aeftink/input-actions#readme). One rule today:
 **`input-actions/valid-paths`** checks every action path against your app's
 state type, using the TypeScript type checker.
 
@@ -26,7 +26,7 @@ at a time, using the type checker. On the RWA example the rule takes about
 10ms whether the state type is the real one or 10× larger. Enumerating every
 path in the type system added 0.06s to a full type check on the real state
 and 0.5s on the 10× one. Numbers and rationale are in
-[ADR 0024](../../decisions/0024-path-checking-via-lint-rule.md).
+[ADR 0024](https://github.com/aeftink/input-actions/blob/main/decisions/0024-path-checking-via-lint-rule.md).
 
 ## Setup
 
