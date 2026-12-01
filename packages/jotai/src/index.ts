@@ -2,17 +2,17 @@ import { atom, createStore } from 'jotai';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
-/**
- * Jotai adapter — wraps the whole app state in a single root atom held in a
- * dedicated Jotai store. Treats Jotai as a transport layer: gives users who
- * want Jotai-ecosystem interop (devtools extensions, persistence add-ons,
- * sharing the store with other Jotai code) the action vocabulary they get
- * with the other adapters.
- *
- * This intentionally does NOT decompose user state into per-field atoms.
- * The action protocol is path-based — splitting paths into atoms would
- * require a redesign of the action model.
- */
+// Jotai adapter. Wraps the whole app state in a single root atom held in a
+// dedicated Jotai store. Treats Jotai as a transport layer: gives users who
+// want Jotai-ecosystem interop (devtools extensions, persistence add-ons,
+// sharing the store with other Jotai code) the action vocabulary they get
+// with the other adapters.
+//
+// It intentionally does NOT decompose user state into per-field atoms.
+// The action protocol is path-based; splitting paths into atoms would
+// require a redesign of the action model.
+
+/** Options for `createJotaiStore` and `createJotaiStoreSync`. */
 export interface JotaiAdapterOptions {
   /**
    * An existing Jotai store to share. Defaults to a freshly-created one.
@@ -25,6 +25,7 @@ export interface JotaiAdapterOptions {
   store?: any;
 }
 
+/** The `Store` that `createJotaiStore` and `createJotaiStoreSync` return: app state in one root atom. */
 export class JotaiAdapter<TState = any> implements Store<TState> {
   private initialState: TState;
   private rootAtom: any;

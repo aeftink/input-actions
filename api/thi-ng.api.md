@@ -40,7 +40,7 @@ export class ThingAdapter<TState = any> implements Store<TState> {
     undo(): TState | undefined;
 }
 
-// @public (undocumented)
+// @public
 export interface ThingAdapterOptions {
     atom?: any;
     history?: boolean | {

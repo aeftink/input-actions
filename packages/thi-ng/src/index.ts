@@ -2,6 +2,7 @@ import { Atom, History } from '@thi.ng/atom';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
+/** Options for `createThingStore` and `createThingStoreSync`. */
 export interface ThingAdapterOptions {
   /**
    * Use an existing `Atom<T>` instead of creating one. Lets vanilla thi.ng

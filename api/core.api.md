@@ -9,99 +9,87 @@ import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { default as React_2 } from 'react';
 import { ReactNode as ReactNode_2 } from 'react';
 
-// @public (undocumented)
+// @public
 export type Action = ['action/save', string[], any] | ['action/toggle', string[]] | ['action/increment', string[], number?] | ['action/decrement', string[], number?] | ['action/push', string[], any] | ['action/remove', string[], any] | ['action/delete', string[]] | ['action/merge', string[], Record<string, any>] | ['action/reset', string[]?] | ['action/batch', Action[]] | ['action/event', EventAction] | ['action/async', string, string, (AsyncConcurrencyStrategy | AsyncOptions)?, ...any[]] | ['action/async-prevent', string, string, ...any[]] | ['action/async-cancel', string, string, ...any[]] | ['action/async-queue', string, string, ...any[]] | ['action/async-debounce', string, string, number?, ...any[]] | ['machine/transition', string, string, ...Action[]] | ['machine/transition-if', string, string, Action[], Action[]] | ['machine/force', string, string, ...Action[]] | ['machine/sequence', string, Array<{
     mode: string;
     actions?: Action[];
 }>] | ['machine/retry', string, string, number, Action[]] | ['machine/delay', string, string, number, Action[]];
 
-// @public (undocumented)
+// @public
 export type ActionBinding<P = any> = Action[] | ((params: P, ...args: any[]) => Action[]);
 
-// @public (undocumented)
+// @public
 export type ActionType = Action[0];
 
 // @public
 export function applyAction<TState>(state: TState, action: Action, initialState: TState): TState;
 
-// @public (undocumented)
+// @public
 export type AppState = Record<string, any>;
 
-// @public (undocumented)
+// @public
 export const asyncAction: (operationId: string, handler: string, strategy?: AsyncConcurrencyStrategy, ...args: any[]) => Action;
 
-// @public (undocumented)
+// @public
 export const asyncCancel: (operationId: string, handler: string, ...args: any[]) => Action;
 
-// @public (undocumented)
+// @public
 export type AsyncConcurrencyStrategy = 'allow' | 'prevent' | 'cancel' | 'queue' | 'debounce';
 
-// @public (undocumented)
+// @public
 export const asyncDebounce: (operationId: string, handler: string, delay: number, ...args: any[]) => Action;
 
-// @public (undocumented)
+// @public
 export type AsyncHandler = (...args: any[]) => Promise<any>;
 
-// @public (undocumented)
+// @public
 export interface AsyncHandlers {
     // (undocumented)
     [key: string]: AsyncHandler;
 }
 
-// @public (undocumented)
+// @public
 export interface AsyncOperation {
-    // (undocumented)
     abortController?: AbortController;
-    // (undocumented)
     data?: any;
-    // (undocumented)
     endTime?: number;
-    // (undocumented)
     error?: string;
-    // (undocumented)
     id: string;
-    // (undocumented)
     startTime?: number;
-    // (undocumented)
     status: 'idle' | 'loading' | 'success' | 'error' | 'cancelled';
-    // (undocumented)
     strategy?: AsyncConcurrencyStrategy;
 }
 
-// @public (undocumented)
+// @public
 export interface AsyncOptions {
-    // (undocumented)
     delay?: number;
-    // (undocumented)
     onError?: Action[];
-    // (undocumented)
     onSuccess?: Action[];
-    // (undocumented)
     strategy?: AsyncConcurrencyStrategy;
 }
 
-// @public (undocumented)
+// @public
 export const asyncPrevent: (operationId: string, handler: string, ...args: any[]) => Action;
 
-// @public (undocumented)
+// @public
 export const asyncQueue: (operationId: string, handler: string, ...args: any[]) => Action;
 
-// @public (undocumented)
+// @public
 export const autoSave: (operationId: string, handler: string, delay: number | undefined, fieldPath: string[]) => Action[];
 
-// @public (undocumented)
+// @public
 export const batch: (actions: Action[]) => Action;
 
 // @beta
 export function before(from: string, to: string): boolean;
 
-// @public (undocumented)
+// @public
 export type BindingEntry = MachineRootedBindingEntry | EventBindingMap;
 
 // @public
 export type BindingParams<E> = [FactoryParams<ValueAt<EventMapsOf<E>, KeysOf<EventMapsOf<E>>>>] extends [never] ? [params?: undefined] : [params: UnionToIntersection<FactoryParams<ValueAt<EventMapsOf<E>, KeysOf<EventMapsOf<E>>>>>];
 
-// @public (undocumented)
+// @public
 export type BindingsRecord = Record<string, BindingEntry>;
 
 // @public
@@ -137,7 +125,7 @@ export type ComponentType<P = {}> = ComponentType_2<P>;
 // @public
 export const configureLogging: (config: Partial<LoggerConfig>) => void;
 
-// @public (undocumented)
+// @public
 export const createArray: (path: string[]) => {
     add: (item: any) => Action;
     remove: (item: any) => Action;
@@ -145,10 +133,10 @@ export const createArray: (path: string[]) => {
     set: (items: any[]) => Action;
 };
 
-// @public (undocumented)
+// @public
 export const createComponentLogger: (componentName: string) => Logger;
 
-// @public (undocumented)
+// @public
 export const createCounter: (path: string[]) => {
     increment: (amount?: number) => Action;
     decrement: (amount?: number) => Action;
@@ -156,7 +144,7 @@ export const createCounter: (path: string[]) => {
     set: (value: number) => Action;
 };
 
-// @public (undocumented)
+// @public
 export const createObject: (path: string[]) => {
     merge: (obj: Record<string, any>) => Action;
     set: (obj: Record<string, any>) => Action;
@@ -164,20 +152,20 @@ export const createObject: (path: string[]) => {
     setField: (field: string, value: any) => Action;
 };
 
-// @public (undocumented)
+// @public
 export const createSimpleStore: <TState = any>(initialState: TState) => Store<TState>;
 
-// @public (undocumented)
+// @public
 export const createStoreLogger: (storeType: string) => Logger;
 
-// @public (undocumented)
+// @public
 export const createToggle: (path: string[]) => {
     toggle: () => Action;
     enable: () => Action;
     disable: () => Action;
 };
 
-// @public (undocumented)
+// @public
 export const createValidation: (fieldPath: string[], operationId: string, handler: string) => {
     validateOnChange: () => Action[];
     validateOnBlur: () => Action[];
@@ -204,34 +192,34 @@ export interface DateInputProps extends UIComponentProps {
 // @public @deprecated (undocumented)
 export const debug: (message: string, ...args: any[]) => void;
 
-// @public (undocumented)
+// @public
 export const decrement: (path: string[], amount?: number) => Action;
 
-// @public (undocumented)
+// @public
 export function defineBindings<T extends BindingsRecord>(bindings: T): T;
 
-// @public (undocumented)
+// @public
 export const del: (path: string[]) => Action;
 
-// @public (undocumented)
+// @public
 export const disableLogging: () => void;
 
-// @public (undocumented)
+// @public
 export const enableDebugLogging: () => void;
 
-// @public (undocumented)
+// @public
 export const enableVerboseLogging: () => void;
 
 // @public @deprecated (undocumented)
 export const error: (message: string, ...args: any[]) => void;
 
-// @public (undocumented)
+// @public
 export type EventAction = 'event/preventDefault' | 'event/stopPropagation';
 
-// @public (undocumented)
+// @public
 export type EventBindingMap = Record<string, ActionBinding>;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface EventExtractionContext {
     // (undocumented)
     event?: React.SyntheticEvent;
@@ -239,7 +227,7 @@ export interface EventExtractionContext {
     target?: HTMLElement;
 }
 
-// @public (undocumented)
+// @public
 export type EventPlaceholder = 'event/target.value' | 'event/target.checked' | 'event/target.selectedIndex' | 'event/target.files' | 'event/key' | 'event/keyCode' | 'event/clientX' | 'event/clientY' | 'event/preventDefault' | 'event/stopPropagation' | 'event/target.dataset' | 'event/timestamp' | 'event/type' | 'event/arg' | `event/arg.${number}`;
 
 // @public @deprecated (undocumented)
@@ -268,7 +256,7 @@ export function HydrateStore(input: {
     children?: ReactNode_2;
 }): JSX_2.Element;
 
-// @public (undocumented)
+// @public
 export const increment: (path: string[], amount?: number) => Action;
 
 // @public @deprecated (undocumented)
@@ -277,7 +265,7 @@ export const info: (message: string, ...args: any[]) => void;
 // @beta
 export function isNumeric(value: string | undefined): boolean;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface LocalActionsOptions<T> {
     // (undocumented)
     asyncHandlers?: AsyncHandlers;
@@ -285,43 +273,31 @@ export interface LocalActionsOptions<T> {
     initialState: T;
 }
 
-// @public (undocumented)
+// @public
 export class Logger {
     constructor(config?: Partial<LoggerConfig>);
-    // (undocumented)
     debug(message: string, ...args: any[]): void;
-    // (undocumented)
     error(message: string, ...args: any[]): void;
-    // (undocumented)
     static getGlobalConfig(): LoggerConfig;
-    // (undocumented)
     info(message: string, ...args: any[]): void;
-    // (undocumented)
     static setGlobalConfig(config: Partial<LoggerConfig>): void;
-    // (undocumented)
     warn(message: string, ...args: any[]): void;
 }
 
 // @public @deprecated (undocumented)
 export const logger: Logger;
 
-// @public (undocumented)
+// @public
 export interface LoggerConfig {
-    // (undocumented)
     colorize?: boolean;
-    // (undocumented)
     customHandler?: (level: LogLevel, message: string, ...args: any[]) => void;
-    // (undocumented)
     enableStackTrace?: boolean;
-    // (undocumented)
     enableTimestamp?: boolean;
-    // (undocumented)
     level: LogLevel;
-    // (undocumented)
     prefix?: string;
 }
 
-// @public (undocumented)
+// @public
 export enum LogLevel {
     // (undocumented)
     DEBUG = 0,
@@ -335,7 +311,7 @@ export enum LogLevel {
     WARN = 2
 }
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export interface MachineExecutionContext {
     // (undocumented)
     fsmValidator?: StateMachineValidator;
@@ -350,13 +326,10 @@ export interface MachineExecutionContext {
     scheduleDelayedAction?: (action: Action, delayMs: number) => void;
 }
 
-// @public (undocumented)
+// @public
 export interface MachineRootedBindingEntry {
-    // (undocumented)
     default?: EventBindingMap;
-    // (undocumented)
     machine: string;
-    // (undocumented)
     modes: Record<string, EventBindingMap>;
 }
 
@@ -375,7 +348,7 @@ export function maxLength(value: string | undefined, max: number): boolean;
 // @beta
 export function maxValue(value: string | number | undefined, max: number): boolean;
 
-// @public (undocumented)
+// @public
 export const merge: (path: string[], obj: Record<string, any>) => Action;
 
 // @beta
@@ -384,10 +357,10 @@ export function minLength(value: string | undefined, min: number): boolean;
 // @beta
 export function minValue(value: string | number | undefined, min: number): boolean;
 
-// @public (undocumented)
+// @public
 export const preventDefault: () => Action;
 
-// @public (undocumented)
+// @public
 export const push: (path: string[], item: any) => Action;
 
 // @public @deprecated (undocumented)
@@ -402,34 +375,34 @@ export type RegisteredBindings = Register extends {
     bindings: infer B extends BindingsRecord;
 } ? B : BindingsRecord;
 
-// @public (undocumented)
+// @public
 export const remove: (path: string[], item: any) => Action;
 
 // @beta
 export function required(value: any): boolean;
 
-// @public (undocumented)
+// @public
 export const reset: (path?: string[]) => Action;
 
 // @public
 export const save: (path: string[], value: any) => Action;
 
-// @public (undocumented)
+// @public
 export const saveCheckbox: (path: string[]) => Action;
 
-// @public (undocumented)
+// @public
 export const saveFiles: (path: string[]) => Action;
 
-// @public (undocumented)
+// @public
 export const saveInput: (path: string[]) => Action;
 
-// @public (undocumented)
+// @public
 export const searchAsYouType: (operationId: string, handler: string, queryPath: string[], delay?: number) => Action[];
 
-// @public (undocumented)
+// @public
 export const setDevelopmentLogging: () => void;
 
-// @public (undocumented)
+// @public
 export const setProductionLogging: () => void;
 
 // @public @deprecated (undocumented)
@@ -449,28 +422,22 @@ export class SimpleStore<TState = any> implements Store<TState> {
     subscribe(listener: (state: TState) => void): () => void;
 }
 
-// @public (undocumented)
+// @public
 export interface StateDefinition {
-    // (undocumented)
     allowedTransitions: string[];
-    // (undocumented)
     invariants?: (state: any) => string | null;
-    // (undocumented)
     onEnter?: Action[];
-    // (undocumented)
     onExit?: Action[];
 }
 
-// @public (undocumented)
+// @public
 export interface StateMachineDefinition {
     initialState: string;
-    // (undocumented)
     name: string;
-    // (undocumented)
     states: Record<string, StateDefinition>;
 }
 
-// @public (undocumented)
+// @public
 export class StateMachineValidator {
     constructor(machines: StateMachineDefinition[]);
     canTransition(machineName: string, currentState: any, fromMode: string | undefined, toMode: string): boolean;
@@ -482,7 +449,7 @@ export class StateMachineValidator {
     validateTransition(machineName: string, currentState: any, fromMode: string | undefined, toMode: string): TransitionResult;
 }
 
-// @public (undocumented)
+// @public
 export const stopPropagation: () => Action;
 
 // @public
@@ -507,27 +474,23 @@ export const StoreProvider: React_2.FC<{
     children: React_2.ReactNode;
 }>;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export type StoreSubscriptionCallback<T> = (state: T) => void;
 
-// @public (undocumented)
+// @public @deprecated (undocumented)
 export type StoreUnsubscribe = () => void;
 
-// @public (undocumented)
+// @public
 export const submitForm: (operationId: string, handler: string, formData: any) => Action[];
 
-// @public (undocumented)
+// @public
 export const toggle: (path: string[]) => Action;
 
-// @public (undocumented)
+// @public
 export interface TransitionResult {
-    // (undocumented)
     allowed: boolean;
-    // (undocumented)
     error?: string;
-    // (undocumented)
     newMode: string;
-    // (undocumented)
     sideEffects?: Action[];
 }
 
@@ -625,7 +588,7 @@ export function validateBindings(bindings: BindingsRecord, validator: StateMachi
 // @beta
 export function validateDate(value: string | undefined): string | undefined;
 
-// @public (undocumented)
+// @public
 export const validateOnBlur: (operationId: string, handler: string, fieldPath: string[]) => Action[];
 
 // @beta

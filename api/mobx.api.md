@@ -31,7 +31,7 @@ export class MobxAdapter<TState = any> implements Store<TState> {
     subscribe(listener: (state: TState) => void): () => void;
 }
 
-// @public (undocumented)
+// @public
 export interface MobxAdapterOptions {
     box?: any;
 }

@@ -2,6 +2,7 @@ import { observable, reaction, runInAction } from 'mobx';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
+/** Options for `createMobxStore` and `createMobxStoreSync`. */
 export interface MobxAdapterOptions {
   /**
    * An existing MobX `observable.box` to share. Defaults to a freshly-

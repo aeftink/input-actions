@@ -9,9 +9,17 @@ import type {
   MachineRootedBindingEntry,
 } from './types.js';
 
-// Identity helper whose only purpose is type inference at the definition site.
-// Returns its argument unchanged so consumers can `typeof appBindings` later if
-// they want to flow exact key types through their own helpers. See ADR 0021.
+/**
+ * Declare an app's bindings: ids mapped to event maps, flat or machine-rooted.
+ * Returns its argument unchanged; it exists so the exact ids and events are
+ * inferred, which `Register` then uses to type `useBoundActions` (ADR 0021).
+ *
+ * ```ts
+ * export const appBindings = defineBindings({
+ *   'todo.add': { onClick: [['action/push', ['todos'], 'event/arg']] },
+ * });
+ * ```
+ */
 export function defineBindings<T extends BindingsRecord>(bindings: T): T {
   return bindings;
 }
