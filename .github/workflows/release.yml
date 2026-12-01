@@ -118,11 +118,12 @@ jobs:
       # Only the Changesets CLI is needed here, and no install scripts run
       # in a job that can publish.
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      # Trusted publishing needs no secret. NPM_TOKEN is only for the first
-      # release, before the packages exist on npm (see ADR 0029); pnpm falls
-      # back to it when OIDC isn't configured. A project .npmrc can't read
-      # env vars under pnpm, so it goes in the home one.
-      - name: Configure npm token (first release only)
+      # Publishing uses npm trusted publishing (OIDC); there is no NPM_TOKEN
+      # secret. This step only runs if one is added back, e.g. to bootstrap
+      # a new package that must exist on npm before it can be trusted
+      # (ADR 0029). A project .npmrc can't read env vars under pnpm, so it
+      # goes in the home one.
+      - name: Configure npm token (bootstrap only)
         if: env.NPM_TOKEN != ''
         run: echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > ~/.npmrc
       - uses: changesets/action/publish@v2
