@@ -80,7 +80,7 @@ export const asyncCancel = (
   ...args: any[]
 ): Action => ['action/async-cancel', operationId, handler, ...args];
 
-/** `asyncAction` with the `'debounce'` strategy: start only after `delay` ms without another call. */
+/** `asyncAction` with the `'debounce'` strategy: start only after `delay` ms without another call, aborting the previous call if it's still running. */
 export const asyncDebounce = (
   operationId: string,
   handler: string,
@@ -143,10 +143,9 @@ export const autoSave = (
 ];
 
 /**
- * For a search box's `onChange`: save the query to `queryPath` and run
- * `handler` with it, cancelling the previous request.
- *
- * @param delay - Currently unused: the search restarts on every keystroke.
+ * For a search box's `onChange`: save the query to `queryPath`, then run
+ * `handler` with it once typing pauses for `delay` ms. A search still
+ * running when the next one starts is aborted.
  */
 export const searchAsYouType = (
   operationId: string,
@@ -155,7 +154,7 @@ export const searchAsYouType = (
   delay = 300
 ): Action[] => [
   saveInput(queryPath),
-  asyncCancel(operationId, handler, 'event/target.value')
+  asyncDebounce(operationId, handler, delay, 'event/target.value')
 ];
 
 /** Action builders for a number at `path`: `increment`, `decrement`, `reset` (to 0) and `set`. */

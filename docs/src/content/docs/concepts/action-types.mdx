@@ -268,7 +268,7 @@ Shorthand for `queue`. Subsequent dispatches with the same `opId` are appended t
 ['action/async-debounce', opId, handlerName, delayMs: number, ...args]
 ```
 
-Shorthand for `debounce`. Coalesces rapid dispatches; only the latest fires after `delayMs` of silence.
+Shorthand for `debounce`. Coalesces rapid dispatches; only the latest fires after `delayMs` of silence. If the previous call is still running when it fires, that call is aborted, so a slow earlier response can't overwrite a newer one. The `searchAsYouType(opId, handler, queryPath, delay)` helper pairs this with saving the input.
 
 ```ts
 ['action/async-debounce', 'search', 'searchMessages', 200, query]

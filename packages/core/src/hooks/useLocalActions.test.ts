@@ -172,6 +172,34 @@ describe('useLocalActions — debounce strategy', () => {
     // Last dispatch's args win.
     expect(handler.mock.calls[0][0]).toBe('c');
   });
+
+  test('aborts a call still running when the next one starts', async () => {
+    vi.useFakeTimers();
+    const h = deferredHandler();
+    const { result } = renderHook(() =>
+      useLocalActions({ results: '' }, { search: h.fn }),
+    );
+    const search = (q: string): any => [
+      'action/async',
+      'q',
+      'search',
+      { strategy: 'debounce', delay: 100, onSuccess: [['action/save', ['results'], q]] },
+      q,
+    ];
+
+    act(() => result.current.dispatch(search('a')));
+    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+    act(() => result.current.dispatch(search('ab')));
+    await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+
+    expect(h.calls).toEqual([['a'], ['ab']]);
+    expect(h.signals[0].aborted).toBe(true);
+    await act(async () => { h.resolvers[1]('ok'); });
+    // The first call's late result can't land over the second's.
+    await act(async () => { h.resolvers[0]('stale'); });
+    expect(result.current.state.results).toBe('ab');
+    expect(result.current.getAsyncOp('q')?.status).toBe('success');
+  });
 });
 
 describe('useLocalActions — action-level onSuccess / onError', () => {
