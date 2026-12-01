@@ -2,7 +2,7 @@ import { HamburgerMenuIcon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
 import { Badge, Box, Button, Flex, Heading, IconButton, Text, TextField } from '@radix-ui/themes';
 import {
     Action,
-    Logger,
+    configureLogging,
     LogLevel,
     StoreProvider,
     useExecuteActions,
@@ -16,7 +16,7 @@ import UserDashboard from './components/UserDashboard';
 import { createAppStore, type AppStore, type StoreInstance } from './store';
 
 // Enable debug logging to see Redux actions
-Logger.setGlobalConfig({ level: LogLevel.DEBUG });
+configureLogging({ level: LogLevel.DEBUG });
 
 function App() {
   const storeRef = useRef<StoreInstance | null>(null);

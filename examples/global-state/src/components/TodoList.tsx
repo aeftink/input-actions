@@ -1,4 +1,4 @@
-import { executeActions, useDispatch, useStore } from '@input-actions/core';
+import { useExecuteActions, useStore } from '@input-actions/core';
 
 interface Todo {
   id: string;
@@ -11,7 +11,7 @@ function TodoList() {
   // Subscribe only to the todos slice — user/cart updates won't re-render
   // this view.
   const todos = useStore<any, any>((s) => s.todos);
-  const dispatch = useDispatch();
+  const executeActions = useExecuteActions();
 
   // Filter todos based on current filter
   const filteredTodos = todos.items.filter((todo: Todo) => {
@@ -40,7 +40,7 @@ function TodoList() {
         ['action/push', ['todos', 'items'], newTodo],
         ['action/save', ['todos', 'newTodoText'], '']
       ]]
-    ], dispatch);
+    ]);
   };
 
   const toggleTodo = (todoId: string) => {
@@ -48,19 +48,19 @@ function TodoList() {
       ['action/save', ['todos', 'items'], todos.items.map((todo: Todo) =>
         todo.id === todoId ? { ...todo, completed: !todo.completed } : todo
       )]
-    ], dispatch);
+    ]);
   };
 
   const deleteTodo = (todoId: string) => {
     executeActions([
       ['action/save', ['todos', 'items'], todos.items.filter((todo: Todo) => todo.id !== todoId)]
-    ], dispatch);
+    ]);
   };
 
   const clearCompleted = () => {
     executeActions([
       ['action/save', ['todos', 'items'], todos.items.filter((todo: Todo) => !todo.completed)]
-    ], dispatch);
+    ]);
   };
 
   const completedCount = todos.items.filter((todo: Todo) => todo.completed).length;
@@ -79,7 +79,7 @@ function TodoList() {
             placeholder="What needs to be done?"
             onInput={(e) => executeActions([
               ['action/save', ['todos', 'newTodoText'], 'event/target.value']
-            ], dispatch, e)}
+            ], e)}
             onKeyPress={(e) => {
               if (e.key === 'Enter') {
                 addTodo();
@@ -117,7 +117,7 @@ function TodoList() {
           className={`filter-btn ${todos.filter === 'all' ? 'active' : ''}`}
           onClick={() => executeActions([
             ['action/save', ['todos', 'filter'], 'all']
-          ], dispatch)}
+          ])}
         >
           All
         </button>
@@ -125,7 +125,7 @@ function TodoList() {
           className={`filter-btn ${todos.filter === 'active' ? 'active' : ''}`}
           onClick={() => executeActions([
             ['action/save', ['todos', 'filter'], 'active']
-          ], dispatch)}
+          ])}
         >
           Active
         </button>
@@ -133,7 +133,7 @@ function TodoList() {
           className={`filter-btn ${todos.filter === 'completed' ? 'active' : ''}`}
           onClick={() => executeActions([
             ['action/save', ['todos', 'filter'], 'completed']
-          ], dispatch)}
+          ])}
         >
           Completed
         </button>
@@ -196,7 +196,7 @@ function TodoList() {
               ...todo,
               completed: true
             }))]
-          ], dispatch)}
+          ])}
           disabled={activeCount === 0}
           className="button small"
         >
@@ -209,7 +209,7 @@ function TodoList() {
               ...todo,
               completed: false
             }))]
-          ], dispatch)}
+          ])}
           disabled={completedCount === 0}
           className="button small"
         >
@@ -223,7 +223,7 @@ function TodoList() {
               ['action/save', ['todos', 'newTodoText'], ''],
               ['action/save', ['todos', 'filter'], 'all']
             ]]
-          ], dispatch)}
+          ])}
           disabled={todos.items.length === 0}
           className="button small secondary"
         >

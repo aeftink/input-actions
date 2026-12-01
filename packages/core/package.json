@@ -1,7 +1,7 @@
 {
   "name": "@input-actions/core",
   "version": "0.1.1",
-  "description": "Core of the input-actions library — executor, hooks, state machines, async, SimpleStore.",
+  "description": "Core of the input-actions library \u2014 executor, hooks, state machines, async, SimpleStore.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./adapter": {
+      "types": "./dist/adapter.d.ts",
+      "default": "./dist/adapter.js"
     },
     "./package.json": "./package.json"
   },

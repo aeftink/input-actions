@@ -184,12 +184,14 @@ export interface MachineExecutionContext {
 }
 
 // Form field structure (for global state)
+/** @deprecated Unused by the library and its examples. Define your own component props. */
 export interface FormField {
   value: string;
   validating?: boolean;
 }
 
 // Generic UI component props
+/** @deprecated Unused by the library and its examples. Define your own component props. */
 export interface UIComponentProps {
   id?: string;
   class?: string;
@@ -201,6 +203,7 @@ export interface UIComponentProps {
 }
 
 // Date input props
+/** @deprecated Unused by the library and its examples. Define your own component props. */
 export interface DateInputProps extends UIComponentProps {
   placeholder: string;
   value: string;
@@ -210,6 +213,7 @@ export interface DateInputProps extends UIComponentProps {
 }
 
 // Button props
+/** @deprecated Unused by the library and its examples. Define your own component props. */
 export interface ButtonProps extends UIComponentProps {
   text: string;
   enabled?: boolean;

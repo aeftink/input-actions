@@ -74,7 +74,7 @@ const updateProfile = () => executeActions([
   ['action/save', ['user', 'name'], 'John Doe'],
   ['action/toggle', ['user', 'preferences', 'notifications']],
   ['action/increment', ['user', 'loginCount'], 1]
-], dispatch);
+]);
 ```
 
 ### Complex Nested Updates
@@ -84,7 +84,7 @@ const updateProfile = () => executeActions([
   value={state.user.preferences.theme}
   onChange={(e) => executeActions([
     ['action/save', ['user', 'preferences', 'theme'], 'event/target.value']
-  ], dispatch, e)}
+  ], e)}
 >
 ```
 
@@ -104,12 +104,12 @@ const addToCart = (product) => {
             : item
         )
       ]
-    ], dispatch);
+    ]);
   } else {
     // Add new item
     executeActions([
       ['action/push', ['cart', 'items'], { ...product, quantity: 1 }]
-    ], dispatch);
+    ]);
   }
 };
 ```
@@ -125,14 +125,14 @@ const toggleTodo = (todoId) => executeActions([
         : todo
     )
   ]
-], dispatch);
+]);
 
 // Batch operations
 const markAllComplete = () => executeActions([
   ['action/save', ['todos', 'items'],
     todos.items.map(todo => ({ ...todo, completed: true }))
   ]
-], dispatch);
+]);
 ```
 
 ### State Reset Operations
@@ -140,7 +140,7 @@ const markAllComplete = () => executeActions([
 // Reset specific sections
 const resetProfile = () => executeActions([
   ['action/save', ['user'], initialState.user]
-], dispatch);
+]);
 
 // Batch reset multiple sections
 const resetAll = () => executeActions([
@@ -149,7 +149,7 @@ const resetAll = () => executeActions([
     ['action/save', ['cart', 'items'], []],
     ['action/save', ['todos', 'items'], []]
   ]]
-], dispatch);
+]);
 ```
 
 ## Architecture Benefits

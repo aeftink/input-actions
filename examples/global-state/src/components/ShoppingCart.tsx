@@ -1,4 +1,4 @@
-import { executeActions, useDispatch, useStore } from '@input-actions/core';
+import { useExecuteActions, useStore } from '@input-actions/core';
 
 interface CartItem {
   id: string;
@@ -18,7 +18,7 @@ const SAMPLE_PRODUCTS = [
 function ShoppingCart() {
   // Subscribe only to the cart slice.
   const cart = useStore<any, any>((s) => s.cart);
-  const dispatch = useDispatch();
+  const executeActions = useExecuteActions();
 
   // Calculate totals
   const subtotal = cart.items.reduce((sum: number, item: CartItem) => sum + (item.price * item.quantity), 0);
@@ -36,7 +36,7 @@ function ShoppingCart() {
             ? { ...item, quantity: item.quantity + 1 }
             : item
         )]
-      ], dispatch);
+      ]);
     } else {
       // Add new item to cart
       executeActions([
@@ -46,7 +46,7 @@ function ShoppingCart() {
           price: product.price,
           quantity: 1
         }]
-      ], dispatch);
+      ]);
     }
   };
 
@@ -62,13 +62,13 @@ function ShoppingCart() {
           ? { ...item, quantity: newQuantity }
           : item
       )]
-    ], dispatch);
+    ]);
   };
 
   const removeFromCart = (itemId: string) => {
     executeActions([
       ['action/save', ['cart', 'items'], cart.items.filter((item: CartItem) => item.id !== itemId)]
-    ], dispatch);
+    ]);
   };
 
   const clearCart = () => {
@@ -77,7 +77,7 @@ function ShoppingCart() {
         ['action/save', ['cart', 'items'], []],
         ['action/save', ['cart', 'discount'], 0]
       ]]
-    ], dispatch);
+    ]);
   };
 
   return (
@@ -172,7 +172,7 @@ function ShoppingCart() {
                       value={cart.discount}
                       onChange={(e) => executeActions([
                         ['action/save', ['cart', 'discount'], Math.min(50, Math.max(0, Number('event/target.value') || 0))]
-                      ], dispatch, e)}
+                      ], e)}
                       className="discount-input"
                     />
                   </label>
