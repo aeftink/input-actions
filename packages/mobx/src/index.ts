@@ -1,3 +1,8 @@
+/**
+ * Store adapter for MobX: app state in an `observable.box`, readable from `autorun` and `reaction`.
+ *
+ * @packageDocumentation
+ */
 import { observable, reaction, runInAction } from 'mobx';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';

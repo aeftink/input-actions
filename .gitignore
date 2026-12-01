@@ -72,3 +72,6 @@ next-env.d.ts
 
 # Packed tarballs (pnpm pack, smoke tests)
 *.tgz
+
+# Generated API reference (docs/astro.config.mjs)
+docs/src/content/docs/api/*/

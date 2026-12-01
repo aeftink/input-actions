@@ -1,3 +1,8 @@
+/**
+ * Store adapter for `@thi.ng/atom`, with optional undo and redo through `History`.
+ *
+ * @packageDocumentation
+ */
 import { Atom, History } from '@thi.ng/atom';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';

@@ -1,3 +1,8 @@
+/**
+ * Hooks, the action executor, state machines, bindings and the built-in store.
+ *
+ * @packageDocumentation
+ */
 // @input-actions/core public API.
 
 import type { ComponentType as _ComponentType, ReactNode as _ReactNode } from 'react';

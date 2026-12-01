@@ -1,3 +1,8 @@
+/**
+ * Store adapter for Jotai: app state in one root atom, in a Jotai store you can share.
+ *
+ * @packageDocumentation
+ */
 import { atom, createStore } from 'jotai';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';

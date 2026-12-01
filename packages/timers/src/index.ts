@@ -1,3 +1,8 @@
+/**
+ * Clock, countdown, expiry and time-ago hooks on one shared clock.
+ *
+ * @packageDocumentation
+ */
 // Shared external store + low-level hook
 export { subscribe, getSnapshot } from './clock.js';
 export { useClock } from './useClock.js';

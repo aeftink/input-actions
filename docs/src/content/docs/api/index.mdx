@@ -1,0 +1,19 @@
+---
+title: API reference
+description: Every export of every @input-actions package, generated from the source and its TSDoc.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Generated from each package's source and doc comments on every docs build, so it matches `main`. For how the pieces fit together, start with the [concepts](/concepts/actions-as-data/); this section is for looking up a signature.
+
+Items marked **Deprecated** still work and are kept until the review before 1.0. Items marked **Beta** may change in a minor release. See the [semver policy](https://github.com/aeftink/input-actions/blob/main/decisions/0031-api-surface-and-semver.md).
+
+<CardGrid>
+  <LinkCard title="@input-actions/core" description="Hooks, the action executor, machines, bindings, the built-in store, and action helpers." href="/api/core/readme/" />
+  <LinkCard title="@input-actions/core/adapter" description="What a store adapter needs: the shared reducer and a logger." href="/api/core-adapter/readme/" />
+  <LinkCard title="Store adapters" description="Redux Toolkit, Zustand, Jotai, MobX and thi.ng/atom." href="/api/redux/readme/" />
+  <LinkCard title="@input-actions/timers" description="Clock, countdown, expiry and time-ago hooks, plus test helpers." href="/api/timers/readme/" />
+</CardGrid>
+
+The ESLint plugin's rule is documented with the plugin rather than here: it's configured, not called.

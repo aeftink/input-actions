@@ -633,6 +633,4 @@ export function validUrl(url: string | undefined): boolean;
 // @public @deprecated (undocumented)
 export const warn: (message: string, ...args: any[]) => void;
 
-// (No @packageDocumentation comment for this package)
-
 ```
