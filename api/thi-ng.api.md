@@ -4,8 +4,8 @@
 
 ```ts
 
-import type { Action } from '@input-actions/core';
-import type { Store } from '@input-actions/core';
+import type { Action } from '@input-actions/core/adapter';
+import type { Store } from '@input-actions/core/adapter';
 
 // @public
 export const createThingStore: <TState = any>(initialState: TState, options?: ThingAdapterOptions) => Promise<ThingAdapter<TState>>;
@@ -13,10 +13,10 @@ export const createThingStore: <TState = any>(initialState: TState, options?: Th
 // @public
 export const createThingStoreSync: <TState = any>(initialState: TState, options?: ThingAdapterOptions) => ThingAdapter<TState>;
 
-// @public (undocumented)
+// @public
 export const ensureThingAtomLoaded: () => Promise<boolean>;
 
-// @public (undocumented)
+// @public
 export const isThingAtomAvailable: () => boolean;
 
 // @public

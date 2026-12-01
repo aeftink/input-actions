@@ -4,8 +4,8 @@
 
 ```ts
 
-import type { Action } from '@input-actions/core';
-import type { Store } from '@input-actions/core';
+import type { Action } from '@input-actions/core/adapter';
+import type { Store } from '@input-actions/core/adapter';
 
 // @public
 export const createJotaiStore: <TState = any>(initialState: TState, options?: JotaiAdapterOptions) => Promise<Store<TState>>;
@@ -13,10 +13,10 @@ export const createJotaiStore: <TState = any>(initialState: TState, options?: Jo
 // @public
 export const createJotaiStoreSync: <TState = any>(initialState: TState, options?: JotaiAdapterOptions) => Store<TState>;
 
-// @public (undocumented)
+// @public
 export const ensureJotaiLoaded: () => Promise<boolean>;
 
-// @public (undocumented)
+// @public
 export const isJotaiAvailable: () => boolean;
 
 // @public (undocumented)
