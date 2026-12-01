@@ -35,3 +35,4 @@ Sequentially numbered ADRs. See [0000](0000-decision-log-format.md) for the form
 | [0028](0028-esm-only-packages.md) | Packages ship as native ESM only | accepted | 2026-11-30 | packaging, build, tooling |
 | [0029](0029-release-process.md) | Lockstep releases with Changesets, published from CI by trusted publishing | accepted | 2026-11-30 | packaging, release, tooling, ci |
 | [0030](0030-public-api-trim.md) | Deprecate accidental exports; add core/adapter and configureLogging | accepted | 2026-12-01 | api, packaging, logging |
+| [0031](0031-api-surface-and-semver.md) | Track the public API in checked-in reports; semver and deprecation policy | accepted | 2026-12-01 | api, release, tooling, ci |

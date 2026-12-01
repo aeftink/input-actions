@@ -28,6 +28,7 @@ import type { Action } from '../types.js';
  *   ]}>
  *     <BanksClient />
  *   </HydrateStore>
+ * @beta Experimental. App Router behaviour is still being confirmed (roadmap M3).
  */
 export function HydrateStore({
   actions,
