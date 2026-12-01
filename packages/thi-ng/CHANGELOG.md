@@ -1,5 +1,17 @@
 # @input-actions/thi-ng
 
+## 0.2.0
+
+### Patch Changes
+
+- [#29](https://github.com/aeftink/input-actions/pull/29) [`fbb6174`](https://github.com/aeftink/input-actions/commit/fbb61741daf5e83639bf8786e4a920304fafae93) Thanks [@aeftink](https://github.com/aeftink)! - Adapters import their helpers from `@input-actions/core/adapter` instead of the core root. No API change.
+
+- [#30](https://github.com/aeftink/input-actions/pull/30) [`147760b`](https://github.com/aeftink/input-actions/commit/147760b8d58b7606b7bb616eb3cc9aa4c3e8d774) Thanks [@aeftink](https://github.com/aeftink)! - Every public export now has TSDoc, shown in editor hovers.
+  
+  Deprecated four unused types and one internal one: `EventExtractionContext`, `LocalActionsOptions`, `StoreSubscriptionCallback`, `StoreUnsubscribe`, and `MachineExecutionContext`. They keep working until the review before 1.0.
+- Updated dependencies [[`a2ce25a`](https://github.com/aeftink/input-actions/commit/a2ce25a864241ea7949a2114601cc8dea35f5368), [`9c3e0f7`](https://github.com/aeftink/input-actions/commit/9c3e0f7ce19cd457ce878393e544e01c76476643), [`c58a46e`](https://github.com/aeftink/input-actions/commit/c58a46e457f13b50e1bea9a90a7f76498350240a), [`147760b`](https://github.com/aeftink/input-actions/commit/147760b8d58b7606b7bb616eb3cc9aa4c3e8d774)]:
+  - @input-actions/core@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
