@@ -1,35 +1,6 @@
+import { atom, createStore } from 'jotai';
 import type { Action, Store } from '@input-actions/core';
 import { applyAction, createStoreLogger } from '@input-actions/core';
-
-
-// Dynamic import for Jotai (optional peerDep).
-let jotaiAtom: any = null;
-let jotaiCreateStore: any = null;
-let jotaiLoaded = false;
-
-const loadJotai = async (): Promise<boolean> => {
-  if (jotaiLoaded) return true;
-  try {
-    const jotai = await import('jotai');
-    jotaiAtom = jotai.atom;
-    jotaiCreateStore = jotai.createStore;
-    jotaiLoaded = true;
-    return true;
-  } catch (error) {
-    return false;
-  }
-};
-
-// Eagerly attempt to load — same pattern as Redux/Zustand adapters.
-const initPromise = loadJotai();
-
-export const isJotaiAvailable = (): boolean =>
-  jotaiLoaded && !!jotaiAtom && !!jotaiCreateStore;
-
-export const ensureJotaiLoaded = async (): Promise<boolean> => {
-  await initPromise;
-  return isJotaiAvailable();
-};
 
 /**
  * Jotai adapter — wraps the whole app state in a single root atom held in a
@@ -62,15 +33,9 @@ export class JotaiAdapter<TState = any> implements Store<TState> {
   private logger = createStoreLogger('JotaiAdapter');
 
   constructor(initialState: TState, options: JotaiAdapterOptions = {}) {
-    if (!isJotaiAvailable()) {
-      throw new Error(
-        'Jotai not loaded. Use createJotaiStore() (async) to ensure proper initialization.',
-      );
-    }
-
     this.initialState = initialState;
-    this.rootAtom = jotaiAtom(initialState);
-    this.jotaiStore = options.store ?? jotaiCreateStore();
+    this.rootAtom = atom(initialState);
+    this.jotaiStore = options.store ?? createStore();
     // createStore() returns an empty store — seed the atom with the initial
     // value so getState() returns it without first having to dispatch.
     this.jotaiStore.set(this.rootAtom, initialState);
@@ -132,35 +97,31 @@ export class JotaiAdapter<TState = any> implements Store<TState> {
 }
 
 /**
- * Create a Jotai-backed store. Async because Jotai is loaded dynamically.
+ * Construct a Jotai-backed store synchronously. Suitable for SSR — call
+ * from inside a render function or `useMemo` without awaiting.
  *
  * Pass `{ store: externalJotaiStore }` to use an existing Jotai store —
  * useful when sharing with other Jotai code in the same app.
  */
-export const createJotaiStore = async <TState = any>(
-  initialState: TState,
-  options?: JotaiAdapterOptions,
-): Promise<Store<TState>> => {
-  const ok = await ensureJotaiLoaded();
-  if (!ok) {
-    throw new Error(
-      'Failed to load jotai. Make sure it is installed: npm install jotai',
-    );
-  }
-  return new JotaiAdapter(initialState, options);
-};
-
-/**
- * Sync factory — only safe when Jotai has been loaded elsewhere already.
- */
 export const createJotaiStoreSync = <TState = any>(
   initialState: TState,
   options?: JotaiAdapterOptions,
-): Store<TState> => {
-  if (!isJotaiAvailable()) {
-    throw new Error(
-      'Jotai not loaded. Use createJotaiStore() (async) instead.',
-    );
-  }
-  return new JotaiAdapter(initialState, options);
-};
+): Store<TState> => new JotaiAdapter(initialState, options);
+
+/**
+ * Async wrapper retained for back-compat with consumers that awaited the
+ * old dynamic-import based factory. Resolves immediately now.
+ */
+export const createJotaiStore = async <TState = any>(
+  initialState: TState,
+  options?: JotaiAdapterOptions,
+): Promise<Store<TState>> => new JotaiAdapter(initialState, options);
+
+/**
+ * Always true — kept for back-compat. `jotai` is a static peer dep; if you
+ * imported this module, it is available.
+ */
+export const isJotaiAvailable = (): boolean => true;
+
+/** Back-compat no-op. Resolves immediately. */
+export const ensureJotaiLoaded = async (): Promise<boolean> => true;

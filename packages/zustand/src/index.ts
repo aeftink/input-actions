@@ -1,50 +1,12 @@
+import { create } from 'zustand';
 import type { Action, Store } from '@input-actions/core';
 import { applyAction, createStoreLogger } from '@input-actions/core';
 
-const loadLogger = createStoreLogger('ZustandAdapter');
-
-
-// Dynamic import for Zustand (web-only)
-let create: any = null;
-let zustandLoaded = false;
-
-// Load Zustand asynchronously
-const loadZustand = async (): Promise<boolean> => {
-  if (zustandLoaded) return true;
-
-  try {
-    const zustand = await import('zustand');
-    create = zustand.create;
-    zustandLoaded = true;
-    loadLogger.debug('Zustand loaded');
-    return true;
-  } catch (error) {
-    loadLogger.error('Failed to load Zustand', error);
-    return false;
-  }
-};
-
-// Initialize Zustand immediately
-const initPromise = loadZustand();
-
 /**
- * Check if Zustand is available
- */
-export const isZustandAvailable = (): boolean => {
-  return zustandLoaded && create;
-};
-
-/**
- * Ensure Zustand is loaded
- */
-export const ensureZustandLoaded = async (): Promise<boolean> => {
-  await initPromise;
-  return isZustandAvailable();
-};
-
-/**
- * Zustand adapter for web applications
- * Uses ES6 dynamic imports for zustand
+ * Zustand adapter. `zustand` is a peer dependency and is statically
+ * imported — so construction is synchronous and SSR-friendly. The async
+ * helpers below stay for back-compat with consumers that already wrote
+ * `await createZustandStore(...)`; they resolve immediately.
  */
 export class ZustandAdapter<TState = any> implements Store<TState> {
   private initialState: TState;
@@ -61,20 +23,6 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
 
   constructor(initialState: TState) {
     this.logger.debug('Creating Zustand adapter with initial state:', initialState);
-
-    if (!isZustandAvailable()) {
-      this.logger.error('Zustand not available when creating adapter');
-      throw new Error(
-        'Zustand not loaded. Use createZustandStore() (async) to ensure proper initialization.'
-      );
-    }
-
-    if (!create) {
-      this.logger.error('Zustand create function not available');
-      throw new Error(
-        'Zustand create function not properly loaded.'
-      );
-    }
 
     // Store initial state
     this.initialState = initialState;
@@ -94,12 +42,6 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
   }
 
   private createZustandStore(initialState: TState): void {
-    this.logger.debug('Creating Zustand store with create function:', { create: !!create });
-
-    if (!create) {
-      throw new Error('Zustand create function not available');
-    }
-
     try {
       this.logger.debug('Creating Zustand store with initial state:', initialState);
 
@@ -189,47 +131,24 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
 }
 
 /**
- * Create Zustand store asynchronously (recommended for web apps)
+ * Construct a Zustand-backed store synchronously. Suitable for SSR — call
+ * from inside a render function or `useMemo` without awaiting.
  */
-export const createZustandStore = async <TState = any>(initialState: TState): Promise<Store<TState>> => {
-  const logger = createStoreLogger('createZustandStore');
-  logger.debug('createZustandStore called with initial state:', initialState);
-
-  // Always ensure Zustand is loaded
-  const success = await ensureZustandLoaded();
-  if (!success) {
-    throw new Error(
-      'Failed to load zustand. Make sure it is installed: npm install zustand'
-    );
-  }
-
-  // Double-check that create function is available
-  if (!create) {
-    logger.error('Zustand create function not available after loading');
-    throw new Error('Zustand create function not available after loading');
-  }
-
-  logger.debug('Zustand confirmed loaded, creating adapter...');
-
-  try {
-    const adapter = new ZustandAdapter(initialState);
-    logger.debug('Zustand adapter created successfully');
-    return adapter;
-  } catch (error) {
-    logger.error('Failed to create Zustand adapter:', error);
-    throw error;
-  }
-};
+export const createZustandStoreSync = <TState = any>(initialState: TState): Store<TState> =>
+  new ZustandAdapter(initialState);
 
 /**
- * Create Zustand store synchronously (only use if Zustand is already loaded)
+ * Async wrapper retained for back-compat with consumers that awaited the
+ * old dynamic-import based factory. Resolves immediately now.
  */
-export const createZustandStoreSync = <TState = any>(initialState: TState): Store<TState> => {
-  if (!isZustandAvailable()) {
-    throw new Error(
-      'Zustand not loaded. Use createZustandStore() (async) instead.'
-    );
-  }
+export const createZustandStore = async <TState = any>(initialState: TState): Promise<Store<TState>> =>
+  new ZustandAdapter(initialState);
 
-  return new ZustandAdapter(initialState);
-};
+/**
+ * Always true — kept for back-compat. `zustand` is a static peer dep; if you
+ * imported this module, it is available.
+ */
+export const isZustandAvailable = (): boolean => true;
+
+/** Back-compat no-op. Resolves immediately. */
+export const ensureZustandLoaded = async (): Promise<boolean> => true;

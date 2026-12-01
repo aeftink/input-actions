@@ -1,35 +1,6 @@
+import { observable, reaction, runInAction } from 'mobx';
 import type { Action, Store } from '@input-actions/core';
 import { applyAction, createStoreLogger } from '@input-actions/core';
-
-// Dynamic import for MobX (optional peerDep).
-let observableBoxFn: any = null;
-let runInActionFn: any = null;
-let reactionFn: any = null;
-let mobxLoaded = false;
-
-const loadMobx = async (): Promise<boolean> => {
-  if (mobxLoaded) return true;
-  try {
-    const mobx = await import('mobx');
-    observableBoxFn = mobx.observable.box;
-    runInActionFn = mobx.runInAction;
-    reactionFn = mobx.reaction;
-    mobxLoaded = true;
-    return true;
-  } catch (error) {
-    return false;
-  }
-};
-
-const initPromise = loadMobx();
-
-export const isMobxAvailable = (): boolean =>
-  mobxLoaded && !!observableBoxFn && !!runInActionFn && !!reactionFn;
-
-export const ensureMobxLoaded = async (): Promise<boolean> => {
-  await initPromise;
-  return isMobxAvailable();
-};
 
 export interface MobxAdapterOptions {
   /**
@@ -61,14 +32,8 @@ export class MobxAdapter<TState = any> implements Store<TState> {
   private logger = createStoreLogger('MobxAdapter');
 
   constructor(initialState: TState, options: MobxAdapterOptions = {}) {
-    if (!isMobxAvailable()) {
-      throw new Error(
-        'mobx not loaded. Use createMobxStore() (async) to ensure proper initialization.',
-      );
-    }
-
     this.initialState = initialState;
-    this.box = options.box ?? observableBoxFn(initialState, { deep: false });
+    this.box = options.box ?? observable.box(initialState, { deep: false });
 
     this.dispatch = this.dispatch.bind(this);
     this.getState = this.getState.bind(this);
@@ -96,13 +61,13 @@ export class MobxAdapter<TState = any> implements Store<TState> {
     const current = this.box.get();
     const next = applyAction(current, action, this.initialState);
     if (next === current) return; // no-op (unknown action)
-    runInActionFn(() => this.box.set(next));
+    runInAction(() => this.box.set(next));
   }
 
   subscribe(listener: (state: TState) => void): () => void {
     // `reaction` returns a disposer. Fire on every change but not on initial
     // setup — matches the `Store<T>` subscription contract.
-    return reactionFn(
+    return reaction(
       () => this.box.get(),
       (newState: TState) => listener(newState),
       { fireImmediately: false },
@@ -120,25 +85,29 @@ export class MobxAdapter<TState = any> implements Store<TState> {
   }
 }
 
-export const createMobxStore = async <TState = any>(
-  initialState: TState,
-  options?: MobxAdapterOptions,
-): Promise<MobxAdapter<TState>> => {
-  const ok = await ensureMobxLoaded();
-  if (!ok) {
-    throw new Error(
-      'Failed to load mobx. Make sure it is installed: npm install mobx',
-    );
-  }
-  return new MobxAdapter(initialState, options);
-};
-
+/**
+ * Construct a MobX-backed store synchronously. Suitable for SSR — call
+ * from inside a render function or `useMemo` without awaiting.
+ */
 export const createMobxStoreSync = <TState = any>(
   initialState: TState,
   options?: MobxAdapterOptions,
-): MobxAdapter<TState> => {
-  if (!isMobxAvailable()) {
-    throw new Error('mobx not loaded. Use createMobxStore() (async) instead.');
-  }
-  return new MobxAdapter(initialState, options);
-};
+): MobxAdapter<TState> => new MobxAdapter(initialState, options);
+
+/**
+ * Async wrapper retained for back-compat with consumers that awaited the
+ * old dynamic-import based factory. Resolves immediately now.
+ */
+export const createMobxStore = async <TState = any>(
+  initialState: TState,
+  options?: MobxAdapterOptions,
+): Promise<MobxAdapter<TState>> => new MobxAdapter(initialState, options);
+
+/**
+ * Always true — kept for back-compat. `mobx` is a static peer dep; if you
+ * imported this module, it is available.
+ */
+export const isMobxAvailable = (): boolean => true;
+
+/** Back-compat no-op. Resolves immediately. */
+export const ensureMobxLoaded = async (): Promise<boolean> => true;

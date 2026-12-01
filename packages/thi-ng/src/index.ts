@@ -1,34 +1,6 @@
+import { Atom, History } from '@thi.ng/atom';
 import type { Action, Store } from '@input-actions/core';
 import { applyAction, createStoreLogger } from '@input-actions/core';
-
-
-// Dynamic import for @thi.ng/atom (optional peerDep).
-let AtomCtor: any = null;
-let HistoryCtor: any = null;
-let thingLoaded = false;
-
-const loadThingAtom = async (): Promise<boolean> => {
-  if (thingLoaded) return true;
-  try {
-    const mod = await import('@thi.ng/atom');
-    AtomCtor = mod.Atom;
-    HistoryCtor = mod.History;
-    thingLoaded = true;
-    return true;
-  } catch (error) {
-    return false;
-  }
-};
-
-const initPromise = loadThingAtom();
-
-export const isThingAtomAvailable = (): boolean =>
-  thingLoaded && !!AtomCtor && !!HistoryCtor;
-
-export const ensureThingAtomLoaded = async (): Promise<boolean> => {
-  await initPromise;
-  return isThingAtomAvailable();
-};
 
 export interface ThingAdapterOptions {
   /**
@@ -50,7 +22,7 @@ export interface ThingAdapterOptions {
  * `options.history` is set, the atom is wrapped in `History` and the
  * adapter exposes `undo` / `redo` / `canUndo` / `canRedo` / `clearHistory`.
  *
- * Returned by `createThingStore` as the concrete adapter type so consumers
+ * Returned by `createThingStoreSync` / `createThingStore` as the concrete adapter type so consumers
  * can access undo/redo without a cast. Still implements `Store<T>` — works
  * anywhere the other adapters do.
  */
@@ -62,18 +34,12 @@ export class ThingAdapter<TState = any> implements Store<TState> {
   private logger = createStoreLogger('ThingAdapter');
 
   constructor(initialState: TState, options: ThingAdapterOptions = {}) {
-    if (!isThingAtomAvailable()) {
-      throw new Error(
-        '@thi.ng/atom not loaded. Use createThingStore() (async) to ensure proper initialization.',
-      );
-    }
-
     this.initialState = initialState;
-    this.atom = options.atom ?? new AtomCtor(initialState);
+    this.atom = options.atom ?? new Atom(initialState);
 
     if (options.history) {
       const cfg = typeof options.history === 'object' ? options.history : {};
-      this.history = new HistoryCtor(this.atom, cfg.maxLen ?? 100);
+      this.history = new History(this.atom, cfg.maxLen ?? 100);
     }
 
     this.dispatch = this.dispatch.bind(this);
@@ -148,37 +114,32 @@ export class ThingAdapter<TState = any> implements Store<TState> {
 }
 
 /**
- * Create a thi.ng/atom-backed store. Async because @thi.ng/atom is loaded
- * dynamically.
+ * Construct a thi.ng/atom-backed store synchronously. Suitable for SSR —
+ * call from inside a render function or `useMemo` without awaiting.
  *
  * Returns the concrete `ThingAdapter<TState>` so consumers retain access to
  * `undo` / `redo` / `canUndo` / `canRedo` / `clearHistory`. `StoreProvider`
  * accepts it since `ThingAdapter` implements `Store<TState>`.
  */
-export const createThingStore = async <TState = any>(
-  initialState: TState,
-  options?: ThingAdapterOptions,
-): Promise<ThingAdapter<TState>> => {
-  const ok = await ensureThingAtomLoaded();
-  if (!ok) {
-    throw new Error(
-      'Failed to load @thi.ng/atom. Make sure it is installed: npm install @thi.ng/atom',
-    );
-  }
-  return new ThingAdapter(initialState, options);
-};
-
-/**
- * Sync factory — only safe when @thi.ng/atom has been loaded elsewhere.
- */
 export const createThingStoreSync = <TState = any>(
   initialState: TState,
   options?: ThingAdapterOptions,
-): ThingAdapter<TState> => {
-  if (!isThingAtomAvailable()) {
-    throw new Error(
-      '@thi.ng/atom not loaded. Use createThingStore() (async) instead.',
-    );
-  }
-  return new ThingAdapter(initialState, options);
-};
+): ThingAdapter<TState> => new ThingAdapter(initialState, options);
+
+/**
+ * Async wrapper retained for back-compat with consumers that awaited the
+ * old dynamic-import based factory. Resolves immediately now.
+ */
+export const createThingStore = async <TState = any>(
+  initialState: TState,
+  options?: ThingAdapterOptions,
+): Promise<ThingAdapter<TState>> => new ThingAdapter(initialState, options);
+
+/**
+ * Always true — kept for back-compat. `@thi.ng/atom` is a static peer dep;
+ * if you imported this module, it is available.
+ */
+export const isThingAtomAvailable = (): boolean => true;
+
+/** Back-compat no-op. Resolves immediately. */
+export const ensureThingAtomLoaded = async (): Promise<boolean> => true;

@@ -13,11 +13,11 @@ import {
   useStore,
   type Action,
 } from '@input-actions/core';
-import { createJotaiStore, ensureJotaiLoaded } from '@input-actions/jotai';
-import { createMobxStore, ensureMobxLoaded } from '@input-actions/mobx';
-import { createReduxStore, ensureReduxToolkitLoaded } from '@input-actions/redux';
-import { createThingStore, ensureThingAtomLoaded } from '@input-actions/thi-ng';
-import { createZustandStore, ensureZustandLoaded } from '@input-actions/zustand';
+import { createJotaiStoreSync } from '@input-actions/jotai';
+import { createMobxStoreSync } from '@input-actions/mobx';
+import { createReduxStoreSync } from '@input-actions/redux';
+import { createThingStoreSync } from '@input-actions/thi-ng';
+import { createZustandStoreSync } from '@input-actions/zustand';
 
 const initialState = () => ({
   user: { name: 'a', age: 1, tags: ['t'] },
@@ -27,11 +27,11 @@ const initialState = () => ({
 
 const stores: Array<[string, (init: any) => Promise<any>]> = [
   ['SimpleAdapter', async (s) => createSimpleStore(s)],
-  ['ReduxAdapter', async (s) => { await ensureReduxToolkitLoaded(); return createReduxStore(s); }],
-  ['ZustandAdapter', async (s) => { await ensureZustandLoaded(); return createZustandStore(s); }],
-  ['JotaiAdapter', async (s) => { await ensureJotaiLoaded(); return createJotaiStore(s); }],
-  ['ThingAdapter', async (s) => { await ensureThingAtomLoaded(); return createThingStore(s); }],
-  ['MobxAdapter', async (s) => { await ensureMobxLoaded(); return createMobxStore(s); }],
+  ['ReduxAdapter', async (s) => createReduxStoreSync(s)],
+  ['ZustandAdapter', async (s) => createZustandStoreSync(s)],
+  ['JotaiAdapter', async (s) => createJotaiStoreSync(s)],
+  ['ThingAdapter', async (s) => createThingStoreSync(s)],
+  ['MobxAdapter', async (s) => createMobxStoreSync(s)],
 ];
 
 // Each harness renders a component selecting `s.user` and reports the

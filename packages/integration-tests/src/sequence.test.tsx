@@ -4,7 +4,7 @@
 // every step passes (ADR 0012). Every adapter plus the local hook.
 import { act, renderHook } from '@testing-library/react';
 import React from 'react';
-import { beforeAll, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   createSimpleStore,
   StoreProvider,
@@ -15,21 +15,11 @@ import {
   type AsyncHandlers,
   type StateMachineDefinition,
 } from '@input-actions/core';
-import { createJotaiStore, ensureJotaiLoaded } from '@input-actions/jotai';
-import { createMobxStore, ensureMobxLoaded } from '@input-actions/mobx';
-import { createReduxStore, ensureReduxToolkitLoaded } from '@input-actions/redux';
-import { createThingStore, ensureThingAtomLoaded } from '@input-actions/thi-ng';
-import { createZustandStore, ensureZustandLoaded } from '@input-actions/zustand';
-
-beforeAll(async () => {
-  await Promise.all([
-    ensureReduxToolkitLoaded(),
-    ensureZustandLoaded(),
-    ensureJotaiLoaded(),
-    ensureThingAtomLoaded(),
-    ensureMobxLoaded(),
-  ]);
-});
+import { createJotaiStoreSync } from '@input-actions/jotai';
+import { createMobxStoreSync } from '@input-actions/mobx';
+import { createReduxStoreSync } from '@input-actions/redux';
+import { createThingStoreSync } from '@input-actions/thi-ng';
+import { createZustandStoreSync } from '@input-actions/zustand';
 
 // cart -> payment -> processing -> confirmed.
 // Entering `payment` records the method; `processing` needs a token;
@@ -71,11 +61,11 @@ type Mount = (init: any) => Promise<H>;
 
 const stores: Array<[string, (init: any) => Promise<any>]> = [
   ['SimpleAdapter', async (s) => createSimpleStore(s)],
-  ['ReduxAdapter', async (s) => createReduxStore(s)],
-  ['ZustandAdapter', async (s) => createZustandStore(s)],
-  ['JotaiAdapter', async (s) => createJotaiStore(s)],
-  ['ThingAdapter', async (s) => createThingStore(s)],
-  ['MobxAdapter', async (s) => createMobxStore(s)],
+  ['ReduxAdapter', async (s) => createReduxStoreSync(s)],
+  ['ZustandAdapter', async (s) => createZustandStoreSync(s)],
+  ['JotaiAdapter', async (s) => createJotaiStoreSync(s)],
+  ['ThingAdapter', async (s) => createThingStoreSync(s)],
+  ['MobxAdapter', async (s) => createMobxStoreSync(s)],
 ];
 
 const harnesses: Array<[string, Mount]> = [

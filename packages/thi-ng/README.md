@@ -14,9 +14,9 @@ Supports @thi.ng/atom 5 and React 18 and 19. ES modules only.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';
-import { createThingStore } from '@input-actions/thi-ng';
+import { createThingStoreSync } from '@input-actions/thi-ng';
 
-const store = await createThingStore({ count: 0, _async: {} }, { history: true });
+const store = createThingStoreSync({ count: 0, _async: {} }, { history: true });
 
 export function Root() {
   return (
@@ -27,9 +27,7 @@ export function Root() {
 }
 ```
 
-The adapter loads `@thi.ng/atom` with a dynamic import, so creating the store is async. To create it synchronously, `await ensureThingAtomLoaded()` first, then call `createThingStoreSync(...)`.
-
-`createThingStore(initialState, options)` takes `history` (`true` or `{ maxLen }`) and `atom` (an existing `Atom` to share).
+`createThingStoreSync(initialState, options)` takes `history` (`true` or `{ maxLen }`) and `atom` (an existing `Atom` to share).
 
 Include `_async: {}` in the initial state so async lifecycle metadata has a place to live.
 
@@ -37,9 +35,9 @@ Include `_async: {}` in the initial state so async lifecycle metadata has a plac
 
 | Export | |
 |---|---|
-| `createThingStore(initialState, options?)` | Loads thi.ng/atom and creates the store. |
-| `createThingStoreSync(initialState, options?)` | Creates the store. Throws if `ensureThingAtomLoaded()` hasn't resolved yet. |
-| `ensureThingAtomLoaded()`, `isThingAtomAvailable()` | Load, or check for, thi.ng/atom. |
+| `createThingStoreSync(initialState, options?)` | Creates the store. Synchronous, so it works at module scope and during SSR. |
+| `createThingStore(initialState, options?)` | Async version, kept for existing code. Resolves immediately. |
+| `ensureThingAtomLoaded()`, `isThingAtomAvailable()` | Kept for existing code. Always true. |
 | `ThingAdapter` | The store class. |
 
 ## Learn more

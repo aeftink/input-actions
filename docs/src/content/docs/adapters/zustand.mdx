@@ -3,7 +3,7 @@ title: Zustand
 description: Minimal-footprint backing store with the same shape as community zustand usage.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 `@input-actions/zustand` backs state with a Zustand store. Useful when you want a small-footprint backend, when you're sharing code with zustand-flavoured projects, or when you'd reach for zustand anyway and want the input-actions vocabulary on top.
 
@@ -15,34 +15,17 @@ pnpm add @input-actions/zustand zustand
 
 ## Setup
 
-<Tabs>
-  <TabItem label="Async (recommended)">
-    ```ts
-    import { createZustandStore } from '@input-actions/zustand';
+```ts
+import { createZustandStoreSync } from '@input-actions/zustand';
 
-    export const store = await createZustandStore({
-      user: { name: '' },
-      count: 0,
-      _async: {},
-    });
-    ```
-  </TabItem>
-  <TabItem label="Sync">
-    ```ts
-    import {
-      ensureZustandLoaded,
-      createZustandStoreSync,
-    } from '@input-actions/zustand';
+export const store = createZustandStoreSync({
+  user: { name: '' },
+  count: 0,
+  _async: {},
+});
+```
 
-    await ensureZustandLoaded();
-    export const store = createZustandStoreSync({
-      user: { name: '' },
-      count: 0,
-      _async: {},
-    });
-    ```
-  </TabItem>
-</Tabs>
+`zustand` is a static import, so creating the store is synchronous. It works at module scope and during SSR. `createZustandStore` and `ensureZustandLoaded` still exist for code that already awaits them, and they resolve immediately.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';

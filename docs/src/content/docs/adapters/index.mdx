@@ -68,18 +68,13 @@ Zero extra deps, synchronous construction, structural sharing on dispatch. Good 
 
 ## Construction pattern
 
-All five adapters share the same two-form construction:
+Every adapter statically imports its peer library, so construction is synchronous and works at module scope or during SSR:
 
 ```ts
-// Async — recommended. Awaits the dynamic import of the peer-dep library.
-const store = await createXStore(initialState);
-
-// Sync — only if you've already awaited the loader yourself.
-await ensureXLoaded();
 const store = createXStoreSync(initialState);
 ```
 
-The sync variant is useful when you want a top-level `await ensure...Loaded()` and then construct lazily, e.g. inside a routing handler. Use whichever shape matches your bundler/runtime.
+The async `createXStore` and `ensureXLoaded` from earlier releases are still exported for back-compat. They resolve immediately.
 
 ## What's the same across adapters
 

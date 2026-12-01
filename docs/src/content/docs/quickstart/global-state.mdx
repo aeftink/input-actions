@@ -72,8 +72,8 @@ The built-in `SimpleStore` is fine for most apps. When you want time-travel, dev
     pnpm add @input-actions/redux @reduxjs/toolkit
     ```
     ```tsx
-    import { createReduxStore } from '@input-actions/redux';
-    const store = await createReduxStore({ count: 0 });
+    import { createReduxStoreSync } from '@input-actions/redux';
+    const store = createReduxStoreSync({ count: 0 });
     ```
   </TabItem>
   <TabItem label="Zustand">
@@ -81,8 +81,8 @@ The built-in `SimpleStore` is fine for most apps. When you want time-travel, dev
     pnpm add @input-actions/zustand zustand
     ```
     ```tsx
-    import { createZustandStore } from '@input-actions/zustand';
-    const store = await createZustandStore({ count: 0 });
+    import { createZustandStoreSync } from '@input-actions/zustand';
+    const store = createZustandStoreSync({ count: 0 });
     ```
   </TabItem>
   <TabItem label="Jotai">
@@ -90,8 +90,8 @@ The built-in `SimpleStore` is fine for most apps. When you want time-travel, dev
     pnpm add @input-actions/jotai jotai
     ```
     ```tsx
-    import { createJotaiStore } from '@input-actions/jotai';
-    const store = await createJotaiStore({ count: 0 });
+    import { createJotaiStoreSync } from '@input-actions/jotai';
+    const store = createJotaiStoreSync({ count: 0 });
     ```
   </TabItem>
   <TabItem label="MobX">
@@ -99,8 +99,8 @@ The built-in `SimpleStore` is fine for most apps. When you want time-travel, dev
     pnpm add @input-actions/mobx mobx
     ```
     ```tsx
-    import { createMobxStore } from '@input-actions/mobx';
-    const store = await createMobxStore({ count: 0 });
+    import { createMobxStoreSync } from '@input-actions/mobx';
+    const store = createMobxStoreSync({ count: 0 });
     ```
   </TabItem>
   <TabItem label="thi.ng">
@@ -108,8 +108,8 @@ The built-in `SimpleStore` is fine for most apps. When you want time-travel, dev
     pnpm add @input-actions/thi-ng @thi.ng/atom
     ```
     ```tsx
-    import { createThingStore } from '@input-actions/thi-ng';
-    const store = await createThingStore({ count: 0 });
+    import { createThingStoreSync } from '@input-actions/thi-ng';
+    const store = createThingStoreSync({ count: 0 });
     // built-in undo/redo via store.undo() / store.redo()
     ```
   </TabItem>
