@@ -11,7 +11,8 @@ export type ActionType = Action[0];
  * - `prevent`: ignore the new call.
  * - `cancel`: abort the running call and start the new one.
  * - `queue`: start the new call after the running ones finish, in order.
- * - `debounce`: start only after the calls stop for `delay` ms.
+ * - `debounce`: start only after the calls stop for `delay` ms, then
+ *   abort the previous call if it's still running.
  */
 export type AsyncConcurrencyStrategy =
   | 'allow'

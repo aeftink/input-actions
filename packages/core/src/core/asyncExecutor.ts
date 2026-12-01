@@ -275,6 +275,14 @@ export function createAsyncExecutor(
 
         const timer = setTimeout(() => {
           refs.debounceTimers.delete(operationId);
+          // Latest call wins. An earlier call still running shares the same
+          // `_async[operationId]` slot; if it settled after this one, its
+          // stale result would overwrite this one's.
+          const running = refs.controllers.get(operationId);
+          if (running) {
+            running.abort();
+            patchAsyncOp(operationId, { status: 'cancelled' });
+          }
           runOperation(operationId, operationType, actualArgs, strategy, onSuccess, onError);
         }, delay);
         refs.debounceTimers.set(operationId, timer);
