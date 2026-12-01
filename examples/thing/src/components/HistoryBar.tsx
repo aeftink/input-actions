@@ -1,3 +1,4 @@
+import { useReducer } from 'react';
 import { useStore } from '@input-actions/core';
 import { store } from '../store';
 
@@ -14,6 +15,9 @@ export default function HistoryBar() {
   // Subscribe to all changes so canUndo/canRedo refresh after every action,
   // undo, or redo.
   useStore();
+  // Clearing history changes the stacks but not state, so no subscriber is
+  // notified. Re-render ourselves after it.
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
 
   return (
     <div className="history-bar">
@@ -25,7 +29,10 @@ export default function HistoryBar() {
       </button>
       <button
         className="ghost"
-        onClick={() => store.clearHistory()}
+        onClick={() => {
+          store.clearHistory();
+          rerender();
+        }}
         disabled={!store.canUndo() && !store.canRedo()}
         title="Clear the undo/redo stacks (state unchanged)"
       >

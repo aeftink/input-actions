@@ -129,8 +129,9 @@ Four pieces of state, two effects, easy to make incoherent.
 
 ```tsx
 // input-actions: one async action; lifecycle is in `_async`, follow-ups are data
-dispatch(['action/async-prevent', 'fetch-user', 'fetchUser', {
-  onSuccess: [['action/save', ['lastSeenUser'], 'event/target.value']],
+dispatch(['action/async', 'fetch-user', 'fetchUser', {
+  strategy: 'prevent',
+  onSuccess: [['action/push', ['analytics'], 'user-loaded']],
 }]);
 
 // Read the lifecycle, no effects:

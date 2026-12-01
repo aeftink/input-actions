@@ -26,7 +26,6 @@ export class ThingAdapter<TState = any> implements Store<TState> {
     canRedo(): boolean;
     // (undocumented)
     canUndo(): boolean;
-    // (undocumented)
     clearHistory(): void;
     // (undocumented)
     dispatch(action: Action): void;

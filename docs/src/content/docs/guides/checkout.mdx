@@ -108,7 +108,8 @@ export const checkoutMachine: StateMachineDefinition = {
     submitting: {
       allowedTransitions: ['confirmed', 'failed'],
       onEnter: [
-        ['action/async-prevent', 'charge', 'chargeCard', {
+        ['action/async', 'charge', 'chargeCard', {
+          strategy: 'prevent',
           onSuccess: [['machine/transition', 'checkout', 'confirmed']],
           onError:   [['machine/transition', 'checkout', 'failed']],
         }],
@@ -170,7 +171,8 @@ The most interesting piece. When the user clicks "Place order," the FSM transiti
 submitting: {
   allowedTransitions: ['confirmed', 'failed'],
   onEnter: [
-    ['action/async-prevent', 'charge', 'chargeCard', {
+    ['action/async', 'charge', 'chargeCard', {
+      strategy: 'prevent',
       onSuccess: [['machine/transition', 'checkout', 'confirmed']],
       onError:   [['machine/transition', 'checkout', 'failed']],
     }],
@@ -178,7 +180,7 @@ submitting: {
 },
 ```
 
-The async action's `onSuccess` / `onError` fields hold `machine/transition` tuples. When `chargeCard` resolves, the library dispatches `onSuccess`; when it rejects, `onError`. The machine transitions accordingly. **No `useEffect` listens to `_async.charge.status`** — the action graph closes the cycle as data.
+The async action's `onSuccess` / `onError` fields hold `machine/transition` tuples. They go in the options object of plain `action/async`, with the strategy alongside; the shorthand forms such as `action/async-prevent` pass an object straight to the handler as an argument. When `chargeCard` resolves, the library dispatches `onSuccess`; when it rejects, `onError`. The machine transitions accordingly. **No `useEffect` listens to `_async.charge.status`** — the action graph closes the cycle as data.
 
 ### `machine/delay` schedules an auto-reset
 

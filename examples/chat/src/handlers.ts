@@ -83,23 +83,25 @@ export function createAsyncHandlers(
     },
 
     // FLUSH OUTBOX — fired from the connection FSM's onEnter('connected')
-    // hook. Reads pending sends, kicks off one queued send per entry, and
-    // clears the outbox. Queue strategy serialises the drains.
+    // hook. Returns one queued send per pending entry, plus clearing the
+    // outbox, as successActions. Those go through the provider's dispatch,
+    // which runs async actions; `store.dispatch` (above) is the adapter's
+    // sync-only dispatch and would drop them. Queue strategy serialises the
+    // sends.
     flushOutbox: async (_opts: { signal: AbortSignal }) => {
-      const state = getState();
-      const pending = state.outbox;
-      if (pending.length === 0) return 0;
-      for (const item of pending) {
-        dispatch([
+      const pending = getState().outbox;
+      if (pending.length === 0) return { count: 0 };
+      const successActions: Action[] = [
+        ...pending.map((item): Action => [
           'action/async-queue',
           'send-message',
           'sendMessage',
           item.channelId,
           item.text,
-        ]);
-      }
-      dispatch(['action/save', ['outbox'], []]);
-      return pending.length;
+        ]),
+        ['action/save', ['outbox'], []],
+      ];
+      return { count: pending.length, successActions };
     },
   };
 }

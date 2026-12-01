@@ -142,6 +142,14 @@ describe('redux dashboard', () => {
 });
 
 describe('projects', () => {
+  test('the Create Project quick action creates a project and opens Projects', async () => {
+    await renderApp();
+    click(/Create Project/);
+    expect(screen.getAllByRole('heading', { name: 'Sample Project' })).toHaveLength(1);
+    expect(state().ui.activeTab).toBe('projects');
+    expect(state().user.stats.projectsCreated).toBe(1);
+  });
+
   test('create, search, bulk-update and delete projects', async () => {
     await renderApp();
     click(/Projects/);

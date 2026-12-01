@@ -332,7 +332,9 @@ export const useActions = () => {
   // placeholders, and all of them are readable via `event/arg(.N)`.
   return (input: Action | Action[]) =>
     (...args: any[]): void => {
-      const list: Action[] = Array.isArray(input[0])
+      // `[]` is an empty list, not a malformed tuple: it does nothing.
+      const list: Action[] =
+        input.length === 0 || Array.isArray(input[0])
         ? (input as Action[])
         : [input as Action];
       execute(list, args[0], args);

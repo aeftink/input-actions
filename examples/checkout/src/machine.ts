@@ -90,11 +90,14 @@ export const checkoutMachine: StateMachineDefinition = {
         // The action's onSuccess / onError fields transition the machine.
         // No effect listening to the async op — the action graph closes
         // the loop.
+        // The options object (and with it onSuccess / onError) is read only
+        // by plain `action/async`, so the strategy goes inside it.
         [
-          'action/async-prevent',
+          'action/async',
           'charge',
           'chargeCard',
           {
+            strategy: 'prevent',
             onSuccess: [['machine/transition', 'checkout', 'confirmed']],
             onError: [['machine/transition', 'checkout', 'failed']],
           },
