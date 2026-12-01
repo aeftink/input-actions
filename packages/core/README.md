@@ -310,18 +310,19 @@ Invalid transitions are blocked and write an error to `state[name].error` instea
 ```tsx
 import { createSimpleStore } from '@input-actions/core';
 import { createReduxStoreSync } from '@input-actions/redux';
-import { createZustandStoreSync } from '@input-actions/zustand';
-import { createJotaiStoreSync } from '@input-actions/jotai';
-import { createThingStoreSync } from '@input-actions/thi-ng';
-import { createMobxStoreSync } from '@input-actions/mobx';
+import { createZustandStore } from '@input-actions/zustand';
+import { createJotaiStore } from '@input-actions/jotai';
+import { createThingStore } from '@input-actions/thi-ng';
+import { createMobxStore } from '@input-actions/mobx';
 
 const initial = { count: 0, _async: {} };
 const simple = createSimpleStore(initial);
 const redux = createReduxStoreSync(initial);
-const zustand = createZustandStoreSync(initial);
-const jotai = createJotaiStoreSync(initial);
-const thing = createThingStoreSync(initial, { history: true }); // with undo/redo
-const mobx = createMobxStoreSync(initial);
+// These four load their library on first use, so they're async for now.
+const zustand = await createZustandStore(initial);
+const jotai = await createJotaiStore(initial);
+const thing = await createThingStore(initial, { history: true }); // with undo/redo
+const mobx = await createMobxStore(initial);
 ```
 
 | Adapter | Dependencies | Use when |
