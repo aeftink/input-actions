@@ -14,9 +14,9 @@ Supports Zustand 4 and React 18 and 19. ES modules only.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';
-import { createZustandStore } from '@input-actions/zustand';
+import { createZustandStoreSync } from '@input-actions/zustand';
 
-const store = await createZustandStore({ count: 0, _async: {} });
+const store = createZustandStoreSync({ count: 0, _async: {} });
 
 export function Root() {
   return (
@@ -27,8 +27,6 @@ export function Root() {
 }
 ```
 
-The adapter loads `zustand` with a dynamic import, so creating the store is async. To create it synchronously, `await ensureZustandLoaded()` first, then call `createZustandStoreSync(...)`.
-
 
 Include `_async: {}` in the initial state so async lifecycle metadata has a place to live.
 
@@ -36,9 +34,9 @@ Include `_async: {}` in the initial state so async lifecycle metadata has a plac
 
 | Export | |
 |---|---|
-| `createZustandStore(initialState)` | Loads Zustand and creates the store. |
-| `createZustandStoreSync(initialState)` | Creates the store. Throws if `ensureZustandLoaded()` hasn't resolved yet. |
-| `ensureZustandLoaded()`, `isZustandAvailable()` | Load, or check for, Zustand. |
+| `createZustandStoreSync(initialState)` | Creates the store. Synchronous, so it works at module scope and during SSR. |
+| `createZustandStore(initialState)` | Async version, kept for existing code. Resolves immediately. |
+| `ensureZustandLoaded()`, `isZustandAvailable()` | Kept for existing code. Always true. |
 | `ZustandAdapter` | The store class. |
 
 ## Learn more

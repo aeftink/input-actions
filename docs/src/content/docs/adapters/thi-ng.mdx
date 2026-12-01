@@ -3,7 +3,7 @@ title: thi.ng/atom
 description: Opt-in undo/redo — every dispatched action becomes a reversible step.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 `@input-actions/thi-ng` backs state with `@thi.ng/atom`'s `Atom<T>`. The unique value: when `options.history` is set, the atom is wrapped in `History` and the adapter exposes `undo` / `redo` / `canUndo` / `canRedo` / `clearHistory` on its public API. Every dispatched action becomes an undoable step — for free.
 
@@ -15,32 +15,16 @@ pnpm add @input-actions/thi-ng @thi.ng/atom
 
 ## Setup
 
-<Tabs>
-  <TabItem label="Async (recommended)">
-    ```ts
-    import { createThingStore } from '@input-actions/thi-ng';
+```ts
+import { createThingStoreSync } from '@input-actions/thi-ng';
 
-    export const store = await createThingStore(
-      { count: 0, _async: {} },
-      { history: true },             // enable undo/redo
-    );
-    ```
-  </TabItem>
-  <TabItem label="Sync">
-    ```ts
-    import {
-      ensureThingAtomLoaded,
-      createThingStoreSync,
-    } from '@input-actions/thi-ng';
+export const store = createThingStoreSync(
+  { count: 0, _async: {} },
+  { history: true },  // enable undo/redo; { history: { maxLen: 100 } } sets the stack depth
+);
+```
 
-    await ensureThingAtomLoaded();
-    export const store = createThingStoreSync(
-      { count: 0, _async: {} },
-      { history: { maxLen: 100 } },  // customise stack depth
-    );
-    ```
-  </TabItem>
-</Tabs>
+`@thi.ng/atom` is a static import, so creating the store is synchronous. It works at module scope and during SSR. `createThingStore` and `ensureThingAtomLoaded` still exist for code that already awaits them, and they resolve immediately.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';
@@ -106,7 +90,7 @@ The adapter accepts an existing `Atom<T>` via `options.atom`. If your app alread
 import { Atom } from '@thi.ng/atom';
 const sharedAtom = new Atom({ count: 0, _async: {} });
 
-export const store = await createThingStore(
+export const store = createThingStoreSync(
   { count: 0, _async: {} },
   { atom: sharedAtom, history: true },
 );

@@ -11,11 +11,11 @@ import {
   useDispatch,
   useStore,
 } from '@input-actions/core';
-import { createJotaiStore, ensureJotaiLoaded } from '@input-actions/jotai';
-import { createMobxStore, ensureMobxLoaded } from '@input-actions/mobx';
-import { createReduxStore, ensureReduxToolkitLoaded } from '@input-actions/redux';
-import { createThingStore, ensureThingAtomLoaded } from '@input-actions/thi-ng';
-import { createZustandStore, ensureZustandLoaded } from '@input-actions/zustand';
+import { createJotaiStoreSync } from '@input-actions/jotai';
+import { createMobxStoreSync } from '@input-actions/mobx';
+import { createReduxStoreSync } from '@input-actions/redux';
+import { createThingStoreSync } from '@input-actions/thi-ng';
+import { createZustandStoreSync } from '@input-actions/zustand';
 
 // Parametrized: run the same `useStore` / `useSyncExternalStore` integration
 // assertions against every adapter. The Zustand getSnapshot-stability bug
@@ -33,38 +33,23 @@ const adapters = [
   },
   {
     name: 'ReduxAdapter',
-    create: async () => {
-      await ensureReduxToolkitLoaded();
-      return createReduxStore({ count: 0, user: { name: 'Alex' } });
-    },
+    create: async () => createReduxStoreSync({ count: 0, user: { name: 'Alex' } }),
   },
   {
     name: 'ZustandAdapter',
-    create: async () => {
-      await ensureZustandLoaded();
-      return createZustandStore({ count: 0, user: { name: 'Alex' } });
-    },
+    create: async () => createZustandStoreSync({ count: 0, user: { name: 'Alex' } }),
   },
   {
     name: 'JotaiAdapter',
-    create: async () => {
-      await ensureJotaiLoaded();
-      return createJotaiStore({ count: 0, user: { name: 'Alex' } });
-    },
+    create: async () => createJotaiStoreSync({ count: 0, user: { name: 'Alex' } }),
   },
   {
     name: 'ThingAdapter',
-    create: async () => {
-      await ensureThingAtomLoaded();
-      return createThingStore({ count: 0, user: { name: 'Alex' } });
-    },
+    create: async () => createThingStoreSync({ count: 0, user: { name: 'Alex' } }),
   },
   {
     name: 'MobxAdapter',
-    create: async () => {
-      await ensureMobxLoaded();
-      return createMobxStore({ count: 0, user: { name: 'Alex' } });
-    },
+    create: async () => createMobxStoreSync({ count: 0, user: { name: 'Alex' } }),
   },
 ] as const;
 
@@ -175,8 +160,7 @@ for (const { name, create } of adapters) {
 
 describe('ThingAdapter — history extension', () => {
   test('undo / redo: walk back through dispatched actions and forward again', async () => {
-    await ensureThingAtomLoaded();
-    const store = await createThingStore<{ count: number }>(
+    const store = createThingStoreSync<{ count: number }>(
       { count: 0 },
       { history: true },
     );
@@ -207,8 +191,7 @@ describe('ThingAdapter — history extension', () => {
   });
 
   test('undo / redo notify subscribers via the underlying atom watch', async () => {
-    await ensureThingAtomLoaded();
-    const store = await createThingStore<{ count: number }>(
+    const store = createThingStoreSync<{ count: number }>(
       { count: 0 },
       { history: true },
     );
@@ -235,8 +218,7 @@ describe('ThingAdapter — history extension', () => {
   });
 
   test('without history option: undo/redo are no-ops, canUndo/canRedo are false', async () => {
-    await ensureThingAtomLoaded();
-    const store = await createThingStore<{ count: number }>({ count: 0 });
+    const store = createThingStoreSync<{ count: number }>({ count: 0 });
 
     store.dispatch(['action/save', ['count'], 1]);
     expect(store.canUndo()).toBe(false);
@@ -245,8 +227,7 @@ describe('ThingAdapter — history extension', () => {
   });
 
   test('clearHistory: drops the undo stack', async () => {
-    await ensureThingAtomLoaded();
-    const store = await createThingStore<{ count: number }>(
+    const store = createThingStoreSync<{ count: number }>(
       { count: 0 },
       { history: true },
     );

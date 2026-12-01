@@ -3,7 +3,7 @@ title: Jotai
 description: Atom-based backing store. Interoperates with vanilla Jotai code on the same store.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 `@input-actions/jotai` backs state with a single root `atom` inside a Jotai store. The shared-store option means other Jotai code in your app — vanilla atoms, `atomWithStorage`, jotai-devtools — runs on the same store, so subscriptions stay coherent across both surfaces.
 
@@ -15,34 +15,17 @@ pnpm add @input-actions/jotai jotai
 
 ## Setup
 
-<Tabs>
-  <TabItem label="Async (recommended)">
-    ```ts
-    import { createJotaiStore } from '@input-actions/jotai';
+```ts
+import { createJotaiStoreSync } from '@input-actions/jotai';
 
-    export const store = await createJotaiStore({
-      user: { name: '' },
-      count: 0,
-      _async: {},
-    });
-    ```
-  </TabItem>
-  <TabItem label="Sync">
-    ```ts
-    import {
-      ensureJotaiLoaded,
-      createJotaiStoreSync,
-    } from '@input-actions/jotai';
+export const store = createJotaiStoreSync({
+  user: { name: '' },
+  count: 0,
+  _async: {},
+});
+```
 
-    await ensureJotaiLoaded();
-    export const store = createJotaiStoreSync({
-      user: { name: '' },
-      count: 0,
-      _async: {},
-    });
-    ```
-  </TabItem>
-</Tabs>
+`jotai` is a static import, so creating the store is synchronous. It works at module scope and during SSR. `createJotaiStore` and `ensureJotaiLoaded` still exist for code that already awaits them, and they resolve immediately.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';
@@ -59,12 +42,12 @@ The adapter accepts an `options.store` parameter — pass an existing Jotai stor
 
 ```ts
 import { createStore } from 'jotai';
-import { createJotaiStore } from '@input-actions/jotai';
+import { createJotaiStoreSync } from '@input-actions/jotai';
 
 // One Jotai store powers everything below.
 const jotaiStore = createStore();
 
-export const inputActionsStore = await createJotaiStore(
+export const inputActionsStore = createJotaiStoreSync(
   { user: { name: '' }, _async: {} },
   { store: jotaiStore },
 );

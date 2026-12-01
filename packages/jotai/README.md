@@ -14,9 +14,9 @@ Supports Jotai 2 and React 18 and 19. ES modules only.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';
-import { createJotaiStore } from '@input-actions/jotai';
+import { createJotaiStoreSync } from '@input-actions/jotai';
 
-const store = await createJotaiStore({ count: 0, _async: {} });
+const store = createJotaiStoreSync({ count: 0, _async: {} });
 
 export function Root() {
   return (
@@ -27,9 +27,7 @@ export function Root() {
 }
 ```
 
-The adapter loads `jotai` with a dynamic import, so creating the store is async. To create it synchronously, `await ensureJotaiLoaded()` first, then call `createJotaiStoreSync(...)`.
-
-`createJotaiStore(initialState, { store })` takes an existing Jotai store to share.
+`createJotaiStoreSync(initialState, { store })` takes an existing Jotai store to share.
 
 Include `_async: {}` in the initial state so async lifecycle metadata has a place to live.
 
@@ -37,9 +35,9 @@ Include `_async: {}` in the initial state so async lifecycle metadata has a plac
 
 | Export | |
 |---|---|
-| `createJotaiStore(initialState, options?)` | Loads Jotai and creates the store. |
-| `createJotaiStoreSync(initialState, options?)` | Creates the store. Throws if `ensureJotaiLoaded()` hasn't resolved yet. |
-| `ensureJotaiLoaded()`, `isJotaiAvailable()` | Load, or check for, Jotai. |
+| `createJotaiStoreSync(initialState, options?)` | Creates the store. Synchronous, so it works at module scope and during SSR. |
+| `createJotaiStore(initialState, options?)` | Async version, kept for existing code. Resolves immediately. |
+| `ensureJotaiLoaded()`, `isJotaiAvailable()` | Kept for existing code. Always true. |
 | `JotaiAdapter` | The store class. |
 
 ## Learn more

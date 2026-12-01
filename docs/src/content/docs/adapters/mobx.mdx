@@ -3,7 +3,7 @@ title: MobX
 description: Reactive reads outside React via autorun and reaction — same observable powers the action-driven state.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 `@input-actions/mobx` backs state with a MobX `observable.box`. The unique value: the same observable that powers `useStore` is reachable directly via `store.getBox()`, so `autorun`, `reaction`, `computed`, and mobx-react `observer` all work on the action-driven state — reactive reads outside React's lifecycle, declared once, no manual `subscribe` / `unsubscribe` plumbing.
 
@@ -15,36 +15,19 @@ pnpm add @input-actions/mobx mobx
 
 ## Setup
 
-<Tabs>
-  <TabItem label="Async (recommended)">
-    ```ts
-    import { createMobxStore } from '@input-actions/mobx';
+```ts
+import { createMobxStoreSync } from '@input-actions/mobx';
 
-    export const store = await createMobxStore({
-      count: 0,
-      todos: [],
-      _async: {},
-    });
-    ```
-  </TabItem>
-  <TabItem label="Sync">
-    ```ts
-    import {
-      ensureMobxLoaded,
-      createMobxStoreSync,
-      type MobxAdapter,
-    } from '@input-actions/mobx';
+export const store = createMobxStoreSync({
+  count: 0,
+  todos: [],
+  _async: {},
+});
+```
 
-    await ensureMobxLoaded();
-    export const store: MobxAdapter<AppState> = createMobxStoreSync({
-      count: 0,
-      todos: [],
-      _async: {},
-    });
-    ```
-    Typing the export as the concrete `MobxAdapter` exposes `getBox()` without a cast.
-  </TabItem>
-</Tabs>
+`createMobxStoreSync` returns the concrete `MobxAdapter`, so `store.getBox()` needs no cast.
+
+`mobx` is a static import, so creating the store is synchronous. It works at module scope and during SSR. `createMobxStore` and `ensureMobxLoaded` still exist for code that already awaits them, and they resolve immediately.
 
 ```tsx
 import { StoreProvider } from '@input-actions/core';
