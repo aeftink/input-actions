@@ -85,6 +85,25 @@ jobs:
       # core, eslint-plugin, timers, integration (all adapters), RWA.
       - run: pnpm test
 
+  # The workspace develops on React 19; the peer range also promises 18.
+  # Pin React 18 and its types everywhere, then build (types) and test
+  # (runtime) again.
+  react-18:
+    name: react-18
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: node scripts/use-react.mjs 18
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+
   # Playwright against the RWA's production build: sign-in cookies, Server
   # Actions, SSR and hydration, which the Vitest suites can't reach.
   e2e:

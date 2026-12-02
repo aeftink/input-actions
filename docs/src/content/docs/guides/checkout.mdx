@@ -410,6 +410,8 @@ export default function SubmittingStep() {
 
 ```tsx
 // src/App.tsx (excerpt)
+import type { JSX } from 'react';
+
 const STEP_COMPONENTS: Record<CheckoutMode, () => JSX.Element> = {
   cart: CartStep,
   address: AddressStep,
