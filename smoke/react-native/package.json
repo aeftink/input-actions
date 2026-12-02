@@ -1,0 +1,28 @@
+{
+  "name": "smoke-react-native",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "test": "jest && expo export --platform android --output-dir dist"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@input-actions/.*))"
+    ]
+  },
+  "dependencies": {
+    "@input-actions/core": "pack",
+    "@input-actions/timers": "pack",
+    "@input-actions/zustand": "pack",
+    "expo": "~58.1.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.16"
+  }
+}

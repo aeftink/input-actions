@@ -113,6 +113,7 @@ export default defineConfig({
             { label: 'Building a checkout flow', link: '/guides/checkout/' },
             { label: 'TypeScript setup', link: '/guides/typescript/' },
             { label: 'Next.js and SSR', link: '/guides/nextjs/' },
+            { label: 'React Native', link: '/guides/react-native/' },
           ],
         },
         {

@@ -20,7 +20,7 @@ The same tuples drive component state, a global store (on Redux, Zustand, Jotai,
 npm install @input-actions/core
 ```
 
-React 18 or 19, Node 20+. The packages are ES modules only; Vite, Next, webpack and Vitest load them with no configuration.
+React 18 or 19, Node 20+. The packages are ES modules only; Vite, Next, webpack, Vitest and React Native's Metro load them with no configuration. For React Native, read input with `event/arg` (see [React Native](https://aeftink.github.io/input-actions/guides/react-native/)).
 
 Size, minified and gzipped: about 6–7 kB for a typical app, whether it uses `useLocalActions` or `StoreProvider` with `useStore`, and 10 kB for every export of core. Each adapter adds under 1 kB. CI holds every entry point to a budget.
 
