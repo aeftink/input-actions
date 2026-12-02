@@ -1,5 +1,11 @@
 # @input-actions/eslint-plugin
 
+## 0.2.2
+
+### Patch Changes
+
+- [#44](https://github.com/aeftink/input-actions/pull/44) [`d01c878`](https://github.com/aeftink/input-actions/commit/d01c87855d3893ac1627e91ea55cf41892a504a4) Thanks [@aeftink](https://github.com/aeftink)! - Each package's `homepage` now points at its page on the documentation site instead of its folder on GitHub.
+
 ## 0.2.1
 
 ### Patch Changes
