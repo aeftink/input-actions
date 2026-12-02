@@ -40,7 +40,7 @@ smoke/                 consumers that install the packed tarballs
 
 ## Before opening a PR
 
-- **Checks.** `pnpm build`, `pnpm test` and `pnpm lint` must pass. CI also runs `pnpm check:esm`, `pnpm lint:packages`, `pnpm smoke` and `pnpm api:check`.
+- **Checks.** `pnpm build`, `pnpm test` and `pnpm lint` must pass. CI also runs `pnpm check:esm`, `pnpm lint:packages`, `pnpm smoke`, `pnpm api:check` and `pnpm size`, which checks each entry point against its size budget in `.size-limit.json` (run `pnpm build` first).
 - **Public API.** If you change an export or an exported signature, run `pnpm build` then `pnpm api:update` and commit the change in `api/`. Deprecate instead of removing, and follow the policy in [ADR 0031](decisions/0031-api-surface-and-semver.md).
 - **Changesets.** A PR that changes a published package adds one with `pnpm changeset`. Use `pnpm changeset --empty` if it shouldn't release.
 - **Decisions.** Structural changes start by checking `decisions/`. Record a new decision there; the format is in [ADR 0000](decisions/0000-decision-log-format.md).

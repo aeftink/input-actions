@@ -1,0 +1,109 @@
+[
+  {
+    "name": "core, every export",
+    "path": "packages/core/dist/index.js",
+    "ignore": [
+      "react",
+      "react-dom"
+    ],
+    "gzip": true,
+    "limit": "11.5 kB"
+  },
+  {
+    "name": "core: global store (StoreProvider, useStore, useDispatch, createSimpleStore)",
+    "path": "packages/core/dist/index.js",
+    "import": "{ StoreProvider, useStore, useDispatch, createSimpleStore }",
+    "ignore": [
+      "react",
+      "react-dom"
+    ],
+    "gzip": true,
+    "limit": "7.5 kB"
+  },
+  {
+    "name": "core: local state (useLocalActions, save)",
+    "path": "packages/core/dist/index.js",
+    "import": "{ useLocalActions, save }",
+    "ignore": [
+      "react",
+      "react-dom"
+    ],
+    "gzip": true,
+    "limit": "7 kB"
+  },
+  {
+    "name": "core/adapter",
+    "path": "packages/core/dist/adapter.js",
+    "ignore": [
+      "react",
+      "react-dom"
+    ],
+    "gzip": true,
+    "limit": "1.5 kB"
+  },
+  {
+    "name": "redux adapter (without core)",
+    "path": "packages/redux/dist/index.js",
+    "ignore": [
+      "@input-actions/core",
+      "@input-actions/core/adapter",
+      "@reduxjs/toolkit"
+    ],
+    "gzip": true,
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "zustand adapter (without core)",
+    "path": "packages/zustand/dist/index.js",
+    "ignore": [
+      "@input-actions/core",
+      "@input-actions/core/adapter",
+      "zustand",
+      "zustand/vanilla"
+    ],
+    "gzip": true,
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "jotai adapter (without core)",
+    "path": "packages/jotai/dist/index.js",
+    "ignore": [
+      "@input-actions/core",
+      "@input-actions/core/adapter",
+      "jotai"
+    ],
+    "gzip": true,
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "mobx adapter (without core)",
+    "path": "packages/mobx/dist/index.js",
+    "ignore": [
+      "@input-actions/core",
+      "@input-actions/core/adapter",
+      "mobx"
+    ],
+    "gzip": true,
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "thi-ng adapter (without core)",
+    "path": "packages/thi-ng/dist/index.js",
+    "ignore": [
+      "@input-actions/core",
+      "@input-actions/core/adapter",
+      "@thi.ng/atom"
+    ],
+    "gzip": true,
+    "limit": "1.2 kB"
+  },
+  {
+    "name": "timers, every export",
+    "path": "packages/timers/dist/index.js",
+    "ignore": [
+      "react"
+    ],
+    "gzip": true,
+    "limit": "1 kB"
+  }
+]

@@ -109,6 +109,8 @@ npm install @input-actions/thi-ng  @thi.ng/atom    # built-in undo/redo
 npm install @input-actions/mobx    mobx            # autorun/reaction outside React
 ```
 
+Size, minified and gzipped: about 6–7 kB for a typical app, whether it uses `useLocalActions` or `StoreProvider` with `useStore`, and 10 kB for every export. Each adapter adds under 1 kB.
+
 ## Local state — `useLocalActions`
 
 Component-local state with the full action API.
