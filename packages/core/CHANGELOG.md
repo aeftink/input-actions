@@ -1,5 +1,15 @@
 # @input-actions/core
 
+## 0.3.0
+
+### Minor Changes
+
+- [#49](https://github.com/aeftink/input-actions/pull/49) [`5e74345`](https://github.com/aeftink/input-actions/commit/5e74345d0415dc6030628557680ea9fb7378c603) Thanks [@aeftink](https://github.com/aeftink)! - `HydrateStore` is no longer beta. Its App Router behaviour is confirmed against the published packages: a server page can build actions with core's helpers and render `HydrateStore`, under a client provider rendered from a server layout. The data is in the server HTML, the page hydrates without warnings, and client-side navigation to the page fills the store.
+
+### Patch Changes
+
+- [#45](https://github.com/aeftink/input-actions/pull/45) [`9627fc1`](https://github.com/aeftink/input-actions/commit/9627fc1987c3aa58aaa870d91cfaa7a7d45a89a3) Thanks [@aeftink](https://github.com/aeftink)! - The packages are now built and tested on React 19, and CI also builds and tests them on React 18. `HydrateStore`'s declared return type now imports `JSX` from `react` instead of `react/jsx-runtime`; both resolve to the same type on React 18 and 19.
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @input-actions/thi-ng
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [[`5e74345`](https://github.com/aeftink/input-actions/commit/5e74345d0415dc6030628557680ea9fb7378c603), [`9627fc1`](https://github.com/aeftink/input-actions/commit/9627fc1987c3aa58aaa870d91cfaa7a7d45a89a3)]:
+  - @input-actions/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
