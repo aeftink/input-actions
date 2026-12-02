@@ -1,5 +1,19 @@
 # @input-actions/core
 
+## 0.2.2
+
+### Patch Changes
+
+- [#36](https://github.com/aeftink/input-actions/pull/36) [`cf6251b`](https://github.com/aeftink/input-actions/commit/cf6251bb2826010f6bc8fab7eef23faaca88a064) Thanks [@aeftink](https://github.com/aeftink)! - Package-level descriptions for the API reference, and a link from `Action` to the action types page. Doc comments only.
+
+- [#44](https://github.com/aeftink/input-actions/pull/44) [`d01c878`](https://github.com/aeftink/input-actions/commit/d01c87855d3893ac1627e91ea55cf41892a504a4) Thanks [@aeftink](https://github.com/aeftink)! - Each package's `homepage` now points at its page on the documentation site instead of its folder on GitHub.
+
+- [#40](https://github.com/aeftink/input-actions/pull/40) [`bd6cbc4`](https://github.com/aeftink/input-actions/commit/bd6cbc44072029bf47698354a8295cbef75cbfc1) Thanks [@aeftink](https://github.com/aeftink)! - `actions([])` and `useActions()([])` now build a handler that does nothing. Before, the empty list was read as one malformed action and the handler threw. `ThingAdapter.clearHistory()` now documents that it doesn't notify subscribers, since state is unchanged.
+
+- [#33](https://github.com/aeftink/input-actions/pull/33) [`e4d8324`](https://github.com/aeftink/input-actions/commit/e4d8324a57072a496a2fd03d98e23193e8e69438) Thanks [@aeftink](https://github.com/aeftink)! - `searchAsYouType` now waits for its `delay` (default 300 ms) before searching. It ignored `delay` and searched on every keystroke.
+  
+  The `debounce` strategy now aborts the previous call for the same operation id if it's still running when the next one starts. Before, both ran, and a slow earlier response could overwrite the newer one's result and fire its own `onSuccess`.
+
 ## 0.2.1
 
 ### Patch Changes

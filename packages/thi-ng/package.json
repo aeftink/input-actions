@@ -1,6 +1,6 @@
 {
   "name": "@input-actions/thi-ng",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "@thi.ng/atom adapter for @input-actions/core with built-in undo/redo via History.",
   "type": "module",
   "main": "dist/index.js",

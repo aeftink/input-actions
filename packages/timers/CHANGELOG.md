@@ -1,5 +1,15 @@
 # @input-actions/timers
 
+## 0.2.2
+
+### Patch Changes
+
+- [#36](https://github.com/aeftink/input-actions/pull/36) [`cf6251b`](https://github.com/aeftink/input-actions/commit/cf6251bb2826010f6bc8fab7eef23faaca88a064) Thanks [@aeftink](https://github.com/aeftink)! - Package-level descriptions for the API reference, and a link from `Action` to the action types page. Doc comments only.
+
+- [#44](https://github.com/aeftink/input-actions/pull/44) [`d01c878`](https://github.com/aeftink/input-actions/commit/d01c87855d3893ac1627e91ea55cf41892a504a4) Thanks [@aeftink](https://github.com/aeftink)! - Each package's `homepage` now points at its page on the documentation site instead of its folder on GitHub.
+
+- [#38](https://github.com/aeftink/input-actions/pull/38) [`febcafe`](https://github.com/aeftink/input-actions/commit/febcafe8ee612256382b5d9ca460f9a95a0c34d2) Thanks [@aeftink](https://github.com/aeftink)! - Fix stale times when the shared clock isn't ticking. Server renders used the time the module loaded, so a long-running server rendered `useTimeAgo` labels relative to its start, causing hydration mismatches. In the browser, the first component to mount after an idle stretch briefly showed an out-of-date time. The clock now catches up when read without a running tick, at most once a second.
+
 ## 0.2.1
 
 ### Patch Changes
