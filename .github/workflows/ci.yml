@@ -85,6 +85,35 @@ jobs:
       # core, eslint-plugin, timers, integration (all adapters), RWA.
       - run: pnpm test
 
+  # Playwright against the RWA's production build: sign-in cookies, Server
+  # Actions, SSR and hydration, which the Vitest suites can't reach.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-e2e-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-e2e-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter input-actions-rwa-example exec playwright install --with-deps chromium
+      # Builds the RWA and its packages through turbo, then runs Playwright.
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: examples/RWA/test-results/
+          retention-days: 7
+
   esm:
     name: esm
     runs-on: ubuntu-latest

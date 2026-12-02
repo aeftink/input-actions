@@ -188,11 +188,11 @@ function RecipientRow({
   );
 }
 
-function ReviewStep() {
+function ReviewStep({ contacts }: { contacts: User[] }) {
   const draft = useStore<AppState, AppState['draft']>((s) => s.draft);
-  const recipient = useStore<AppState, User | undefined>(
-    (s) => s.users[s.draft.recipientId],
-  );
+  // The recipient comes from the server's contact list: `state.users` only
+  // holds people who appear in the feed, which for a new account is nobody.
+  const recipient = contacts.find((u) => u.id === draft.recipientId);
   const offerExpiresAt = useStore<AppState, number | null>(
     (s) => s.offer.expiresAt,
   );

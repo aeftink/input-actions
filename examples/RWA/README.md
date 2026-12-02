@@ -77,6 +77,15 @@ pnpm --filter input-actions-rwa-example build
 pnpm --filter input-actions-rwa-example start
 ```
 
+### Tests
+
+```sh
+pnpm --filter input-actions-rwa-example test          # Vitest: handlers, machines, bindings, selectors
+pnpm test:e2e                                         # Playwright, from the repo root
+```
+
+The Playwright tests in `e2e/` run against the production build on port 3011: sign-in and sign-out, the feed, likes, the payment wizard including the insufficient-funds path, comments, and banks. Each test that changes data signs up its own user, and any browser console error fails the test, which catches hydration mismatches. Turbo builds the app first. The first time, install the browser with `pnpm --filter input-actions-rwa-example exec playwright install chromium`.
+
 Sign in as `walter`, `skyler`, `hank`, `marie`, or `jesse` with any password. To exercise the FSM's `failed → retry` path, try paying more than the signed-in user's balance — the server rejects it with an "Insufficient funds" message and the wizard moves to the `failed` state where you can go back or retry.
 
 ## Layout
@@ -124,6 +133,7 @@ examples/RWA/
 │   ├── bindings.ts
 │   ├── handlers.ts              – async handlers that wrap Server Actions
 │   └── prepare.ts               – selectors
+├── e2e/                         – Playwright smoke tests
 ├── next.config.ts
 ├── package.json
 └── tsconfig.json
