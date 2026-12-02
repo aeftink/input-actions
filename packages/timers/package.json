@@ -46,7 +46,7 @@
     "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/timers"
   },
-  "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/timers#readme",
+  "homepage": "https://aeftink.github.io/input-actions/packages/timers/",
   "bugs": {
     "url": "https://github.com/aeftink/input-actions/issues"
   },

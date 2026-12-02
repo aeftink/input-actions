@@ -30,8 +30,8 @@ Components are visual building blocks that take data and render. State lives in 
   <Card title="Actions as data" icon="document">
     `['action/save', ['user', 'name'], 'Alex']` — a value, not a callback. Inspect, log, replay, batch.
   </Card>
-  <Card title="Five adapters" icon="puzzle">
-    Simple, Redux, Zustand, Jotai, thi.ng, MobX. Same action vocabulary, five backing stores. Pick what fits.
+  <Card title="Any store" icon="puzzle">
+    A built-in store, or an adapter for Redux, Zustand, Jotai, thi.ng or MobX. Same action vocabulary on all six. Pick what fits.
   </Card>
   <Card title="Async with strategies" icon="rocket">
     `prevent`, `cancel`, `queue`, `debounce`, `allow` — concurrency control as part of the action data.
@@ -53,17 +53,17 @@ Components are visual building blocks that take data and render. State lives in 
 import { useLocalActions } from '@input-actions/core';
 
 function Counter() {
-  const { state, dispatch } = useLocalActions({ count: 0 });
+  const { state, actions } = useLocalActions({ count: 0 });
   return (
     <>
-      <button onClick={() => dispatch(['action/decrement', ['count']])}>−</button>
+      <button onClick={actions(['action/decrement', ['count']])}>−</button>
       <span>{state.count}</span>
-      <button onClick={() => dispatch(['action/increment', ['count']])}>+</button>
+      <button onClick={actions(['action/increment', ['count']])}>+</button>
     </>
   );
 }
 ```
 
-The `dispatch` wrapper exists because React event handlers must be functions. The interesting thing is what goes *into* it — a data tuple a small executor interprets.
+`actions(...)` turns a tuple into an event handler. The interesting thing is what goes *into* it: a data tuple a small executor interprets.
 
 [See the live, inspectable demo →](/concepts/actions-as-data/)

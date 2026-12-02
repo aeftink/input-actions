@@ -38,7 +38,7 @@
     "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/zustand"
   },
-  "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/zustand#readme",
+  "homepage": "https://aeftink.github.io/input-actions/adapters/zustand/",
   "bugs": {
     "url": "https://github.com/aeftink/input-actions/issues"
   },
