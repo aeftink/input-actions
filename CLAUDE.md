@@ -53,10 +53,11 @@ pnpm lint                        # oxlint across packages + examples; RWA also r
 pnpm test:e2e                    # Playwright smoke tests against the RWA's production build (examples/RWA/e2e/)
 pnpm dev                         # turbo dev (persistent, e.g. vite dev servers)
 
-# The workspace is on React 19. CI's react-18 job re-runs build + test with
-# React 18 pinned everywhere; to do the same locally:
-node scripts/use-react.mjs 18 && pnpm install --no-frozen-lockfile && pnpm build && pnpm test
-git checkout pnpm-workspace.yaml pnpm-lock.yaml && pnpm install   # back to 19
+# The workspace is on the current major of each peer (React 19, Zustand 5).
+# CI's floor jobs re-run build + test with one peer pinned to its oldest
+# supported version; names are in scripts/pin-peer.mjs. Locally:
+node scripts/pin-peer.mjs react-18 && pnpm install --no-frozen-lockfile && pnpm build && pnpm test
+git checkout pnpm-workspace.yaml pnpm-lock.yaml && pnpm install   # undo
 
 # Filter to a single package:
 pnpm --filter @input-actions/core test
