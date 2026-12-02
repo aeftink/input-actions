@@ -1,5 +1,20 @@
 # @input-actions/zustand
 
+## 0.3.0
+
+### Minor Changes
+
+- [#47](https://github.com/aeftink/input-actions/pull/47) [`cb88955`](https://github.com/aeftink/input-actions/commit/cb88955927a6e6b44c04edf843974a70d1849579) Thanks [@aeftink](https://github.com/aeftink)! - Support Zustand 5. The peer range is now `^4.3.0 || ^5.0.0`. Earlier 4.x releases never worked: the adapter imported a named `create` export that Zustand added in 4.3.0, so it failed to load on 4.0–4.2.
+  
+  The adapter now builds on `zustand/vanilla`, so it no longer loads Zustand's React bindings.
+  
+  Fixed: `action/delete` on a top-level key, and `action/reset` with no path, left the old keys in the store, because Zustand's `set` merges by default. The adapter now replaces the state.
+
+### Patch Changes
+
+- Updated dependencies [[`5e74345`](https://github.com/aeftink/input-actions/commit/5e74345d0415dc6030628557680ea9fb7378c603), [`9627fc1`](https://github.com/aeftink/input-actions/commit/9627fc1987c3aa58aaa870d91cfaa7a7d45a89a3)]:
+  - @input-actions/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
