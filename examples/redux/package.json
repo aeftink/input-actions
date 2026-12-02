@@ -16,7 +16,7 @@
     "@radix-ui/themes": "^3.2.1",
     "@input-actions/core": "workspace:*",
     "@input-actions/redux": "workspace:*",
-    "@reduxjs/toolkit": "^1.9.5",
+    "@reduxjs/toolkit": "^2.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

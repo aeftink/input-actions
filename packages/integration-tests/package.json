@@ -14,7 +14,7 @@
     "@input-actions/redux": "workspace:*",
     "@input-actions/thi-ng": "workspace:*",
     "@input-actions/zustand": "workspace:*",
-    "@reduxjs/toolkit": "^1.9.0 || ^2.0.0",
+    "@reduxjs/toolkit": "^2.0.0",
     "@testing-library/react": "^16.3.2",
     "@thi.ng/atom": "^5.3.63",
     "mobx": "^6.13.7",

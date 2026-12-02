@@ -20,6 +20,11 @@ const FLOORS = {
   'zustand-4': {
     zustand: '4.3.0',
   },
+  // Exactly the floor of `^1.9.0`. RTK 1.9 is CommonJS only; the Redux
+  // adapter reads it through a namespace import for that reason.
+  'rtk-1': {
+    '@reduxjs/toolkit': '1.9.0',
+  },
 };
 
 const name = process.argv[2];

@@ -96,7 +96,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        peer: [react-18, zustand-4]
+        peer: [react-18, zustand-4, rtk-1]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -110,6 +110,9 @@ jobs:
       - run: pnpm --filter @input-actions/integration-tests ls --depth 0
       - run: pnpm build
       - run: pnpm test
+      # Vitest bundles imports; plain Node is where a CommonJS-only peer
+      # (RTK 1.9) breaks named imports.
+      - run: pnpm check:esm
 
   # Playwright against the RWA's production build: sign-in cookies, Server
   # Actions, SSR and hydration, which the Vitest suites can't reach.

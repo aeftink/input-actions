@@ -17,7 +17,7 @@
     "@input-actions/core": "workspace:*",
     "@input-actions/redux": "workspace:*",
     "@input-actions/zustand": "workspace:*",
-    "@reduxjs/toolkit": "^1.9.5",
+    "@reduxjs/toolkit": "^2.0.0",
     "zustand": "^5.0.0"
   },
   "devDependencies": {
