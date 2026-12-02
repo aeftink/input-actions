@@ -50,6 +50,7 @@ pnpm install                     # install all workspace deps
 pnpm build                       # builds lib → then examples (dependency-ordered)
 pnpm test                        # vitest in the lib package
 pnpm lint                        # oxlint across packages + examples; RWA also runs the type-aware path lint
+pnpm test:e2e                    # Playwright smoke tests against the RWA's production build (examples/RWA/e2e/)
 pnpm dev                         # turbo dev (persistent, e.g. vite dev servers)
 
 # Filter to a single package:

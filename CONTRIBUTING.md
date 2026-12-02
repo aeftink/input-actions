@@ -10,6 +10,7 @@ pnpm install
 pnpm build             # every package, then the examples, in dependency order
 pnpm test
 pnpm lint
+pnpm test:e2e          # Playwright against the RWA; first run: pnpm --filter input-actions-rwa-example exec playwright install chromium
 ```
 
 Run one package or example:
