@@ -41,7 +41,7 @@
     "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/thi-ng"
   },
-  "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/thi-ng#readme",
+  "homepage": "https://aeftink.github.io/input-actions/adapters/thi-ng/",
   "bugs": {
     "url": "https://github.com/aeftink/input-actions/issues"
   },

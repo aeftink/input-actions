@@ -53,6 +53,7 @@ That's the entire program. No reducer, no setup, no provider.
 - **`useLocalActions(initialState)`** holds component-scoped state. The state shape is whatever object you pass in.
 - **`state`** is the current value, read at render time.
 - **`actions(input)`** takes an action tuple (or array of tuples) and returns a React event handler. The handler dispatches through a small executor that knows how to interpret each tuple.
+- **`dispatch(action)`** runs one action right away. Use it outside JSX, for example in an effect or a timer; in JSX, `actions(...)` is shorter.
 - **`'event/target.value'`** is a placeholder. The executor resolves it from the React event at dispatch time — so the action tuple stays pure data, no closures capturing live DOM references.
 
 <Aside type="tip" title="When to reach for local">
@@ -79,10 +80,15 @@ Pass an array of tuples. The discriminator is the first element: a string means 
 For payloads computed from current state mid-handler, conditional dispatch, or anything else that doesn't reduce to a fixed tuple, fall back to `executeActions` (also returned from the hook) inside an inline closure:
 
 ```tsx
-const { state, actions, executeActions } = useLocalActions({ tags: [], draft: '' });
+const { state, actions, executeActions } = useLocalActions({
+  tags: [] as string[],
+  draft: '',
+});
 
 <input
-  onKeyPress={(e) => {
+  value={state.draft}
+  onChange={actions(['action/save', ['draft'], 'event/target.value'])}
+  onKeyDown={(e) => {
     if (e.key === 'Enter' && state.draft.trim()) {
       executeActions([
         ['action/push', ['tags'], state.draft.trim()],
@@ -92,6 +98,8 @@ const { state, actions, executeActions } = useLocalActions({ tags: [], draft: ''
   }}
 />
 ```
+
+`executeActions(list, event)` runs a list of actions now, resolving placeholders like `'event/target.value'` from the event you pass. The `as string[]` matters: TypeScript infers a bare `[]` as `never[]`.
 
 The shorthand is the default; the callback is the escape hatch.
 

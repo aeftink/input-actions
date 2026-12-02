@@ -39,7 +39,7 @@
     "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/redux"
   },
-  "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/redux#readme",
+  "homepage": "https://aeftink.github.io/input-actions/adapters/redux/",
   "bugs": {
     "url": "https://github.com/aeftink/input-actions/issues"
   },

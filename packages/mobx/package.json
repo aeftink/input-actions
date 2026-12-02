@@ -39,7 +39,7 @@
     "url": "git+https://github.com/aeftink/input-actions.git",
     "directory": "packages/mobx"
   },
-  "homepage": "https://github.com/aeftink/input-actions/tree/main/packages/mobx#readme",
+  "homepage": "https://aeftink.github.io/input-actions/adapters/mobx/",
   "bugs": {
     "url": "https://github.com/aeftink/input-actions/issues"
   },

@@ -58,6 +58,10 @@ function Controls() {
 - **`useStore((s) => s.count)`** reads a slice. The selector lets the hook subscribe to *only* that slice — re-renders happen when the slice's value changes, not on every dispatch.
 - **`useActions()`** returns the same handler factory as the local hook. Action tuples in, event handlers out.
 
+<Aside type="caution" title="Typing useStore">
+  The store doesn't pass its state type to `useStore`, so `s` above is `any` and a typo like `s.cuont` compiles. In TypeScript, give the hook your state type, `useStore<AppState, number>((s) => s.count)`, or wrap it once. [Typing state](/guides/typescript/#typing-state) shows both.
+</Aside>
+
 <Aside type="note" title="One store or many?">
   `StoreProvider` can hold any single store. For most apps, one store at the app root is enough — the action vocabulary keeps every domain slice (`state.user.profile`, `state.cart.items`, `state.ui.modal`) addressable without splitting them across providers.
 </Aside>
