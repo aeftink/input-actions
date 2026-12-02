@@ -106,6 +106,8 @@ jobs:
           cache: pnpm
       - run: node scripts/pin-peer.mjs ${{ matrix.peer }}
       - run: pnpm install --no-frozen-lockfile
+      # The integration tests depend on every peer: show what was resolved.
+      - run: pnpm --filter @input-actions/integration-tests ls --depth 0
       - run: pnpm build
       - run: pnpm test
 
