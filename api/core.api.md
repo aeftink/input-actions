@@ -250,7 +250,7 @@ export const getInitialValueAtPath: typeof getInitialValueAtPath_2;
 // @public @deprecated (undocumented)
 export const getValueAtPath: typeof getValueAtPath_2;
 
-// @beta
+// @public
 export function HydrateStore(input: {
     actions: Action[];
     children?: ReactNode_2;

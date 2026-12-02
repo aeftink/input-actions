@@ -109,10 +109,6 @@ export default async function BanksPage() {
 
 The actions are sent to the client as props, so they have to be serializable: plain data, no functions or class instances.
 
-<Aside type="note" title="Beta">
-  `HydrateStore` is marked beta. Its App Router behavior is still being confirmed, and it may change in a minor release before 1.0.
-</Aside>
-
 ## Server Actions as async handlers
 
 An async handler is any function that returns a promise, so a Server Action can be one directly, or be called from one:
