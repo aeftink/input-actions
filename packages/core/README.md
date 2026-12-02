@@ -111,6 +111,8 @@ npm install @input-actions/mobx    mobx            # autorun/reaction outside Re
 
 Size, minified and gzipped: about 6–7 kB for a typical app, whether it uses `useLocalActions` or `StoreProvider` with `useStore`, and 10 kB for every export. Each adapter adds under 1 kB.
 
+Works in React Native too: read input from callbacks like `onChangeText` with `event/arg` instead of `event/target.value`. See [React Native](https://aeftink.github.io/input-actions/guides/react-native/).
+
 ## Local state — `useLocalActions`
 
 Component-local state with the full action API.
