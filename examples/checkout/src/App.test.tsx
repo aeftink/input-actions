@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Action } from '@input-actions/core';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // The Redux store is a module singleton, so each test imports a fresh graph.
 async function renderApp() {
@@ -41,6 +41,13 @@ async function walkToReview() {
   next(); // → review
   await advance(400); // calculateTax
 }
+
+// The first import transforms the whole app graph, which can take over 5s on
+// a cold CI runner and time out whichever test does it. Do it once here, with
+// room to spare; renderApp's re-imports then reuse the transformed modules.
+beforeAll(async () => {
+  await import('./App');
+}, 30_000);
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
