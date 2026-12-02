@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type JSX } from 'react';
 import { StoreProvider, useStateMachine } from '@input-actions/core';
 import { appBindings } from './bindings';
 import { createAsyncHandlers } from './handlers';

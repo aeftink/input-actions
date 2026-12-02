@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, type JSX } from 'react';
 import {
   useBoundActions,
   useDispatch,

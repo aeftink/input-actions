@@ -5,7 +5,7 @@
 ```ts
 
 import type { ComponentType as ComponentType_2 } from 'react';
-import { JSX as JSX_2 } from 'react/jsx-runtime';
+import { JSX } from 'react';
 import { default as React_2 } from 'react';
 import { ReactNode as ReactNode_2 } from 'react';
 
@@ -254,7 +254,7 @@ export const getValueAtPath: typeof getValueAtPath_2;
 export function HydrateStore(input: {
     actions: Action[];
     children?: ReactNode_2;
-}): JSX_2.Element;
+}): JSX.Element;
 
 // @public
 export const increment: (path: string[], amount?: number) => Action;
