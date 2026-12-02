@@ -18,7 +18,7 @@
     "@input-actions/redux": "workspace:*",
     "@input-actions/zustand": "workspace:*",
     "@reduxjs/toolkit": "^1.9.5",
-    "zustand": "^4.4.0"
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.2",

@@ -139,6 +139,24 @@ for (const { name, create } of adapters) {
       expect(after.users.b).toEqual({ name: 'Bob' });
     });
 
+    // Top-level keys are the ones a store's own update can get wrong: a
+    // shallow merge (Zustand's default `set`) would keep them.
+    test('action/delete removes a top-level key', async () => {
+      const store = await create();
+      store.dispatch(['action/save', ['draft'], { text: 'hi' }]);
+      store.dispatch(['action/delete', ['draft']]);
+      expect('draft' in store.getState()).toBe(false);
+      expect(store.getState().count).toBe(0);
+    });
+
+    test('action/reset with no path drops keys added after creation', async () => {
+      const store = await create();
+      store.dispatch(['action/save', ['count'], 5]);
+      store.dispatch(['action/save', ['draft'], { text: 'hi' }]);
+      store.dispatch(['action/reset']);
+      expect(store.getState()).toEqual({ count: 0, user: { name: 'Alex' } });
+    });
+
     test('action/delete on a numeric array index splices instead of leaving a hole', async () => {
       const store = await create();
       store.dispatch(['action/save', ['tags'], ['x', 'y', 'z']]);

@@ -3,7 +3,11 @@
  *
  * @packageDocumentation
  */
-import { create } from 'zustand';
+// The vanilla store, not `create` from 'zustand': the adapter only needs
+// getState/setState/subscribe, and the React binding would load React
+// through zustand's optional peer for nothing. Named `createStore` exists
+// from 4.3 on, hence the peer floor.
+import { createStore } from 'zustand/vanilla';
 import type { Action, Store } from '@input-actions/core/adapter';
 import { applyAction, createStoreLogger } from '@input-actions/core/adapter';
 
@@ -50,7 +54,7 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
     try {
       this.logger.debug('Creating Zustand store with initial state:', initialState);
 
-      this.zustandStore = create((set: any, get: any) => ({
+      this.zustandStore = createStore((set: any, get: any) => ({
         ...initialState,
         // Internal dispatch method for Zustand
         _dispatch: (action: Action) => {
@@ -75,7 +79,9 @@ export class ZustandAdapter<TState = any> implements Store<TState> {
       const next = applyAction(appState, action, this.initialState);
       if (next === appState) return state; // no-op (unknown action)
       return { ...next, _dispatch };
-    });
+      // Replace, not Zustand's default shallow merge, or top-level keys that
+      // `action/delete` or a full `action/reset` removed would survive.
+    }, true);
 
     // Notify custom listeners — Zustand's own subscribe also fires.
     const currentState = this.getState();

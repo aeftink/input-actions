@@ -85,13 +85,18 @@ jobs:
       # core, eslint-plugin, timers, integration (all adapters), RWA.
       - run: pnpm test
 
-  # The workspace develops on React 19; the peer range also promises 18.
-  # Pin React 18 and its types everywhere, then build (types) and test
+  # The workspace develops on the current major of each peer; the peer
+  # ranges also promise older ones. Each entry pins one peer to its floor
+  # everywhere (scripts/pin-peer.mjs), then builds (types) and tests
   # (runtime) again.
-  react-18:
-    name: react-18
+  floor:
+    name: floor (${{ matrix.peer }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        peer: [react-18, zustand-4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -99,7 +104,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-      - run: node scripts/use-react.mjs 18
+      - run: node scripts/pin-peer.mjs ${{ matrix.peer }}
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm build
       - run: pnpm test

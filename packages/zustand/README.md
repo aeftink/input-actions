@@ -8,7 +8,7 @@ Zustand adapter for [`@input-actions/core`](https://github.com/aeftink/input-act
 npm install @input-actions/core @input-actions/zustand zustand
 ```
 
-Supports Zustand 4 and React 18 and 19. ES modules only.
+Supports Zustand 4.3 and later, Zustand 5, and React 18 and 19. ES modules only.
 
 ## Usage
 
