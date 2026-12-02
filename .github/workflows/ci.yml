@@ -187,6 +187,9 @@ jobs:
       # Fails when a package's public API changed without its report in api/
       # being updated, so every API change shows up in review (ADR 0031).
       - run: pnpm api:check
+      # Minified + gzipped size of each entry point against its budget in
+      # .size-limit.json. Raise a limit on purpose, not to make CI pass.
+      - run: pnpm size
       - run: pnpm lint:packages
       # Every consumer except Jest's ESM mode, which is skipped on Node 24.
       - run: pnpm smoke

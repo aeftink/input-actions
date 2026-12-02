@@ -16,15 +16,19 @@
     "smoke": "node scripts/smoke.mjs",
     "changeset": "changeset",
     "api:check": "node scripts/api-report.mjs",
-    "api:update": "node scripts/api-report.mjs --update"
+    "api:update": "node scripts/api-report.mjs --update",
+    "size": "size-limit"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.1.0",
     "@microsoft/api-extractor": "^7.60.2",
+    "@size-limit/esbuild": "^14.3.0",
+    "@size-limit/file": "^14.3.0",
     "publint": "^0.3.25",
     "rimraf": "^5.0.1",
+    "size-limit": "^14.3.0",
     "turbo": "^2.5.0"
   },
   "engines": {

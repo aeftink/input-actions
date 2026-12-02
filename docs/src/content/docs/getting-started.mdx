@@ -29,6 +29,8 @@ import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components
 
 The packages are ES modules only, for React 18 or 19 and Node 20 or later. Vite, Next, webpack and Vitest load them with no configuration. Jest needs a transform or its ESM mode; see [Testing](/testing/#jest).
 
+Size, minified and gzipped: about 6–7 kB for a typical app, whether it uses `useLocalActions` or `StoreProvider` with `useStore`, and 10 kB for every export of core. Each adapter adds under 1 kB, and timers 0.7 kB. Unused exports drop out when your bundler tree-shakes. CI holds every entry point to a budget, set in `.size-limit.json`.
+
 That's it for the local-state path. For global state, also install an adapter — see the [Global state quickstart](/quickstart/global-state/).
 
 Using TypeScript or Next.js? See [TypeScript setup](/guides/typescript/) and [Next.js and SSR](/guides/nextjs/).
