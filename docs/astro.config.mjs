@@ -72,6 +72,7 @@ export default defineConfig({
           items: [
             { label: 'Introduction', link: '/' },
             { label: 'Install', link: '/getting-started/' },
+            { label: 'Examples', link: '/examples/' },
           ],
         },
         {

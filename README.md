@@ -12,7 +12,7 @@ State management for React where every state change is data, not a callback.
 
 The same tuples drive component state, a global store (on Redux, Zustand, Jotai, MobX, thi.ng or a built-in store), async calls with concurrency control, and state machines.
 
-**[Documentation](https://aeftink.github.io/input-actions/)** · [Install](https://aeftink.github.io/input-actions/getting-started/) · [Concepts](https://aeftink.github.io/input-actions/concepts/actions-as-data/) · [Examples](examples/)
+**[Documentation](https://aeftink.github.io/input-actions/)** · [Install](https://aeftink.github.io/input-actions/getting-started/) · [Concepts](https://aeftink.github.io/input-actions/concepts/actions-as-data/) · [Examples](https://aeftink.github.io/input-actions/examples/)
 
 ## Install
 
@@ -87,7 +87,7 @@ Components take data and render. State lives in one place, and every change is a
 
 ## Examples
 
-Twelve runnable apps in [`examples/`](examples/), from a [basic form](examples/basic-form/) to a [chat app](examples/chat/) that uses every async strategy, a [checkout wizard](examples/checkout/) driven by a state machine, and a subset of the [Cypress Real World App](examples/RWA/).
+Twelve runnable apps in [`examples/`](examples/), from a [basic form](examples/basic-form/) to a [chat app](examples/chat/) that uses every async strategy, a [checkout wizard](examples/checkout/) driven by a state machine, and a subset of the [Cypress Real World App](examples/RWA/). The [examples page](https://aeftink.github.io/input-actions/examples/) says what each one shows and opens most of them in StackBlitz.
 
 ## Contributing
 

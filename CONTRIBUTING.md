@@ -47,3 +47,5 @@ smoke/                 consumers that install the packed tarballs
 ## Releasing
 
 Every `@input-actions/*` package releases at one version. Merging to main opens or updates a "Version Packages" PR. Merging that PR publishes from CI through npm trusted publishing, with provenance. Don't edit versions or changelogs by hand. See [ADR 0029](decisions/0029-release-process.md).
+
+After a publish, the release workflow regenerates the `stackblitz` branch: copies of `examples/` with `workspace:*` replaced by the version just published, which the docs' StackBlitz links open. Don't edit that branch; `scripts/stackblitz-examples.mjs` builds it.

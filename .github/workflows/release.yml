@@ -134,3 +134,10 @@ jobs:
           # Trusted publishing turns provenance on by itself; token publishes
           # need it asked for. pnpm reads PNPM_CONFIG_*, not NPM_CONFIG_*.
           PNPM_CONFIG_PROVENANCE: 'true'
+
+  # Point the docs' StackBlitz links at the versions just published.
+  stackblitz-examples:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/stackblitz-examples.yml

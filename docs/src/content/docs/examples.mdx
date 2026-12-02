@@ -1,0 +1,113 @@
+---
+title: Examples
+description: Twelve runnable apps, what each one demonstrates, and links to open them in StackBlitz or read the source.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The repository has twelve example apps. Each one has a README, lint and tests. **StackBlitz** opens the example in your browser, installed from npm at the latest release. **Source** is the example on GitHub.
+
+To run one locally, clone the repository, then from its root:
+
+```sh
+pnpm install
+pnpm --filter input-actions-basic-form-example dev
+```
+
+Each example's `package.json` has its name.
+
+## Find an example by feature
+
+| To see | Look at |
+|---|---|
+| Component-local state with `useLocalActions` | [Basic form](#basic-form), [Date form](#date-form) |
+| A global store with `StoreProvider` | [Global state](#global-state), [Chat and cart](#chat-and-cart) |
+| Async strategies (`prevent`, `cancel`, `debounce`, `queue`, `allow`) | [Chat](#chat) uses all five; [Basic form](#basic-form) starts with two |
+| State machines: invariants, `onEnter`, `machine/delay` | [Checkout](#checkout), [Chat and cart](#chat-and-cart), [Chat](#chat) |
+| Bindings with `defineBindings` and `useBoundActions` | [Bindings](#bindings), [Chat](#chat) |
+| A specific adapter | [Redux](#redux), [Jotai](#jotai), [MobX](#mobx), [thi.ng/atom](#thingatom); Zustand in [Global state](#global-state) |
+| Next.js, SSR, Server Actions and the timers package | [Real World App](#real-world-app) |
+
+## Local state
+
+### Basic form
+
+A form on `useLocalActions`, with no store. Fields, checkboxes, counters and a tag list are all action tuples. Async work uses two strategies: `prevent` for submit and email validation, so a second click or keystroke can't start a duplicate request, and `debounce` for auto-save.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/basic-form) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/basic-form)
+
+### Date form
+
+The validation form from Christian Johansen's [Stateless, data-driven UIs](https://cjohansen.no/stateless-data-driven-uis/), rebuilt in TypeScript. All state sits in one `useLocalActions` call, components only render props, and one pure `prepareUIData(state)` function turns state into those props, cross-field validation included.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/date-form) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/date-form)
+
+## Global store
+
+### Global state
+
+A profile form, shopping cart and todo list on one store, with a switch between the Simple, Redux and Zustand stores that keeps the current state. The components don't change when the store does.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/global-state) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/global-state)
+
+### Bindings
+
+The same todo app twice, side by side on one store. The left column writes action tuples inline in JSX; the right registers its behavior once with `defineBindings` and looks it up with `useBoundActions`. Changes on either side show on both.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/bindings) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/bindings)
+
+### Chat and cart
+
+Two state machines in one store: a chat that goes `idle → sending → idle` and a cart that runs from browsing to a confirmed order. Async handlers return `successActions` that put the result into the app's own state, the cart renders one view per machine mode, and the message composer keeps its draft in local state.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/chat-cart) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/chat-cart)
+
+### Checkout
+
+A six-step checkout driven by one state machine on Redux. Invariants block a step until the previous one is complete, `onEnter` fetches shipping rates, calculates tax and charges the card, the charge's `onSuccess` and `onError` move the machine on, and `machine/delay` returns to the cart five seconds after confirmation. The [checkout guide](/guides/checkout/) builds it step by step.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/checkout) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/checkout)
+
+### Chat
+
+A mocked real-time chat that uses most of the library. A connection machine moves between disconnected, connecting, connected and reconnecting, and flushes queued messages on reconnect. All five async strategies appear: `prevent` to connect, `queue` to send, `allow` for history, `debounce` for search, and `cancel` to drop a pending search when you switch channels. Behavior is registered as bindings, including ones whose handlers depend on the connection's mode.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/chat) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/chat)
+
+## Adapters
+
+### Redux
+
+A small project manager on Redux Toolkit. Every tuple shows up in the Redux DevTools extension as one action, components subscribe to narrow slices, and a DevTools tab runs actions typed in as JSON.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/redux) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/redux)
+
+### Jotai
+
+One Jotai store shared by input-actions and Jotai's own hooks. Profile data goes through action tuples, while theme and language are `atomWithStorage` atoms that persist to localStorage.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/jotai) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/jotai)
+
+### MobX
+
+A todo list on the MobX adapter. Components dispatch tuples as usual, while MobX's `autorun` keeps the tab title in sync and `reaction` writes a change log, both observing the same state without `mobx-react`.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/mobx) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/mobx)
+
+### thi.ng/atom
+
+Undo and redo for free: the store wraps `@thi.ng/atom`'s `History`, so every dispatch is an undo step and an `action/batch` undoes as one.
+
+[StackBlitz](https://stackblitz.com/github/aeftink/input-actions/tree/stackblitz/thing) · [Source](https://github.com/aeftink/input-actions/tree/main/examples/thing)
+
+## Full app
+
+### Real World App
+
+The Cypress Real World App rebuilt on Next.js 16's App Router. Server components fetch data and seed the store with `HydrateStore`, every write is a Server Action called from an async handler, and transaction times use the [timers package](/packages/timers/). It also runs the [lint plugin](/packages/eslint-plugin/) over its action paths. The [Next.js guide](/guides/nextjs/) explains the setup.
+
+[Source](https://github.com/aeftink/input-actions/tree/main/examples/RWA)
+
+<Aside>
+  The Real World App has no StackBlitz link. Clone the repository to run it.
+</Aside>
