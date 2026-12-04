@@ -1,0 +1,39 @@
+{
+  "name": "input-actions-rwa-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cypress Real World App on Next.js 16 App Router — cookie-based auth, Server Actions for every mutation, input-actions on the client.",
+  "scripts": {
+    "dev": "next dev -p 3010",
+    "build": "next build",
+    "start": "next start -p 3010",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "lint": "eslint lib components app",
+    "lint:paths": "pnpm lint"
+  },
+  "dependencies": {
+    "@input-actions/core": "0.4.0",
+    "@input-actions/redux": "0.4.0",
+    "@input-actions/timers": "0.4.0",
+    "@reduxjs/toolkit": "^2.0.0",
+    "next": "^16.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@input-actions/eslint-plugin": "0.4.0",
+    "@playwright/test": "1.65.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.0.0",
+    "jsdom": "^29.1.1",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.5"
+  }
+}
