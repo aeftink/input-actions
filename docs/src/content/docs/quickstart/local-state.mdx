@@ -97,7 +97,7 @@ That's the entire program. No reducer, no setup, no provider.
 Submitting is two actions on the form's `onSubmit`, so Enter in a field submits too, and the browser checks `required` and `type="email"` before either runs:
 
 1. **`['action/event', 'event/preventDefault']`** stops the browser's own page-reloading submit. The `preventDefault()` helper builds the same tuple.
-2. **`['action/async', 'signup', 'signUp', options]`** calls the `signUp` handler. `'signup'` is the operation id, which names this request's status.
+2. **`['action/async', 'signup', 'signUp', options]`** calls the `signUp` handler. `'signup'` is the operation id: it names this request's status and is what `strategy` counts against. The two are separate because one handler can run under several ids, such as a `saveRow` handler run as `save-row-1` and `save-row-2` so each row loads and aborts on its own. When there's only one caller, using the same word for both is fine.
 
 The handler reads what to send with `getState()`, which returns the state at the moment it's called. That keeps the action free of data, so the same tuple works in a binding or a machine's `onEnter`, where there's no render-time `state` to put in it. Pass values in the action only when they're chosen at the call site, such as an item id or `'event/arg'`.
 
@@ -133,33 +133,60 @@ Pass an array of tuples. The discriminator is the first element: a string means 
 </button>
 ```
 
-## When you need a callback
+## When the actions depend on the event
 
-For payloads computed from current state mid-handler, conditional dispatch, or anything else that doesn't reduce to a fixed tuple, fall back to `executeActions` (also returned from the hook) inside an inline closure:
+Sometimes which actions run depends on the event or on state: add a tag only when the key is Enter and the draft isn't empty. Write that as a **binding factory**, a function that receives the call's arguments and returns the actions to run:
 
 ```tsx
-const { state, actions, executeActions } = useLocalActions({
-  tags: [] as string[],
-  draft: '',
+import { defineBindings, useLocalActions } from '@input-actions/core';
+import type { KeyboardEvent } from 'react';
+
+const bindings = defineBindings({
+  tags: {
+    onKeyDown: (p: { draft: string }, e: KeyboardEvent) =>
+      e.key === 'Enter' && p.draft.trim()
+        ? [
+            ['action/push', ['tags'], p.draft.trim()],
+            ['action/save', ['draft'], ''],
+          ]
+        : [],
+  },
 });
 
-<input
-  value={state.draft}
-  onChange={actions(['action/save', ['draft'], 'event/target.value'])}
-  onKeyDown={(e) => {
-    if (e.key === 'Enter' && state.draft.trim()) {
-      executeActions([
-        ['action/push', ['tags'], state.draft.trim()],
-        ['action/save', ['draft'], ''],
-      ], e);
-    }
-  }}
-/>
+function TagInput() {
+  const { state, actions, getBoundActions } = useLocalActions(
+    { tags: [] as string[], draft: '' },
+    {},
+    [],
+    bindings,
+  );
+  const tags = getBoundActions('tags', { draft: state.draft });
+
+  return (
+    <input
+      value={state.draft}
+      onChange={actions(['action/save', ['draft'], 'event/target.value'])}
+      onKeyDown={tags.onKeyDown}
+    />
+  );
+}
 ```
 
-`executeActions(list, event)` runs a list of actions now, resolving placeholders like `'event/target.value'` from the event you pass. The `as string[]` matters: TypeScript infers a bare `[]` as `never[]`.
+The factory's first argument is the params you pass to `getBoundActions`, here the current draft; the event and any other call arguments follow. It returns plain tuples, so the logic sits outside JSX and is tested by calling it, and the same `bindings` record works with `useBoundActions` once the state moves to a store. Bindings are defined at module level, so render-time values reach them through params. The `as string[]` matters: TypeScript infers a bare `[]` as `never[]`. See the [bindings quickstart](/quickstart/bindings/) for static bindings, typing and machine-rooted entries.
 
-The shorthand is the default; the callback is the escape hatch.
+For work that waits on something, use an async handler and `getState()` as in [Sending the form](#sending-the-form) instead.
+
+### The escape hatch
+
+`executeActions` (also returned from the hook) runs a list of actions immediately from any code, resolving placeholders from the event you pass. Use it when a binding doesn't fit, such as a one-off in a third-party component's callback:
+
+```tsx
+onKeyDown={(e) => {
+  if (e.key === 'Enter') executeActions([['action/save', ['draft'], '']], e);
+}}
+```
+
+Tuples are the default, bindings handle event-dependent logic, and `executeActions` is the last resort.
 
 ## Next
 
