@@ -131,9 +131,25 @@ export interface AsyncOperation {
 }
 
 /**
+ * The last argument every async handler receives, after the action's own
+ * arguments.
+ */
+export interface AsyncHandlerContext<TState = any> {
+  /** Aborted when a `cancel` strategy replaces this call or the provider or component unmounts. */
+  signal: AbortSignal;
+  /**
+   * The current state, read when called. Use it to read what to send
+   * (`getState().form`) instead of putting state in the action, where it
+   * would be the value from the render that built the handler. Call it again
+   * after an `await` to see changes made meanwhile.
+   */
+  getState: () => TState;
+}
+
+/**
  * An async function the `action/async` family calls by name. It receives the
- * action's extra arguments (placeholders resolved) followed by an options
- * object with an `AbortSignal` as `signal`. Resolving with
+ * action's extra arguments (placeholders resolved) followed by an
+ * {@link AsyncHandlerContext} with `signal` and `getState`. Resolving with
  * `{ successActions: Action[] }` dispatches those actions after `onSuccess`.
  */
 export type AsyncHandler = (...args: any[]) => Promise<any>;

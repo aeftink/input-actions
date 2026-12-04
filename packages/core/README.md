@@ -306,7 +306,7 @@ The singular hook **auto-clears its slot on unmount** by default (`clearOnUnmoun
 
 ### Normalizing data
 
-Async handlers receive your args plus a final `{ signal }` for AbortController:
+Async handlers receive your args plus a final `{ signal, getState }`: an `AbortSignal` for cancellation, and a function that returns the current state, for reading what to send:
 
 ```tsx
 const asyncHandlers = {

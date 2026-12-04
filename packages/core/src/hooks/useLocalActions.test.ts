@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { useLocalActions } from './useLocalActions.js';
-import type { StateMachineDefinition } from '../types.js';
+import type { AsyncHandlerContext, StateMachineDefinition } from '../types.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -447,5 +447,56 @@ describe('useLocalActions — machine reads committed state, not last render', (
     });
     expect(result.current.state.m.mode).toBe(expected);
     expect((result.current.state as any).m.error).toBeUndefined();
+  });
+});
+
+describe('useLocalActions — handler getState', () => {
+  test('reads current state when called, including a save earlier in the same list', async () => {
+    const seen: any[] = [];
+    const handlers = {
+      send: async ({ getState }: AsyncHandlerContext) => {
+        seen.push(getState().form);
+        return 'ok';
+      },
+    };
+    const { result } = renderHook(() =>
+      useLocalActions({ form: { name: '' } }, handlers),
+    );
+
+    // A handler built by this render still sends the newer value: the save
+    // runs first and the async handler reads state when it's called.
+    const submit = result.current.actions([
+      ['action/save', ['form', 'name'], 'Ada'],
+      ['action/async', 'send', 'send', { strategy: 'prevent' }],
+    ]);
+    await act(async () => {
+      submit();
+    });
+    expect(seen).toEqual([{ name: 'Ada' }]);
+    expect(result.current.getData('send')).toBe('ok');
+  });
+
+  test('a later call to getState sees changes made while the handler awaited', async () => {
+    let release!: () => void;
+    const reads: string[] = [];
+    const handlers = {
+      send: async ({ getState }: AsyncHandlerContext) => {
+        reads.push(getState().name);
+        await new Promise<void>((r) => (release = r));
+        reads.push(getState().name);
+      },
+    };
+    const { result } = renderHook(() => useLocalActions({ name: 'a' }, handlers));
+
+    act(() => {
+      result.current.dispatch(['action/async', 'send', 'send']);
+    });
+    act(() => {
+      result.current.dispatch(['action/save', ['name'], 'b']);
+    });
+    await act(async () => {
+      release();
+    });
+    expect(reads).toEqual(['a', 'b']);
   });
 });

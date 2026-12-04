@@ -13,18 +13,18 @@ The simplest entry point. One hook holds your component's state; `actions(...)` 
 ## The whole thing
 
 ```tsx
-import { useLocalActions } from '@input-actions/core';
+import { useLocalActions, type AsyncHandlerContext } from '@input-actions/core';
 
 type SignupData = { name: string; email: string; newsletter: boolean };
 
 // Async handlers live outside the component. Each gets the action's
-// arguments, then `{ signal }` for cancellation.
+// arguments, then `{ signal, getState }`.
 const handlers = {
-  signUp: async (form: SignupData, { signal }: { signal: AbortSignal }) => {
+  signUp: async ({ signal, getState }: AsyncHandlerContext<{ form: SignupData }>) => {
     const res = await fetch('/api/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
+      body: JSON.stringify(getState().form),
       signal,
     });
     if (!res.ok) throw new Error(`Sign-up failed (${res.status})`);
@@ -48,7 +48,7 @@ export default function SignupForm() {
         ['action/async', 'signup', 'signUp', {
           strategy: 'prevent',
           onSuccess: [['action/reset', ['form']]],
-        }, state.form],
+        }],
       ])}
     >
       <input
@@ -97,7 +97,9 @@ That's the entire program. No reducer, no setup, no provider.
 Submitting is two actions on the form's `onSubmit`, so Enter in a field submits too, and the browser checks `required` and `type="email"` before either runs:
 
 1. **`['action/event', 'event/preventDefault']`** stops the browser's own page-reloading submit. The `preventDefault()` helper builds the same tuple.
-2. **`['action/async', 'signup', 'signUp', options, state.form]`** calls the `signUp` handler with the form's current values. `'signup'` is the operation id, which names this request's status.
+2. **`['action/async', 'signup', 'signUp', options]`** calls the `signUp` handler. `'signup'` is the operation id, which names this request's status.
+
+The handler reads what to send with `getState()`, which returns the state at the moment it's called. That keeps the action free of data, so the same tuple works in a binding or a machine's `onEnter`, where there's no render-time `state` to put in it. Pass values in the action only when they're chosen at the call site, such as an item id or `'event/arg'`.
 
 The executor tracks the request at `state._async.signup`: `status` goes `'loading'`, then `'success'` or `'error'`, with the handler's result at `data` or its thrown message at `error`. Read it with `isLoading('signup')`, `hasError('signup')`, `getError('signup')` and `getAsyncOp('signup')`, as the button and messages above do. There's no `submitting` flag of your own to set and clear.
 
@@ -109,7 +111,7 @@ The options object controls the rest:
 Keep data you need later in your own state, not in `_async`: put it there from `onSuccess`, or return `{ successActions }` from the handler when the actions need the response (see [Async state as lifecycle metadata](https://github.com/aeftink/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md)).
 
 <Aside type="caution" title="Options go on action/async only">
-  `action/async` reads an options object or a strategy name in its fourth slot. The shorthand variants (`action/async-prevent`, `action/async-cancel`, …) set the strategy and pass every remaining element to the handler, so an options object there arrives as the handler's first argument. When you don't need `onSuccess` or `onError`, `['action/async-prevent', 'signup', 'signUp', state.form]` is the short form.
+  `action/async` reads an options object or a strategy name in its fourth slot. The shorthand variants (`action/async-prevent`, `action/async-cancel`, …) set the strategy and pass every remaining element to the handler, so an options object there arrives as the handler's first argument. When you don't need `onSuccess` or `onError`, `['action/async-prevent', 'signup', 'signUp']` is the short form.
 </Aside>
 
 <Aside type="tip" title="When to reach for local">
