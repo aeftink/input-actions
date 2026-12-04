@@ -43,6 +43,12 @@ export const asyncDebounce: (operationId: string, handler: string, delay: number
 export type AsyncHandler = (...args: any[]) => Promise<any>;
 
 // @public
+export interface AsyncHandlerContext<TState = any> {
+    getState: () => TState;
+    signal: AbortSignal;
+}
+
+// @public
 export interface AsyncHandlers {
     // (undocumented)
     [key: string]: AsyncHandler;

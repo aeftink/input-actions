@@ -1,4 +1,4 @@
-import { useLocalActions } from '@input-actions/core';
+import { useLocalActions, type AsyncHandlerContext } from '@input-actions/core';
 import './demo.css';
 
 type SignupData = { name: string; email: string; newsletter: boolean };
@@ -6,7 +6,8 @@ type SignupData = { name: string; email: string; newsletter: boolean };
 // Stands in for a POST to your API. Waits a second, then rejects addresses
 // at example.com so the error path can be tried too.
 const handlers = {
-  signUp: async (form: SignupData, { signal }: { signal: AbortSignal }) => {
+  signUp: async ({ signal, getState }: AsyncHandlerContext<{ form: SignupData }>) => {
+    const form = getState().form;
     await new Promise((resolve) => setTimeout(resolve, 1000));
     if (signal.aborted) return;
     if (form.email.endsWith('@example.com')) {
@@ -40,7 +41,6 @@ export default function LocalStateDemo() {
           'signup',
           'signUp',
           { strategy: 'prevent', onSuccess: [['action/reset', ['form']]] },
-          state.form,
         ],
       ])}
     >

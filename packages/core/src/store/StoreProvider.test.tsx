@@ -11,7 +11,7 @@ import {
   useStore,
 } from './StoreProvider.js';
 import { createSimpleStore } from './adapters/SimpleAdapter.js';
-import type { AsyncHandlers, StateMachineDefinition } from '../types.js';
+import type { AsyncHandlerContext, AsyncHandlers, StateMachineDefinition } from '../types.js';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -1043,5 +1043,30 @@ describe('useStateMachine — misconfiguration warning', () => {
     expect(hits).toHaveLength(1);
     expect(result.current.machine.currentMode).toBe('x');
     expect(result.current.machine.error).toBeUndefined();
+  });
+});
+
+describe('StoreProvider — handler getState', () => {
+  test('reads the store when called, including a save earlier in the same list', async () => {
+    const seen: any[] = [];
+    const store = createSimpleStore({ _async: {}, form: { name: '' } });
+    const { result } = renderHook(useStoreApi, {
+      wrapper: makeWrapper(store, {
+        send: async ({ getState }: AsyncHandlerContext) => {
+          seen.push(getState().form);
+        },
+      }),
+    });
+
+    await act(async () => {
+      result.current.dispatch([
+        'action/batch',
+        [
+          ['action/save', ['form', 'name'], 'Ada'],
+          ['action/async', 'send', 'send', { strategy: 'prevent' }],
+        ],
+      ]);
+    });
+    expect(seen).toEqual([{ name: 'Ada' }]);
   });
 });

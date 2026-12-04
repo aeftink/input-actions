@@ -126,15 +126,18 @@ export const orderMachine: StateMachineDefinition = {
 };
 ```
 
-An async handler receives the action's extra arguments, then an options object with an `AbortSignal`. Type the parameters yourself:
+An async handler receives the action's extra arguments, then an `AsyncHandlerContext` with `signal` (an `AbortSignal`) and `getState`. Type the parameters yourself; the context takes your state type:
 
 ```ts
-import type { AsyncHandlers } from '@input-actions/core';
+import type { AsyncHandlerContext, AsyncHandlers } from '@input-actions/core';
 
 export const handlers: AsyncHandlers = {
-  loadUser: async (id: string, { signal }: { signal: AbortSignal }) => {
+  loadUser: async (id: string, { signal }: AsyncHandlerContext) => {
     const res = await fetch(`/api/users/${id}`, { signal });
     return res.json();
+  },
+  saveCart: async ({ signal, getState }: AsyncHandlerContext<AppState>) => {
+    await fetch('/api/cart', { method: 'PUT', body: JSON.stringify(getState().cart), signal });
   },
 };
 ```

@@ -1,6 +1,7 @@
 import {
   Action,
   AsyncConcurrencyStrategy,
+  AsyncHandlerContext,
   AsyncHandlers,
   AsyncOperation,
   AsyncOptions,
@@ -102,9 +103,11 @@ export function createAsyncExecutor(
     });
 
     try {
-      const result = await asyncHandlers[operationType](...operationArgs, {
+      const context: AsyncHandlerContext = {
         signal: controller.signal,
-      });
+        getState,
+      };
+      const result = await asyncHandlers[operationType](...operationArgs, context);
 
       if (!controller.signal.aborted) {
         patchAsyncOp(operationId, {

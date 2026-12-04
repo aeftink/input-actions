@@ -315,7 +315,7 @@ The hooks are *data*. You compare them with `toEqual` — no need to dispatch an
 
 ## Async handlers
 
-Handlers passed to `asyncHandlers` are plain async functions. The library only adds an `{signal: AbortSignal}` argument at the end. Test them directly.
+Handlers passed to `asyncHandlers` are plain async functions. The library only adds a `{ signal, getState }` argument at the end. Test them directly, passing a `signal` and, if the handler reads state, a `getState` that returns the state you want to test with.
 
 ```ts
 import { describe, expect, test, vi } from 'vitest';
