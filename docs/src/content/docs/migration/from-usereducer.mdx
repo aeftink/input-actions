@@ -236,7 +236,7 @@ const asyncHandlers = {
 <StoreProvider store={store} asyncHandlers={asyncHandlers}>
 
 // dispatch site:
-actions(['action/async-prevent', 'submit', 'submitForm', { onSuccess: [
+actions(['action/async', 'submit', 'submitForm', { strategy: 'prevent', onSuccess: [
   ['action/save', ['notice'], 'Order placed!'],
 ]}, formData])
 ```

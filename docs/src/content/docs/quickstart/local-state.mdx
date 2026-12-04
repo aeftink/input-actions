@@ -15,33 +15,69 @@ The simplest entry point. One hook holds your component's state; `actions(...)` 
 ```tsx
 import { useLocalActions } from '@input-actions/core';
 
+type SignupData = { name: string; email: string; newsletter: boolean };
+
+// Async handlers live outside the component. Each gets the action's
+// arguments, then `{ signal }` for cancellation.
+const handlers = {
+  signUp: async (form: SignupData, { signal }: { signal: AbortSignal }) => {
+    const res = await fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+      signal,
+    });
+    if (!res.ok) throw new Error(`Sign-up failed (${res.status})`);
+    return res.json();
+  },
+};
+
+const initialForm: SignupData = { name: '', email: '', newsletter: false };
+
 export default function SignupForm() {
-  const { state, actions } = useLocalActions({
-    name: '',
-    email: '',
-    newsletter: false,
-  });
+  const { state, actions, isLoading, hasError, getError, getAsyncOp } = useLocalActions(
+    { form: initialForm },
+    handlers,
+  );
+  const sending = isLoading('signup');
 
   return (
-    <>
+    <form
+      onSubmit={actions([
+        ['action/event', 'event/preventDefault'],
+        ['action/async', 'signup', 'signUp', {
+          strategy: 'prevent',
+          onSuccess: [['action/reset', ['form']]],
+        }, state.form],
+      ])}
+    >
       <input
-        value={state.name}
-        onChange={actions(['action/save', ['name'], 'event/target.value'])}
+        required
+        value={state.form.name}
+        onChange={actions(['action/save', ['form', 'name'], 'event/target.value'])}
       />
       <input
-        value={state.email}
-        onChange={actions(['action/save', ['email'], 'event/target.value'])}
+        type="email"
+        required
+        value={state.form.email}
+        onChange={actions(['action/save', ['form', 'email'], 'event/target.value'])}
       />
       <label>
         <input
           type="checkbox"
-          checked={state.newsletter}
-          onChange={actions(['action/toggle', ['newsletter']])}
+          checked={state.form.newsletter}
+          onChange={actions(['action/toggle', ['form', 'newsletter']])}
         />
         Subscribe to newsletter
       </label>
-      <button type="button" onClick={actions(['action/reset'])}>Reset</button>
-    </>
+      <button type="submit" disabled={sending}>
+        {sending ? 'Sending…' : 'Sign up'}
+      </button>
+      <button type="button" onClick={actions(['action/reset', ['form']])}>Reset</button>
+
+      {hasError('signup') && <p role="alert">{getError('signup')}</p>}
+      {getAsyncOp('signup')?.status === 'success' && <p>Thanks, you're signed up.</p>}
+    </form>
   );
 }
 ```
@@ -50,11 +86,31 @@ That's the entire program. No reducer, no setup, no provider.
 
 ## What's happening
 
-- **`useLocalActions(initialState)`** holds component-scoped state. The state shape is whatever object you pass in.
+- **`useLocalActions(initialState, asyncHandlers)`** holds component-scoped state. The state shape is whatever object you pass in. The second argument names the async handlers this component's actions can run.
 - **`state`** is the current value, read at render time.
 - **`actions(input)`** takes an action tuple (or array of tuples) and returns a React event handler. The handler dispatches through a small executor that knows how to interpret each tuple.
 - **`dispatch(action)`** runs one action right away. Use it outside JSX, for example in an effect or a timer; in JSX, `actions(...)` is shorter.
 - **`'event/target.value'`** is a placeholder. The executor resolves it from the React event at dispatch time — so the action tuple stays pure data, no closures capturing live DOM references.
+
+## Sending the form
+
+Submitting is two actions on the form's `onSubmit`, so Enter in a field submits too, and the browser checks `required` and `type="email"` before either runs:
+
+1. **`['action/event', 'event/preventDefault']`** stops the browser's own page-reloading submit. The `preventDefault()` helper builds the same tuple.
+2. **`['action/async', 'signup', 'signUp', options, state.form]`** calls the `signUp` handler with the form's current values. `'signup'` is the operation id, which names this request's status.
+
+The executor tracks the request at `state._async.signup`: `status` goes `'loading'`, then `'success'` or `'error'`, with the handler's result at `data` or its thrown message at `error`. Read it with `isLoading('signup')`, `hasError('signup')`, `getError('signup')` and `getAsyncOp('signup')`, as the button and messages above do. There's no `submitting` flag of your own to set and clear.
+
+The options object controls the rest:
+
+- **`strategy: 'prevent'`** ignores further submits while one is in flight, so a double click sends once. Disabling the button is just the visible half of that.
+- **`onSuccess`** runs actions after the handler resolves; here it clears the form. `onError` does the same on failure. Resetting `['form']` rather than the whole state keeps `_async.signup`, so the success message stays.
+
+Keep data you need later in your own state, not in `_async`: put it there from `onSuccess`, or return `{ successActions }` from the handler when the actions need the response (see [Async state as lifecycle metadata](https://github.com/aeftink/input-actions/blob/main/decisions/0008-async-state-as-lifecycle-metadata.md)).
+
+<Aside type="caution" title="Options go on action/async only">
+  `action/async` reads an options object or a strategy name in its fourth slot. The shorthand variants (`action/async-prevent`, `action/async-cancel`, …) set the strategy and pass every remaining element to the handler, so an options object there arrives as the handler's first argument. When you don't need `onSuccess` or `onError`, `['action/async-prevent', 'signup', 'signUp', state.form]` is the short form.
+</Aside>
 
 <Aside type="tip" title="When to reach for local">
   Use `useLocalActions` whenever state belongs to a single component and doesn't need to be shared. Modals, forms, wizards, inline editors — anything self-contained. The action vocabulary is identical to the global store, so promoting state to a shared scope later is a search-and-replace, not a rewrite.
