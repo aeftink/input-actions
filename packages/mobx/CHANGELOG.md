@@ -1,5 +1,12 @@
 # @input-actions/mobx
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [[`d774a0b`](https://github.com/aeftink/input-actions/commit/d774a0be3208b8f548ebd98f41a93a25193a62f7)]:
+  - @input-actions/core@0.4.0
+
 ## 0.3.0
 
 ### Patch Changes

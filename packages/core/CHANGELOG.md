@@ -1,5 +1,11 @@
 # @input-actions/core
 
+## 0.4.0
+
+### Minor Changes
+
+- [#54](https://github.com/aeftink/input-actions/pull/54) [`d774a0b`](https://github.com/aeftink/input-actions/commit/d774a0be3208b8f548ebd98f41a93a25193a62f7) Thanks [@aeftink](https://github.com/aeftink)! - Async handlers now receive `getState` alongside `signal` in their last argument, typed as the new `AsyncHandlerContext<TState>`. It returns the state when called, so a handler can read what to send (`getState().form`) instead of the action carrying a copy from the render that built it. Existing handlers are unaffected.
+
 ## 0.3.0
 
 ### Minor Changes
